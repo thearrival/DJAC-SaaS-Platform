@@ -1,0 +1,2274 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>DJAC — Agent Workflow</title>
+    <style>
+      :root {
+        --bg: #070a11;
+        --canvas: #090d16;
+        --ink: #e7f0fb;
+        --muted: #8ea3c0;
+        --faint: #5d7191;
+        --cyan: #22d3ee;
+        --violet: #a78bfa;
+        --pink: #f472b6;
+        --green: #34d399;
+        --amber: #fbbf24;
+        --red: #fb7185;
+        --line: rgba(124, 156, 199, 0.16);
+        --line-2: rgba(124, 156, 199, 0.3);
+        --node: linear-gradient(180deg, #121c2f, #0d1524);
+        --stroke: #24354f;
+        --grad: linear-gradient(120deg, #67e8f9, #22d3ee 45%, #a78bfa);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+      }
+
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        font-family:
+          ui-sans-serif,
+          system-ui,
+          -apple-system,
+          "Segoe UI",
+          Roboto,
+          "Helvetica Neue",
+          Arial,
+          sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      button {
+        font: inherit;
+      }
+
+      /* ================= Toolbar ================= */
+      .toolbar {
+        position: relative;
+        z-index: 20;
+        height: 62px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 0 16px;
+        background: linear-gradient(180deg, #0b1220, #080d16);
+        border-bottom: 1px solid var(--line);
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+      }
+
+      .mark {
+        width: 34px;
+        height: 34px;
+        border-radius: 11px;
+        display: grid;
+        place-items: center;
+        flex: 0 0 auto;
+        background: linear-gradient(
+          140deg,
+          rgba(34, 211, 238, 0.18),
+          rgba(167, 139, 250, 0.18)
+        );
+        border: 1px solid rgba(34, 211, 238, 0.32);
+        position: relative;
+      }
+
+      .mark::before {
+        content: "";
+        width: 13px;
+        height: 13px;
+        border-radius: 3px;
+        background: var(--grad);
+        transform: rotate(45deg);
+        box-shadow: 0 0 16px rgba(34, 211, 238, 0.8);
+      }
+
+      .crumb {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+      }
+
+      .crumb .sep {
+        color: var(--faint);
+        font-size: 12px;
+      }
+
+      .crumb b {
+        font-size: 13px;
+        white-space: nowrap;
+      }
+
+      .crumb span {
+        font-size: 11px;
+        color: var(--faint);
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        white-space: nowrap;
+      }
+
+      .spacer {
+        flex: 1;
+      }
+
+      .tb-group {
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
+        padding: 3px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.02);
+      }
+
+      .tb {
+        appearance: none;
+        border: 0;
+        background: transparent;
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 600;
+        padding: 7px 10px;
+        border-radius: 7px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        transition:
+          background 0.15s,
+          color 0.15s;
+        white-space: nowrap;
+      }
+
+      .tb:hover {
+        background: rgba(255, 255, 255, 0.06);
+        color: var(--ink);
+      }
+
+      .tb:focus-visible {
+        outline: 2px solid rgba(34, 211, 238, 0.6);
+        outline-offset: 1px;
+      }
+
+      .tb.primary {
+        color: #04121a;
+        background: linear-gradient(120deg, #a5f3fc, #22d3ee 50%, #a78bfa);
+        font-weight: 750;
+        padding: 8px 14px;
+        border-radius: 9px;
+        box-shadow: 0 8px 24px rgba(34, 211, 238, 0.28);
+      }
+
+      .tb.primary:hover {
+        box-shadow: 0 10px 30px rgba(34, 211, 238, 0.4);
+      }
+
+      .tb.primary[disabled] {
+        opacity: 0.7;
+        cursor: progress;
+      }
+
+      .zoom-val {
+        min-width: 46px;
+        text-align: center;
+        font-size: 11px;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      }
+
+      /* ================= Stage canvas ================= */
+      #stage {
+        position: relative;
+        height: calc(100% - 62px);
+        overflow: hidden;
+        background:
+          radial-gradient(
+            1000px 600px at 15% 0%,
+            rgba(34, 211, 238, 0.07),
+            transparent 55%
+          ),
+          radial-gradient(
+            900px 600px at 90% 10%,
+            rgba(167, 139, 250, 0.07),
+            transparent 55%
+          ),
+          var(--canvas);
+        cursor: grab;
+        touch-action: none;
+      }
+
+      #stage.panning {
+        cursor: grabbing;
+      }
+
+      #stage::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background-image: radial-gradient(
+          circle,
+          rgba(140, 170, 210, 0.14) 1px,
+          transparent 1.4px
+        );
+        background-size: 22px 22px;
+        background-position: 0 0;
+        pointer-events: none;
+        opacity: 0.5;
+      }
+
+      #world {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 2260px;
+        height: 880px;
+        transform-origin: 0 0;
+        will-change: transform;
+      }
+
+      #edges {
+        position: absolute;
+        inset: 0;
+        width: 2260px;
+        height: 880px;
+        overflow: visible;
+        pointer-events: none;
+        z-index: 1;
+      }
+
+      /* ================= Zones ================= */
+      .zone {
+        position: absolute;
+        z-index: 0;
+        border: 1px dashed rgba(124, 156, 199, 0.18);
+        border-radius: 22px;
+        pointer-events: none;
+        background: linear-gradient(
+          180deg,
+          rgba(255, 255, 255, 0.012),
+          transparent
+        );
+      }
+
+      .zone-label {
+        position: absolute;
+        top: -11px;
+        left: 18px;
+        padding: 3px 10px;
+        border-radius: 999px;
+        border: 1px solid var(--line-2);
+        background: #0a111d;
+        font-size: 9.5px;
+        font-weight: 750;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--muted);
+        white-space: nowrap;
+      }
+
+      /* ================= Nodes ================= */
+      .node {
+        position: absolute;
+        z-index: 2;
+        border-radius: 13px;
+        border: 1px solid var(--stroke);
+        background: var(--node);
+        box-shadow:
+          0 12px 30px rgba(0, 0, 0, 0.42),
+          0 1px 0 rgba(255, 255, 255, 0.04) inset;
+        cursor: grab;
+        user-select: none;
+        padding: 10px 11px;
+        transition:
+          border-color 0.16s,
+          box-shadow 0.16s,
+          transform 0.16s;
+        touch-action: none;
+      }
+
+      .node:hover {
+        border-color: rgba(34, 211, 238, 0.45);
+        box-shadow:
+          0 16px 40px rgba(0, 0, 0, 0.5),
+          0 0 24px rgba(34, 211, 238, 0.12);
+      }
+
+      .node.dragging {
+        cursor: grabbing;
+        transition: none;
+        z-index: 10;
+        box-shadow:
+          0 22px 60px rgba(0, 0, 0, 0.6),
+          0 0 0 1px rgba(34, 211, 238, 0.35);
+      }
+
+      .node.selected {
+        border-color: rgba(34, 211, 238, 0.75);
+        box-shadow:
+          0 0 0 1px rgba(34, 211, 238, 0.45),
+          0 0 34px rgba(34, 211, 238, 0.22);
+      }
+
+      .node.running {
+        border-color: rgba(251, 191, 36, 0.85);
+        animation: nodePulse 0.9s ease-in-out infinite;
+      }
+
+      @keyframes nodePulse {
+        0%,
+        100% {
+          box-shadow:
+            0 0 0 1px rgba(251, 191, 36, 0.4) inset,
+            0 0 18px rgba(251, 191, 36, 0.24);
+        }
+        50% {
+          box-shadow:
+            0 0 0 1px rgba(251, 191, 36, 0.65) inset,
+            0 0 40px rgba(251, 191, 36, 0.42);
+        }
+      }
+
+      .node.success {
+        border-color: rgba(52, 211, 153, 0.6);
+      }
+
+      .node.selected.running {
+        border-color: rgba(251, 191, 36, 0.9);
+      }
+
+      /* ports */
+      .port {
+        position: absolute;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: #0b1220;
+        border: 2px solid #3b5170;
+        z-index: 3;
+        transition:
+          border-color 0.15s,
+          box-shadow 0.15s;
+      }
+
+      .node:hover .port,
+      .node.selected .port {
+        border-color: var(--cyan);
+        box-shadow: 0 0 8px rgba(34, 211, 238, 0.6);
+      }
+
+      .port.left {
+        left: -6px;
+        top: 50%;
+        transform: translateY(-50%);
+      }
+
+      .port.right {
+        right: -6px;
+        top: 50%;
+        transform: translateY(-50%);
+      }
+
+      .port.top {
+        top: -6px;
+        left: 50%;
+        transform: translateX(-50%);
+      }
+
+      .port.bottom {
+        bottom: -6px;
+        left: 50%;
+        transform: translateX(-50%);
+      }
+
+      .node-head {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+      }
+
+      .nicon {
+        width: 27px;
+        height: 27px;
+        border-radius: 8px;
+        display: grid;
+        place-items: center;
+        font-size: 13px;
+        flex: 0 0 auto;
+        background: rgba(34, 211, 238, 0.1);
+        border: 1px solid rgba(34, 211, 238, 0.22);
+      }
+
+      .node.t-agent .nicon {
+        background: rgba(34, 211, 238, 0.1);
+        border-color: rgba(34, 211, 238, 0.24);
+      }
+
+      .node.t-trigger .nicon {
+        background: rgba(251, 191, 36, 0.1);
+        border-color: rgba(251, 191, 36, 0.26);
+      }
+
+      .node.t-orchestrator .nicon {
+        background: rgba(167, 139, 250, 0.12);
+        border-color: rgba(167, 139, 250, 0.28);
+      }
+
+      .node.t-output .nicon {
+        background: rgba(52, 211, 153, 0.11);
+        border-color: rgba(52, 211, 153, 0.26);
+      }
+
+      .node.t-resource .nicon {
+        background: rgba(148, 163, 184, 0.1);
+        border-color: rgba(148, 163, 184, 0.22);
+      }
+
+      .node.t-catalog .nicon {
+        background: rgba(244, 114, 182, 0.1);
+        border-color: rgba(244, 114, 182, 0.24);
+      }
+
+      .node.t-registry .nicon {
+        background: rgba(244, 114, 182, 0.12);
+        border-color: rgba(244, 114, 182, 0.3);
+      }
+
+      .ntitle {
+        font-size: 11.5px;
+        font-weight: 720;
+        line-height: 1.24;
+        min-width: 0;
+        overflow: hidden;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+      }
+
+      .ndot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        margin-left: auto;
+        flex: 0 0 auto;
+        background: #4b6588;
+        box-shadow: none;
+        transition:
+          background 0.2s,
+          box-shadow 0.2s;
+      }
+
+      .node.running .ndot {
+        background: var(--amber);
+        box-shadow: 0 0 10px var(--amber);
+      }
+
+      .node.success .ndot {
+        background: var(--green);
+        box-shadow: 0 0 10px var(--green);
+      }
+
+      .nmeta {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-top: 8px;
+        min-width: 0;
+      }
+
+      .ntype {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 8.8px;
+        color: var(--faint);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .nbadge {
+        margin-left: auto;
+        flex: 0 0 auto;
+        font-size: 8px;
+        font-weight: 750;
+        letter-spacing: 0.03em;
+        padding: 2px 6px;
+        border-radius: 999px;
+        color: var(--cyan);
+        background: rgba(34, 211, 238, 0.1);
+        border: 1px solid rgba(34, 211, 238, 0.2);
+        white-space: nowrap;
+      }
+
+      .node.t-trigger .nbadge {
+        color: var(--amber);
+        background: rgba(251, 191, 36, 0.1);
+        border-color: rgba(251, 191, 36, 0.22);
+      }
+
+      .node.t-output .nbadge {
+        color: var(--green);
+        background: rgba(52, 211, 153, 0.1);
+        border-color: rgba(52, 211, 153, 0.22);
+      }
+
+      .node.t-catalog .nbadge,
+      .node.t-registry .nbadge {
+        color: var(--pink);
+        background: rgba(244, 114, 182, 0.1);
+        border-color: rgba(244, 114, 182, 0.22);
+      }
+
+      .node.t-resource .nbadge {
+        color: #94a3b8;
+        background: rgba(148, 163, 184, 0.1);
+        border-color: rgba(148, 163, 184, 0.2);
+      }
+
+      /* catalog compact */
+      .node.t-catalog {
+        padding: 9px 10px;
+      }
+
+      .node.t-catalog .ntitle {
+        font-size: 10.6px;
+        -webkit-line-clamp: 2;
+      }
+
+      .node.t-catalog .nmeta {
+        margin-top: 5px;
+      }
+
+      /* ================= Edges ================= */
+      .edge {
+        fill: none;
+        stroke: rgba(124, 156, 199, 0.42);
+        stroke-width: 1.6;
+        vector-effect: non-scaling-stroke;
+        transition:
+          stroke 0.2s,
+          opacity 0.2s;
+      }
+
+      .edge.dash {
+        stroke-dasharray: 5 6;
+        stroke: rgba(167, 139, 250, 0.45);
+        stroke-width: 1.3;
+      }
+
+      .edge.flow {
+        stroke: var(--cyan);
+        stroke-width: 2.4;
+        stroke-dasharray: 8 10;
+        animation: dash 0.6s linear infinite;
+        filter: drop-shadow(0 0 5px rgba(34, 211, 238, 0.65));
+      }
+
+      .edge.flow.gold {
+        stroke: var(--amber);
+        filter: drop-shadow(0 0 5px rgba(251, 191, 36, 0.6));
+      }
+
+      @keyframes dash {
+        to {
+          stroke-dashoffset: -18;
+        }
+      }
+
+      /* ================= Floating UI ================= */
+      .hint {
+        position: absolute;
+        left: 50%;
+        top: 14px;
+        transform: translateX(-50%);
+        z-index: 6;
+        padding: 7px 13px;
+        border-radius: 999px;
+        border: 1px solid var(--line);
+        background: rgba(8, 13, 22, 0.78);
+        backdrop-filter: blur(10px);
+        color: var(--faint);
+        font-size: 10.5px;
+        letter-spacing: 0.02em;
+        white-space: nowrap;
+        pointer-events: none;
+      }
+
+      .hint b {
+        color: var(--muted);
+        font-weight: 650;
+      }
+
+      .dock {
+        position: absolute;
+        left: 50%;
+        bottom: 18px;
+        transform: translateX(-50%);
+        z-index: 6;
+        width: min(440px, calc(100% - 220px));
+        padding: 10px 13px;
+        border-radius: 13px;
+        border: 1px solid var(--line);
+        background: rgba(8, 13, 22, 0.86);
+        backdrop-filter: blur(12px);
+        box-shadow: 0 18px 44px rgba(0, 0, 0, 0.5);
+        display: flex;
+        align-items: center;
+        gap: 11px;
+      }
+
+      .dock .state {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #4b6588;
+        flex: 0 0 auto;
+        transition:
+          background 0.2s,
+          box-shadow 0.2s;
+      }
+
+      .dock.running .state {
+        background: var(--amber);
+        box-shadow: 0 0 10px var(--amber);
+        animation: nodePulse 0.9s ease-in-out infinite;
+      }
+
+      .dock.done .state {
+        background: var(--green);
+        box-shadow: 0 0 10px var(--green);
+      }
+
+      .dock .info {
+        min-width: 0;
+        flex: 1;
+      }
+
+      .dock .lbl {
+        font-size: 10px;
+        letter-spacing: 0.13em;
+        text-transform: uppercase;
+        color: var(--faint);
+        font-weight: 750;
+      }
+
+      .dock .msg {
+        margin-top: 2px;
+        font-size: 11.5px;
+        color: var(--ink);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .dock .bar {
+        margin-top: 7px;
+        height: 4px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.07);
+        overflow: hidden;
+      }
+
+      .dock .bar i {
+        display: block;
+        height: 100%;
+        width: 0%;
+        background: var(--grad);
+        box-shadow: 0 0 10px rgba(34, 211, 238, 0.6);
+        transition: width 0.35s ease;
+      }
+
+      .dock .pct {
+        font-size: 11px;
+        font-weight: 750;
+        color: var(--cyan);
+        font-variant-numeric: tabular-nums;
+        flex: 0 0 auto;
+      }
+
+      /* ================= Minimap ================= */
+      .minimap {
+        position: absolute;
+        left: 18px;
+        bottom: 18px;
+        z-index: 6;
+        width: 198px;
+        height: 116px;
+        border-radius: 12px;
+        border: 1px solid var(--line);
+        background: rgba(8, 13, 22, 0.82);
+        backdrop-filter: blur(10px);
+        overflow: hidden;
+        cursor: crosshair;
+        box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+      }
+
+      #miniWorld {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 2260px;
+        height: 880px;
+        transform-origin: 0 0;
+      }
+
+      .mini-node {
+        position: absolute;
+        border-radius: 3px;
+        background: rgba(124, 156, 199, 0.4);
+        border: 1px solid rgba(124, 156, 199, 0.5);
+      }
+
+      .mini-node.t-catalog {
+        background: rgba(167, 139, 250, 0.45);
+        border-color: rgba(167, 139, 250, 0.5);
+      }
+
+      .mini-node.t-output {
+        background: rgba(52, 211, 153, 0.5);
+        border-color: rgba(52, 211, 153, 0.55);
+      }
+
+      .mini-node.t-trigger {
+        background: rgba(251, 191, 36, 0.55);
+        border-color: rgba(251, 191, 36, 0.6);
+      }
+
+      .mini-node.t-registry {
+        background: rgba(244, 114, 182, 0.55);
+        border-color: rgba(244, 114, 182, 0.6);
+      }
+
+      #miniView {
+        position: absolute;
+        border: 1px solid rgba(34, 211, 238, 0.85);
+        background: rgba(34, 211, 238, 0.08);
+        box-shadow: 0 0 0 1px rgba(34, 211, 238, 0.2);
+        pointer-events: none;
+      }
+
+      /* ================= Inspector ================= */
+      .inspector {
+        position: absolute;
+        top: 70px;
+        right: 18px;
+        z-index: 7;
+        width: 340px;
+        max-width: calc(100% - 36px);
+        max-height: calc(100% - 96px);
+        display: flex;
+        flex-direction: column;
+        border-radius: 15px;
+        border: 1px solid var(--line-2);
+        background: linear-gradient(
+          180deg,
+          rgba(13, 21, 36, 0.97),
+          rgba(8, 13, 22, 0.97)
+        );
+        backdrop-filter: blur(14px);
+        box-shadow: 0 28px 70px rgba(0, 0, 0, 0.6);
+        transform: translateX(calc(100% + 30px));
+        transition: transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+
+      .inspector.open {
+        transform: translateX(0);
+      }
+
+      .inspector-head {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 14px 15px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .inspector-head .iicon {
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        display: grid;
+        place-items: center;
+        font-size: 16px;
+        background: rgba(34, 211, 238, 0.1);
+        border: 1px solid rgba(34, 211, 238, 0.24);
+        flex: 0 0 auto;
+      }
+
+      .inspector-head .ht {
+        min-width: 0;
+        flex: 1;
+      }
+
+      .inspector-head .kind {
+        font-size: 9px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--cyan);
+        font-weight: 800;
+      }
+
+      .inspector-head h3 {
+        margin: 3px 0 0;
+        font-size: 15px;
+        line-height: 1.22;
+      }
+
+      .inspector-close {
+        appearance: none;
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+        border: 1px solid var(--line);
+        background: rgba(255, 255, 255, 0.03);
+        color: var(--muted);
+        cursor: pointer;
+        font-size: 15px;
+        line-height: 1;
+        display: grid;
+        place-items: center;
+        flex: 0 0 auto;
+      }
+
+      .inspector-close:hover {
+        color: var(--ink);
+        border-color: var(--line-2);
+      }
+
+      .inspector-body {
+        padding: 15px;
+        overflow-y: auto;
+        font-size: 12.5px;
+      }
+
+      .inspector-body p {
+        margin: 0 0 12px;
+        color: #c2d3ea;
+      }
+
+      .kv {
+        display: grid;
+        grid-template-columns: 108px 1fr;
+        gap: 8px 10px;
+        padding: 12px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.025);
+        font-size: 11.5px;
+        margin-bottom: 14px;
+      }
+
+      .kv dt {
+        color: var(--faint);
+      }
+
+      .kv dd {
+        margin: 0;
+        color: var(--ink);
+        font-weight: 650;
+        word-break: break-word;
+      }
+
+      .sect {
+        font-size: 9.5px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--faint);
+        font-weight: 800;
+        margin: 16px 0 8px;
+      }
+
+      .conn {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        padding: 7px 9px;
+        border-radius: 8px;
+        border: 1px solid var(--line);
+        background: rgba(255, 255, 255, 0.02);
+        margin-bottom: 5px;
+        font-size: 11.5px;
+        color: #c2d3ea;
+      }
+
+      .conn .dir {
+        font-size: 9px;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        color: var(--cyan);
+        flex: 0 0 auto;
+      }
+
+      .conn .dir.out {
+        color: var(--violet);
+      }
+
+      .refs code {
+        display: block;
+        padding: 7px 9px;
+        margin-bottom: 5px;
+        border-radius: 7px;
+        background: rgba(34, 211, 238, 0.06);
+        border: 1px solid rgba(34, 211, 238, 0.16);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 10px;
+        color: #b9e9ff;
+        word-break: break-all;
+      }
+
+      .inspector-foot {
+        padding: 10px 15px;
+        border-top: 1px solid var(--line);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 10px;
+        color: var(--faint);
+      }
+
+      /* ================= Legend ================= */
+      .legend {
+        position: absolute;
+        right: 18px;
+        bottom: 18px;
+        z-index: 6;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 14px;
+        padding: 9px 12px;
+        border-radius: 11px;
+        border: 1px solid var(--line);
+        background: rgba(8, 13, 22, 0.82);
+        backdrop-filter: blur(10px);
+        font-size: 10px;
+        color: var(--muted);
+        max-width: 320px;
+      }
+
+      .legend span {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+      }
+
+      .legend i {
+        width: 8px;
+        height: 8px;
+        border-radius: 2px;
+        display: inline-block;
+      }
+
+      /* ================= Toast ================= */
+      .toast {
+        position: absolute;
+        top: 58px;
+        left: 50%;
+        transform: translate(-50%, -14px);
+        z-index: 8;
+        padding: 9px 15px;
+        border-radius: 10px;
+        border: 1px solid rgba(52, 211, 153, 0.35);
+        background: rgba(8, 20, 16, 0.94);
+        color: #a7f3d0;
+        font-size: 12px;
+        font-weight: 600;
+        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+        opacity: 0;
+        pointer-events: none;
+        transition:
+          opacity 0.2s,
+          transform 0.2s;
+      }
+
+      .toast.show {
+        opacity: 1;
+        transform: translate(-50%, 0);
+      }
+
+      /* ================= Hidden catalog ================= */
+      body.catalog-off .zone-catalog,
+      body.catalog-off .node.t-catalog,
+      body.catalog-off .node.t-registry,
+      body.catalog-off .edge.dash {
+        display: none;
+      }
+
+      /* ================= Responsive ================= */
+      @media (max-width: 860px) {
+        .hint,
+        .legend {
+          display: none;
+        }
+
+        .dock {
+          width: calc(100% - 246px);
+          min-width: 220px;
+        }
+
+        .crumb span,
+        .tb .label {
+          display: none;
+        }
+      }
+
+      @media (max-width: 620px) {
+        .toolbar {
+          height: auto;
+          padding: 8px 10px;
+          flex-wrap: wrap;
+          row-gap: 8px;
+        }
+
+        #stage {
+          height: calc(100% - 106px);
+        }
+
+        .minimap {
+          display: none;
+        }
+
+        .dock {
+          width: calc(100% - 24px);
+          bottom: 12px;
+        }
+
+        .inspector {
+          top: 55px;
+          right: 8px;
+          width: calc(100% - 16px);
+          max-height: calc(100% - 70px);
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="toolbar">
+      <div class="mark" aria-hidden="true"></div>
+      <div class="crumb">
+        <b>DJAC Platform</b>
+        <span class="sep">/</span>
+        <span>Agents</span>
+        <span class="sep">/</span>
+        <b style="color: var(--cyan)">Runtime Workflow</b>
+      </div>
+
+      <div class="spacer"></div>
+
+      <button class="tb" id="catalogBtn" type="button">Catalog</button>
+      <button class="tb" id="resetBtn" type="button">Reset view</button>
+
+      <div class="tb-group">
+        <button class="tb" id="zoomOut" type="button" aria-label="Zoom out">
+          −
+        </button>
+        <span class="zoom-val" id="zoomVal">100%</span>
+        <button class="tb" id="zoomIn" type="button" aria-label="Zoom in">
+          +
+        </button>
+        <button class="tb" id="fitBtn" type="button">Fit</button>
+      </div>
+
+      <button class="tb primary" id="runBtn" type="button">
+        ▶ Run workflow
+      </button>
+    </div>
+
+    <div id="stage">
+      <div id="world">
+        <div class="zone zone-runtime" id="zoneRuntime">
+          <span class="zone-label">Runtime pipeline · 8 agents</span>
+        </div>
+        <div class="zone zone-catalog" id="zoneCatalog">
+          <span class="zone-label">Global AI agent catalog · 18 agents</span>
+        </div>
+        <svg id="edges" aria-hidden="true"></svg>
+      </div>
+
+      <div class="hint">
+        <b>Drag</b> to pan · <b>Scroll</b> to zoom · <b>Drag nodes</b> to
+        rearrange · <b>Click</b> a node for details
+      </div>
+
+      <div class="toast" id="toast"></div>
+
+      <div class="minimap" id="minimap" aria-hidden="true">
+        <div id="miniWorld"></div>
+        <div id="miniView"></div>
+      </div>
+
+      <div class="dock" id="dock">
+        <span class="state"></span>
+        <div class="info">
+          <div class="lbl" id="dockLbl">Workflow</div>
+          <div class="msg" id="dockMsg">
+            Idle — click “Run workflow” to execute
+          </div>
+          <div class="bar"><i id="dockBar"></i></div>
+        </div>
+        <span class="pct" id="dockPct">0%</span>
+      </div>
+
+      <div class="legend">
+        <span><i style="background: #fbbf24"></i> Trigger</span>
+        <span><i style="background: #22d3ee"></i> Runtime agent</span>
+        <span><i style="background: #a78bfa"></i> Orchestrator</span>
+        <span><i style="background: #f472b6"></i> Catalog agent</span>
+        <span><i style="background: #34d399"></i> Output / audit</span>
+      </div>
+
+      <aside
+        class="inspector"
+        id="inspector"
+        aria-hidden="true"
+        aria-label="Node details"
+      >
+        <div class="inspector-head">
+          <span class="iicon" id="insIcon">◆</span>
+          <div class="ht">
+            <div class="kind" id="insKind">Node</div>
+            <h3 id="insTitle">Select a node</h3>
+          </div>
+          <button
+            class="inspector-close"
+            id="insClose"
+            type="button"
+            aria-label="Close inspector"
+          >
+            ×
+          </button>
+        </div>
+        <div class="inspector-body" id="insBody"></div>
+        <div class="inspector-foot">
+          <span>DJAC agent graph</span>
+          <span id="insId">—</span>
+        </div>
+      </aside>
+    </div>
+
+    <script>
+      /* ================== DATA ================== */
+      const WORLD_W = 2260;
+      const WORLD_H = 880;
+
+      const RUNTIME_NODES = [
+        {
+          id: "trigger",
+          kind: "trigger",
+          icon: "⚡",
+          title: "Assessment Submitted",
+          sub: "ai.submitAssessment",
+          badge: "trigger",
+          x: 40,
+          y: 110,
+          w: 168,
+          h: 76,
+          desc: "Entry point for a vendor assessment. Authenticated clients call the submitAssessment mutation, which queues a run and hands it to the orchestrator.",
+          refs: [
+            "client/src/pages/VendorAssessment.tsx",
+            "server/ai/router.ts",
+          ],
+        },
+        {
+          id: "orchestrator",
+          kind: "orchestrator",
+          icon: "🎛️",
+          title: "AI Orchestrator",
+          sub: "dispatchPipeline()",
+          badge: "server/ai",
+          x: 250,
+          y: 110,
+          w: 168,
+          h: 76,
+          desc: "Acquires one agent per role, dispatches the sequential pipeline, reports progress, and exposes pool status/reset through the AI router.",
+          refs: ["server/ai/orchestrator.ts", "server/ai/router.ts"],
+        },
+        {
+          id: "gatekeeper",
+          kind: "agent",
+          icon: "🛡️",
+          title: "Security Gatekeeper",
+          sub: "gatekeeper",
+          badge: "10 slots",
+          slots: 10,
+          x: 460,
+          y: 110,
+          w: 160,
+          h: 76,
+          desc: "Scans the payload for prompt injection and malicious patterns before any processing begins.",
+          refs: ["server/ai/agent-registry.ts"],
+        },
+        {
+          id: "intake",
+          kind: "agent",
+          icon: "📥",
+          title: "Intake Clerk",
+          sub: "intake",
+          badge: "8 slots",
+          slots: 8,
+          x: 660,
+          y: 110,
+          w: 160,
+          h: 76,
+          desc: "Classifies the submission type and normalizes raw text into a consistent shape.",
+          refs: ["server/ai/agent-registry.ts"],
+        },
+        {
+          id: "extractor",
+          kind: "agent",
+          icon: "🧩",
+          title: "Extraction Agent",
+          sub: "extractor",
+          badge: "6 slots",
+          slots: 6,
+          x: 860,
+          y: 110,
+          w: 160,
+          h: 76,
+          desc: "Maps vendor profile and infrastructure data into structured extracted facts.",
+          refs: ["server/ai/agent-registry.ts"],
+        },
+        {
+          id: "rag_context",
+          kind: "agent",
+          icon: "📚",
+          title: "RAG Context Assembler",
+          sub: "rag_context",
+          badge: "4 slots",
+          slots: 4,
+          x: 1060,
+          y: 110,
+          w: 160,
+          h: 76,
+          desc: "Retrieves the relevant compliance controls and framework context from the vector store.",
+          refs: ["server/ai/agent-registry.ts"],
+        },
+        {
+          id: "judge",
+          kind: "agent",
+          icon: "⚖️",
+          title: "Compliance Reviewer",
+          sub: "judge",
+          badge: "4 slots",
+          slots: 4,
+          x: 1260,
+          y: 110,
+          w: 160,
+          h: 76,
+          desc: "Evaluates extracted facts against the applicable frameworks and flags gaps and risk.",
+          refs: ["server/ai/agent-registry.ts"],
+        },
+        {
+          id: "synthesizer",
+          kind: "agent",
+          icon: "🧠",
+          title: "Strategic Synthesizer",
+          sub: "synthesizer",
+          badge: "5 slots",
+          slots: 5,
+          x: 1460,
+          y: 110,
+          w: 160,
+          h: 76,
+          desc: "Drafts remediation plans and recommendations from the detected compliance gaps.",
+          refs: ["server/ai/agent-registry.ts"],
+        },
+        {
+          id: "validator",
+          kind: "agent",
+          icon: "✅",
+          title: "Output Validator",
+          sub: "validator",
+          badge: "5 slots",
+          slots: 5,
+          x: 1660,
+          y: 110,
+          w: 160,
+          h: 76,
+          desc: "Validates report quality, completeness, and schema conformance before publication.",
+          refs: ["server/ai/agent-registry.ts"],
+        },
+        {
+          id: "reporter",
+          kind: "agent",
+          icon: "📄",
+          title: "Report Formatter",
+          sub: "reporter",
+          badge: "10 slots",
+          slots: 10,
+          x: 1860,
+          y: 110,
+          w: 160,
+          h: 76,
+          desc: "Formats the final JSON output and the database payload returned to the caller.",
+          refs: ["server/ai/agent-registry.ts"],
+        },
+        {
+          id: "output",
+          kind: "output",
+          icon: "🗄️",
+          title: "Report + Audit Trail",
+          sub: "AiAssessmentReport",
+          badge: "persisted",
+          x: 2060,
+          y: 110,
+          w: 164,
+          h: 76,
+          desc: "The structured assessment report is returned and the run is recorded in the aiAgentRuns table for monitoring and audit.",
+          refs: ["server/ai/pipeline.ts", "drizzle/schema.ts"],
+        },
+      ];
+
+      const RESOURCE_NODES = [
+        {
+          id: "vendorProfile",
+          kind: "resource",
+          icon: "🗂️",
+          title: "Vendor Profile",
+          sub: "vendor record",
+          badge: "data",
+          x: 860,
+          y: 300,
+          w: 160,
+          h: 62,
+          desc: "The registered supplier profile: company identity, service scope, hosting, jurisdictions, and dependencies.",
+          refs: [
+            "server/global-compliance-registry.ts",
+            "shared/vendorProfile.ts",
+          ],
+        },
+        {
+          id: "frameworkKB",
+          kind: "resource",
+          icon: "📚",
+          title: "Framework Knowledge Base",
+          sub: "controls · vector store",
+          badge: "data",
+          x: 1060,
+          y: 300,
+          w: 160,
+          h: 62,
+          desc: "Embedded control library and framework corpus used by the RAG context assembler.",
+          refs: ["server/global-compliance-registry.ts"],
+        },
+        {
+          id: "regRegistry",
+          kind: "resource",
+          icon: "⚖️",
+          title: "Regulatory Registry",
+          sub: "global frameworks",
+          badge: "data",
+          x: 1260,
+          y: 300,
+          w: 160,
+          h: 62,
+          desc: "The normalized global registry of jurisdictions, authorities, frameworks, and obligations.",
+          refs: ["server/global-compliance-registry.ts"],
+        },
+        {
+          id: "audit",
+          kind: "resource",
+          icon: "📊",
+          title: "aiAgentRuns",
+          sub: "audit table",
+          badge: "db",
+          x: 2060,
+          y: 300,
+          w: 164,
+          h: 62,
+          desc: "Persisted run records: status, duration, organization, agent name, and error details for monitoring.",
+          refs: ["drizzle/schema.ts", "server/_core/platform-monitor-store.ts"],
+        },
+      ];
+
+      const CATALOG_AGENTS = [
+        {
+          code: "global-reg-intel",
+          name: "Global Regulation Intelligence Agent",
+          focus:
+            "Detect and normalize regulatory updates across jurisdictions.",
+        },
+        {
+          code: "compliance-translation",
+          name: "Compliance Translation Agent",
+          focus: "Translate obligations into implementation guidance.",
+        },
+        {
+          code: "ai-governance",
+          name: "AI Governance Agent",
+          focus: "Map model risks, controls, and AI governance obligations.",
+        },
+        {
+          code: "security-architecture",
+          name: "Security Architecture Agent",
+          focus: "Design control baselines and reference architectures.",
+        },
+        {
+          code: "vendor-risk",
+          name: "Vendor Risk Agent",
+          focus: "Score third-party, fourth-party, and cloud provider risk.",
+        },
+        {
+          code: "audit-readiness",
+          name: "Audit Readiness Agent",
+          focus: "Prepare evidence packs and audit narratives.",
+        },
+        {
+          code: "policy-generation",
+          name: "Policy Generation Agent",
+          focus: "Draft policies and control statements from obligations.",
+        },
+        {
+          code: "evidence-collection",
+          name: "Evidence Collection Agent",
+          focus: "Collect and link proof artifacts to controls.",
+        },
+        {
+          code: "executive-reporting",
+          name: "Executive Reporting Agent",
+          focus: "Produce board-level summaries and posture briefings.",
+        },
+        {
+          code: "continuous-monitoring",
+          name: "Continuous Monitoring Agent",
+          focus: "Track control drift, signals, and compliance posture.",
+        },
+        {
+          code: "reg-change-detection",
+          name: "Regulatory Change Detection Agent",
+          focus: "Monitor legal and regulatory change feeds.",
+        },
+        {
+          code: "threat-intel",
+          name: "Threat Intelligence Agent",
+          focus:
+            "Align threat intelligence to control mappings and attack paths.",
+        },
+        {
+          code: "third-party-risk",
+          name: "Third-Party Risk Agent",
+          focus: "Assess vendor resilience, concentration, and transfer risk.",
+        },
+        {
+          code: "dpo-agent",
+          name: "Data Protection Officer Agent",
+          focus: "Guide privacy assessments and rights handling.",
+        },
+        {
+          code: "cloud-security",
+          name: "Cloud Security Agent",
+          focus: "Map cloud responsibility models to regulatory obligations.",
+        },
+        {
+          code: "incident-response",
+          name: "Incident Response Advisor",
+          focus: "Coordinate incident response timelines and notifications.",
+        },
+        {
+          code: "board-advisory",
+          name: "Board Advisory Agent",
+          focus: "Translate technical risk into executive and board language.",
+        },
+        {
+          code: "compliance-copilot",
+          name: "Compliance Copilot",
+          focus:
+            "Assist users across search, comparison, drafting, and evidence workflows.",
+        },
+      ];
+
+      const HUB = {
+        id: "catalogHub",
+        kind: "registry",
+        icon: "🧠",
+        title: "Global Agent Catalog",
+        sub: "compliance.globalAiAgents",
+        badge: "18 agents",
+        x: 70,
+        y: 620,
+        w: 186,
+        h: 78,
+        desc: "Backend registry that serves the 18 named catalog agents to the platform through the compliance.globalAiAgents query. These are metadata entries, not separate worker processes.",
+        refs: [
+          "server/global-compliance-registry.ts",
+          "server/compliance-framework-router.ts",
+          "client/src/pages/GlobalAIAgents.tsx",
+        ],
+      };
+
+      // Build catalog node geometry: 6 columns x 3 rows
+      const CATALOG_NODES = CATALOG_AGENTS.map((a, i) => {
+        const col = i % 6;
+        const row = Math.floor(i / 6);
+        return {
+          id: "cat-" + a.code,
+          kind: "catalog",
+          icon: "◆",
+          title: a.name,
+          sub: a.code,
+          badge: "agent",
+          x: 350 + col * 212,
+          y: 520 + row * 104,
+          w: 194,
+          h: 62,
+          desc: a.focus,
+          refs: ["server/global-compliance-registry.ts"],
+        };
+      });
+
+      const NODES = [
+        ...RUNTIME_NODES,
+        ...RESOURCE_NODES,
+        HUB,
+        ...CATALOG_NODES,
+      ];
+      const byId = Object.fromEntries(NODES.map(n => [n.id, n]));
+
+      const EDGES = [
+        { from: "trigger", to: "orchestrator" },
+        { from: "orchestrator", to: "gatekeeper" },
+        { from: "gatekeeper", to: "intake" },
+        { from: "intake", to: "extractor" },
+        { from: "extractor", to: "rag_context" },
+        { from: "rag_context", to: "judge" },
+        { from: "judge", to: "synthesizer" },
+        { from: "synthesizer", to: "validator" },
+        { from: "validator", to: "reporter" },
+        { from: "reporter", to: "output" },
+        {
+          from: "vendorProfile",
+          to: "extractor",
+          fromSide: "top",
+          toSide: "bottom",
+        },
+        {
+          from: "frameworkKB",
+          to: "rag_context",
+          fromSide: "top",
+          toSide: "bottom",
+        },
+        { from: "regRegistry", to: "judge", fromSide: "top", toSide: "bottom" },
+        { from: "output", to: "audit", fromSide: "bottom", toSide: "top" },
+        ...CATALOG_NODES.map(c => ({
+          from: "catalogHub",
+          to: c.id,
+          dash: true,
+        })),
+      ];
+
+      /* ================== HELPERS ================== */
+      const $ = (s, r) => (r || document).querySelector(s);
+      const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+      const esc = v =>
+        String(v).replace(
+          /[&<>"']/g,
+          c =>
+            ({
+              "&": "&amp;",
+              "<": "&lt;",
+              ">": "&gt;",
+              '"': "&quot;",
+              "'": "&#39;",
+            })[c]
+        );
+      const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+      const stage = $("#stage");
+      const world = $("#world");
+      const edgesSvg = $("#edges");
+      const zoomVal = $("#zoomVal");
+      const inspector = $("#inspector");
+
+      const pan = { x: 0, y: 0, z: 1 };
+      let selectedId = null;
+      let running = false;
+
+      /* ================== BUILD NODES ================== */
+      function buildNode(n) {
+        const el = document.createElement("div");
+        el.className = "node t-" + n.kind;
+        el.dataset.id = n.id;
+        el.style.width = n.w + "px";
+        el.style.height = n.h + "px";
+        el.setAttribute("role", "button");
+        el.setAttribute("tabindex", "0");
+        el.setAttribute("aria-label", n.title);
+
+        const ports = [];
+        if (n.kind === "trigger") {
+          ports.push('<span class="port right"></span>');
+        } else if (n.kind === "resource") {
+          ports.push('<span class="port top"></span>');
+        } else if (n.kind === "catalog") {
+          ports.push('<span class="port left"></span>');
+        } else if (n.kind === "output") {
+          ports.push('<span class="port left"></span>');
+          ports.push('<span class="port bottom"></span>');
+        } else if (n.kind === "registry") {
+          ports.push('<span class="port right"></span>');
+        } else {
+          ports.push('<span class="port left"></span>');
+          ports.push('<span class="port right"></span>');
+        }
+
+        el.innerHTML =
+          ports.join("") +
+          '<div class="node-head"><span class="nicon">' +
+          esc(n.icon) +
+          "</span>" +
+          '<span class="ntitle">' +
+          esc(n.title) +
+          "</span>" +
+          '<span class="ndot"></span></div>' +
+          '<div class="nmeta"><span class="ntype">' +
+          esc(n.sub) +
+          "</span>" +
+          '<span class="nbadge">' +
+          esc(n.badge) +
+          "</span></div>";
+
+        world.appendChild(el);
+        return el;
+      }
+
+      NODES.forEach(n => {
+        n.el = buildNode(n);
+      });
+
+      /* ================== MINIMAP NODES ================== */
+      const miniWorld = $("#miniWorld");
+      const miniView = $("#miniView");
+      const minimap = $("#minimap");
+      let miniScale = 0.08;
+      let miniOff = { x: 0, y: 0 };
+
+      function buildMinimap() {
+        miniWorld.innerHTML = "";
+        NODES.forEach(n => {
+          const m = document.createElement("div");
+          m.className = "mini-node t-" + n.kind;
+          m.style.left = n.x + "px";
+          m.style.top = n.y + "px";
+          m.style.width = n.w + "px";
+          m.style.height = n.h + "px";
+          miniWorld.appendChild(m);
+        });
+      }
+
+      function layoutMinimap() {
+        const mw = minimap.clientWidth || 198;
+        const mh = minimap.clientHeight || 116;
+        miniScale = Math.min((mw - 14) / WORLD_W, (mh - 14) / WORLD_H);
+        miniOff = {
+          x: (mw - WORLD_W * miniScale) / 2,
+          y: (mh - WORLD_H * miniScale) / 2,
+        };
+        miniWorld.style.transform =
+          "translate(" +
+          miniOff.x +
+          "px," +
+          miniOff.y +
+          "px) scale(" +
+          miniScale +
+          ")";
+        updateMiniView();
+      }
+
+      function updateMiniView() {
+        const vw = stage.clientWidth;
+        const vh = stage.clientHeight;
+        const rect = {
+          x: -pan.x / pan.z,
+          y: -pan.y / pan.z,
+          w: vw / pan.z,
+          h: vh / pan.z,
+        };
+        miniView.style.left = miniOff.x + rect.x * miniScale + "px";
+        miniView.style.top = miniOff.y + rect.y * miniScale + "px";
+        miniView.style.width = Math.max(4, rect.w * miniScale) + "px";
+        miniView.style.height = Math.max(4, rect.h * miniScale) + "px";
+      }
+
+      /* ================== GEOMETRY / EDGES ================== */
+      function portXY(n, side) {
+        if (side === "left") return { x: n.x, y: n.y + n.h / 2 };
+        if (side === "right") return { x: n.x + n.w, y: n.y + n.h / 2 };
+        if (side === "top") return { x: n.x + n.w / 2, y: n.y };
+        return { x: n.x + n.w / 2, y: n.y + n.h };
+      }
+
+      function edgeD(a, b, fromSide, toSide) {
+        const p1 = portXY(a, fromSide);
+        const p2 = portXY(b, toSide);
+        if (fromSide === "right" || fromSide === "left") {
+          const c = (p2.x - p1.x) / 2;
+          return (
+            "M" +
+            p1.x +
+            "," +
+            p1.y +
+            " C" +
+            (p1.x + c) +
+            "," +
+            p1.y +
+            " " +
+            (p2.x - c) +
+            "," +
+            p2.y +
+            " " +
+            p2.x +
+            "," +
+            p2.y
+          );
+        }
+        const c = (p2.y - p1.y) / 2;
+        return (
+          "M" +
+          p1.x +
+          "," +
+          p1.y +
+          " C" +
+          p1.x +
+          "," +
+          (p1.y + c) +
+          " " +
+          p2.x +
+          "," +
+          (p2.y - c) +
+          " " +
+          p2.x +
+          "," +
+          p2.y
+        );
+      }
+
+      function renderEdges() {
+        let defs =
+          "<defs>" +
+          '<marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">' +
+          '<path d="M0,0 L10,5 L0,10 z" fill="rgba(124,156,199,0.7)"></path></marker>' +
+          '<marker id="arrowDash" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">' +
+          '<path d="M0,0 L10,5 L0,10 z" fill="rgba(167,139,250,0.55)"></path></marker>' +
+          "</defs>";
+        const paths = EDGES.map(e => {
+          const a = byId[e.from];
+          const b = byId[e.to];
+          if (!a || !b) return "";
+          const fromSide = e.fromSide || "right";
+          const toSide = e.toSide || "left";
+          const cls = "edge" + (e.dash ? " dash" : "");
+          return (
+            '<path class="' +
+            cls +
+            '" data-from="' +
+            e.from +
+            '" data-to="' +
+            e.to +
+            '" d="' +
+            edgeD(a, b, fromSide, toSide) +
+            '" marker-end="url(#' +
+            (e.dash ? "arrowDash" : "arrow") +
+            ')"></path>'
+          );
+        }).join("");
+        edgesSvg.innerHTML = defs + paths;
+      }
+
+      /* ================== POSITION / TRANSFORM ================== */
+      function applyPositions() {
+        NODES.forEach(n => {
+          n.el.style.transform = "translate(" + n.x + "px," + n.y + "px)";
+        });
+        renderEdges();
+      }
+
+      function applyTransform() {
+        world.style.transform =
+          "translate(" + pan.x + "px," + pan.y + "px) scale(" + pan.z + ")";
+        zoomVal.textContent = Math.round(pan.z * 100) + "%";
+        updateMiniView();
+      }
+
+      function fitView() {
+        const vw = stage.clientWidth;
+        const vh = stage.clientHeight;
+        const pad = 56;
+        const z = Math.min((vw - pad * 2) / WORLD_W, (vh - pad * 2) / WORLD_H);
+        pan.z = Math.max(0.2, Math.min(1.6, z));
+        pan.x = (vw - WORLD_W * pan.z) / 2;
+        pan.y = (vh - WORLD_H * pan.z) / 2;
+        applyTransform();
+      }
+
+      function zoomAt(cx, cy, factor) {
+        const z2 = Math.max(0.22, Math.min(2.2, pan.z * factor));
+        const k = z2 / pan.z;
+        pan.x = cx - (cx - pan.x) * k;
+        pan.y = cy - (cy - pan.y) * k;
+        pan.z = z2;
+        applyTransform();
+      }
+
+      /* ================== ZONES ================== */
+      function layoutZones() {
+        const rz = $("#zoneRuntime");
+        rz.style.left = "18px";
+        rz.style.top = "58px";
+        rz.style.width = "2226px";
+        rz.style.height = "168px";
+
+        const cz = $("#zoneCatalog");
+        cz.style.left = "34px";
+        cz.style.top = "488px";
+        cz.style.width = "1580px";
+        cz.style.height = "318px";
+      }
+
+      /* ================== INSPECTOR ================== */
+      const CONN = EDGES;
+
+      function openInspector(id) {
+        const n = byId[id];
+        if (!n) return;
+        selectedId = id;
+        $$(".node").forEach(el =>
+          el.classList.toggle("selected", el.dataset.id === id)
+        );
+
+        $("#insIcon").textContent = n.icon;
+        $("#insKind").textContent =
+          n.kind === "catalog"
+            ? "Catalog agent"
+            : n.kind === "registry"
+              ? "Backend registry"
+              : n.kind === "resource"
+                ? "Data / dependency"
+                : n.kind === "trigger"
+                  ? "Workflow trigger"
+                  : n.kind === "output"
+                    ? "Output"
+                    : n.kind === "orchestrator"
+                      ? "Orchestrator"
+                      : "Runtime agent";
+        $("#insTitle").textContent = n.title;
+        $("#insId").textContent = n.id;
+
+        const meta = [];
+        if (n.kind === "agent") {
+          meta.push(["Role type", n.sub]);
+          meta.push(["Pool instances", String(n.slots)]);
+          meta.push(["Max concurrency", String(n.slots)]);
+          meta.push(["Lifecycle", "acquire → busy → release / error"]);
+        } else {
+          meta.push(["Identifier", n.sub]);
+          if (n.badge) meta.push(["Kind", n.badge]);
+        }
+        if (n.kind === "catalog") {
+          meta.push(["Served by", "compliance.globalAiAgents"]);
+        }
+
+        const incoming = CONN.filter(e => e.to === id);
+        const outgoing = CONN.filter(e => e.from === id);
+
+        const connHtml = [
+          ...incoming.map(
+            e =>
+              '<div class="conn"><span class="dir">IN</span><span>' +
+              esc(byId[e.from] ? byId[e.from].title : e.from) +
+              "</span></div>"
+          ),
+          ...outgoing.map(
+            e =>
+              '<div class="conn"><span class="dir out">OUT</span><span>' +
+              esc(byId[e.to] ? byId[e.to].title : e.to) +
+              "</span></div>"
+          ),
+        ].join("");
+
+        $("#insBody").innerHTML =
+          "<p>" +
+          esc(n.desc) +
+          "</p>" +
+          '<div class="kv">' +
+          meta
+            .map(([k, v]) => "<dt>" + esc(k) + "</dt><dd>" + esc(v) + "</dd>")
+            .join("") +
+          "</div>" +
+          (connHtml
+            ? '<div class="sect">Connections</div>' + connHtml
+            : '<div class="sect">Connections</div><div class="conn"><span class="dir">—</span><span>None</span></div>') +
+          '<div class="sect">Source references</div>' +
+          '<div class="refs">' +
+          (n.refs || []).map(r => "<code>" + esc(r) + "</code>").join("") +
+          "</div>";
+
+        inspector.classList.add("open");
+        inspector.setAttribute("aria-hidden", "false");
+      }
+
+      function closeInspector() {
+        inspector.classList.remove("open");
+        inspector.setAttribute("aria-hidden", "true");
+        selectedId = null;
+        $$(".node").forEach(el => el.classList.remove("selected"));
+      }
+
+      $("#insClose").addEventListener("click", closeInspector);
+
+      /* ================== NODE INTERACTION ================== */
+      NODES.forEach(n => {
+        const el = n.el;
+        let drag = null;
+
+        el.addEventListener("pointerdown", e => {
+          if (e.button !== 0) return;
+          e.stopPropagation();
+          el.setPointerCapture(e.pointerId);
+          drag = {
+            px: e.clientX,
+            py: e.clientY,
+            nx: n.x,
+            ny: n.y,
+            moved: false,
+          };
+        });
+
+        el.addEventListener("pointermove", e => {
+          if (!drag) return;
+          const dx = (e.clientX - drag.px) / pan.z;
+          const dy = (e.clientY - drag.py) / pan.z;
+          if (!drag.moved && Math.abs(dx) + Math.abs(dy) > 3) {
+            drag.moved = true;
+            el.classList.add("dragging");
+          }
+          if (drag.moved) {
+            n.x = Math.max(0, Math.min(WORLD_W - n.w, drag.nx + dx));
+            n.y = Math.max(0, Math.min(WORLD_H - n.h, drag.ny + dy));
+            el.style.transform = "translate(" + n.x + "px," + n.y + "px)";
+            renderEdges();
+            updateMiniView();
+          }
+        });
+
+        el.addEventListener("pointerup", e => {
+          if (!drag) return;
+          const moved = drag.moved;
+          drag = null;
+          el.classList.remove("dragging");
+          try {
+            el.releasePointerCapture(e.pointerId);
+          } catch {
+            /* noop */
+          }
+          if (!moved) openInspector(n.id);
+        });
+
+        el.addEventListener("pointercancel", () => {
+          drag = null;
+          el.classList.remove("dragging");
+        });
+
+        el.addEventListener("keydown", e => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            openInspector(n.id);
+          }
+        });
+      });
+
+      /* ================== PAN / ZOOM ================== */
+      let panState = null;
+
+      stage.addEventListener("pointerdown", e => {
+        if (e.button !== 0) return;
+        if (e.target.closest(".node")) return;
+        if (
+          e.target.closest(
+            ".inspector, .toolbar, .minimap, .dock, .legend, .hint"
+          )
+        )
+          return;
+        panState = {
+          px: e.clientX,
+          py: e.clientY,
+          ox: pan.x,
+          oy: pan.y,
+          moved: false,
+        };
+        stage.classList.add("panning");
+      });
+
+      stage.addEventListener("pointermove", e => {
+        if (!panState) return;
+        const dx = e.clientX - panState.px;
+        const dy = e.clientY - panState.py;
+        if (!panState.moved && Math.abs(dx) + Math.abs(dy) > 3) {
+          panState.moved = true;
+        }
+        pan.x = panState.ox + dx;
+        pan.y = panState.oy + dy;
+        applyTransform();
+      });
+
+      function endPan() {
+        if (panState && !panState.moved) closeInspector();
+        panState = null;
+        stage.classList.remove("panning");
+      }
+      stage.addEventListener("pointerup", endPan);
+      stage.addEventListener("pointercancel", endPan);
+
+      stage.addEventListener(
+        "wheel",
+        e => {
+          if (e.target.closest(".inspector")) return;
+          e.preventDefault();
+          const r = stage.getBoundingClientRect();
+          zoomAt(
+            e.clientX - r.left,
+            e.clientY - r.top,
+            Math.exp(-e.deltaY * 0.0016)
+          );
+        },
+        { passive: false }
+      );
+
+      $("#zoomIn").addEventListener("click", () => {
+        zoomAt(stage.clientWidth / 2, stage.clientHeight / 2, 1.22);
+      });
+      $("#zoomOut").addEventListener("click", () => {
+        zoomAt(stage.clientWidth / 2, stage.clientHeight / 2, 1 / 1.22);
+      });
+      $("#fitBtn").addEventListener("click", fitView);
+      $("#resetBtn").addEventListener("click", () => {
+        applyPositions();
+        fitView();
+      });
+
+      /* ================== MINIMAP INTERACTION ================== */
+      minimap.addEventListener("pointerdown", e => {
+        const r = minimap.getBoundingClientRect();
+        const mx = e.clientX - r.left;
+        const my = e.clientY - r.top;
+        const wx = (mx - miniOff.x) / miniScale;
+        const wy = (my - miniOff.y) / miniScale;
+        pan.x = stage.clientWidth / 2 - wx * pan.z;
+        pan.y = stage.clientHeight / 2 - wy * pan.z;
+        applyTransform();
+      });
+
+      /* ================== CATALOG TOGGLE ================== */
+      const catalogBtn = $("#catalogBtn");
+      catalogBtn.addEventListener("click", () => {
+        const off = document.body.classList.toggle("catalog-off");
+        catalogBtn.style.color = off ? "var(--faint)" : "var(--ink)";
+        catalogBtn.textContent = off ? "Catalog off" : "Catalog";
+        if (
+          !off &&
+          selectedId &&
+          byId[selectedId] &&
+          byId[selectedId].kind === "catalog"
+        ) {
+          closeInspector();
+        }
+      });
+
+      /* ================== TOAST ================== */
+      let toastTimer;
+      function toast(msg) {
+        const t = $("#toast");
+        t.textContent = msg;
+        t.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+      }
+
+      /* ================== RUN ================== */
+      const ORDER = [
+        "trigger",
+        "orchestrator",
+        "gatekeeper",
+        "intake",
+        "extractor",
+        "rag_context",
+        "judge",
+        "synthesizer",
+        "validator",
+        "reporter",
+        "output",
+      ];
+
+      const RESOURCE_FOR = {
+        extractor: "vendorProfile",
+        rag_context: "frameworkKB",
+        judge: "regRegistry",
+      };
+
+      const dock = $("#dock");
+      const dockBar = $("#dockBar");
+      const dockMsg = $("#dockMsg");
+      const dockLbl = $("#dockLbl");
+      const dockPct = $("#dockPct");
+
+      function edgeEl(from, to) {
+        return edgesSvg.querySelector(
+          '[data-from="' + from + '"][data-to="' + to + '"]'
+        );
+      }
+
+      function setFlow(from, to, on, gold) {
+        const p = edgeEl(from, to);
+        if (!p) return;
+        p.classList.toggle("flow", on);
+        p.classList.toggle("gold", !!gold && on);
+      }
+
+      function resetRun() {
+        NODES.forEach(n => n.el.classList.remove("running", "success"));
+        $$(".edge").forEach(e => e.classList.remove("flow", "gold"));
+        dockBar.style.width = "0%";
+        dockPct.textContent = "0%";
+        dockLbl.textContent = "Workflow";
+        dockMsg.textContent = "Idle — click “Run workflow” to execute";
+        dock.classList.remove("running", "done");
+      }
+
+      async function runWorkflow() {
+        if (running) return;
+        running = true;
+        const btn = $("#runBtn");
+        btn.disabled = true;
+        btn.textContent = "◌ Running…";
+
+        resetRun();
+        dock.classList.add("running");
+
+        for (let i = 0; i < ORDER.length; i++) {
+          const id = ORDER[i];
+          const n = byId[id];
+          if (!n) continue;
+
+          n.el.classList.add("running");
+          dockLbl.textContent = "Running · " + (i + 1) + " / " + ORDER.length;
+          dockMsg.textContent = n.title + " — " + n.sub;
+          dockBar.style.width = Math.round((i / ORDER.length) * 100) + "%";
+          dockPct.textContent = Math.round((i / ORDER.length) * 100) + "%";
+
+          const next = ORDER[i + 1];
+          if (next) setFlow(id, next, true);
+
+          // flash the data source feeding this stage
+          const resId = RESOURCE_FOR[id];
+          if (resId) {
+            const res = byId[resId];
+            if (res) {
+              res.el.classList.add("running");
+              setFlow(resId, id, true, true);
+            }
+          }
+
+          await sleep(620);
+
+          n.el.classList.remove("running");
+          n.el.classList.add("success");
+          if (next) setFlow(id, next, false);
+
+          if (resId) {
+            const res = byId[resId];
+            if (res) {
+              res.el.classList.remove("running");
+              res.el.classList.add("success");
+              setFlow(resId, id, false, true);
+            }
+          }
+
+          // output persists to audit table
+          if (id === "output") {
+            const audit = byId.audit;
+            if (audit) {
+              audit.el.classList.add("running");
+              setFlow("output", "audit", true, true);
+              await sleep(420);
+              audit.el.classList.remove("running");
+              audit.el.classList.add("success");
+              setFlow("output", "audit", false, true);
+            }
+          }
+        }
+
+        dockBar.style.width = "100%";
+        dockPct.textContent = "100%";
+        dockLbl.textContent = "Completed";
+        dockMsg.textContent = "Report generated · aiAgentRuns row written";
+        dock.classList.remove("running");
+        dock.classList.add("done");
+
+        btn.disabled = false;
+        btn.textContent = "▶ Run workflow";
+        running = false;
+        toast("Workflow completed · report generated");
+      }
+
+      $("#runBtn").addEventListener("click", runWorkflow);
+
+      /* ================== KEYBOARD ================== */
+      document.addEventListener("keydown", e => {
+        if (e.key === "Escape") closeInspector();
+        if (
+          e.key.toLowerCase() === "r" &&
+          !e.ctrlKey &&
+          !e.metaKey &&
+          !e.altKey
+        ) {
+          const tag = document.activeElement && document.activeElement.tagName;
+          if (tag === "INPUT" || tag === "TEXTAREA") return;
+          runWorkflow();
+        }
+        if (
+          e.key.toLowerCase() === "f" &&
+          !e.ctrlKey &&
+          !e.metaKey &&
+          !e.altKey
+        ) {
+          fitView();
+        }
+      });
+
+      /* ================== INIT ================== */
+      buildMinimap();
+      layoutZones();
+      applyPositions();
+      applyTransform();
+      requestAnimationFrame(() => {
+        fitView();
+        layoutMinimap();
+      });
+
+      window.addEventListener("resize", () => {
+        layoutMinimap();
+        updateMiniView();
+      });
+    </script>
+  </body>
+</html>
