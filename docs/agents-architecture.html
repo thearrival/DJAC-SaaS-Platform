@@ -1,0 +1,1834 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>DJAC — AI Agent Architecture</title>
+    <style>
+      :root {
+        --bg: #060a12;
+        --bg2: #081020;
+        --panel: #0b1220;
+        --panel2: #0e1a2e;
+        --line: rgba(0, 210, 255, 0.16);
+        --line-strong: rgba(0, 210, 255, 0.38);
+        --text: #e6f1ff;
+        --muted: #8aa0bd;
+        --accent: #00d2ff;
+        --accent-soft: rgba(0, 210, 255, 0.12);
+        --green: #22c55e;
+        --green-soft: rgba(34, 197, 94, 0.12);
+        --amber: #f59e0b;
+        --amber-soft: rgba(245, 158, 11, 0.12);
+        --violet: #a78bfa;
+        --violet-soft: rgba(167, 139, 250, 0.12);
+        --radius: 14px;
+        --shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        min-height: 100vh;
+        background:
+          radial-gradient(
+            1100px 520px at 12% -10%,
+            rgba(0, 210, 255, 0.14),
+            transparent 60%
+          ),
+          radial-gradient(
+            900px 500px at 92% 0%,
+            rgba(167, 139, 250, 0.1),
+            transparent 55%
+          ),
+          linear-gradient(180deg, var(--bg) 0%, var(--bg2) 100%);
+        background-attachment: fixed;
+        color: var(--text);
+        font-family:
+          ui-sans-serif,
+          system-ui,
+          -apple-system,
+          "Segoe UI",
+          Roboto,
+          "Helvetica Neue",
+          Arial,
+          sans-serif;
+        -webkit-font-smoothing: antialiased;
+        line-height: 1.45;
+      }
+
+      .wrap {
+        max-width: 1280px;
+        margin: 0 auto;
+        padding: 28px 20px 80px;
+      }
+
+      /* ---------- Header ---------- */
+      header.top {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 18px;
+        margin-bottom: 22px;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+
+      .mark {
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        display: grid;
+        place-items: center;
+        background: linear-gradient(
+          140deg,
+          rgba(0, 210, 255, 0.22),
+          rgba(167, 139, 250, 0.18)
+        );
+        border: 1px solid var(--line-strong);
+        box-shadow:
+          0 0 0 1px rgba(0, 210, 255, 0.06) inset,
+          0 8px 24px rgba(0, 210, 255, 0.12);
+        position: relative;
+        flex: 0 0 auto;
+      }
+
+      .mark::before {
+        content: "";
+        width: 16px;
+        height: 16px;
+        background: linear-gradient(140deg, var(--accent), var(--violet));
+        transform: rotate(45deg);
+        border-radius: 3px;
+        box-shadow: 0 0 18px rgba(0, 210, 255, 0.7);
+      }
+
+      h1 {
+        margin: 0;
+        font-size: clamp(20px, 2.4vw, 28px);
+        letter-spacing: -0.02em;
+        font-weight: 700;
+      }
+
+      .sub {
+        margin: 3px 0 0;
+        color: var(--muted);
+        font-size: 13.5px;
+      }
+
+      .toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+      }
+
+      .seg {
+        display: inline-flex;
+        padding: 3px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.02);
+      }
+
+      .seg button {
+        appearance: none;
+        border: 0;
+        background: transparent;
+        color: var(--muted);
+        font: inherit;
+        font-size: 12.5px;
+        font-weight: 600;
+        padding: 7px 12px;
+        border-radius: 7px;
+        cursor: pointer;
+        transition:
+          background 0.16s,
+          color 0.16s;
+      }
+
+      .seg button:hover {
+        color: var(--text);
+      }
+
+      .seg button.active {
+        background: var(--accent-soft);
+        color: var(--accent);
+        box-shadow: 0 0 0 1px rgba(0, 210, 255, 0.25) inset;
+      }
+
+      .search {
+        position: relative;
+      }
+
+      .search input {
+        width: 210px;
+        max-width: 60vw;
+        padding: 9px 12px 9px 32px;
+        border-radius: 10px;
+        border: 1px solid var(--line);
+        background: rgba(255, 255, 255, 0.03);
+        color: var(--text);
+        font: inherit;
+        font-size: 13px;
+        outline: none;
+        transition:
+          border-color 0.16s,
+          box-shadow 0.16s;
+      }
+
+      .search input:focus {
+        border-color: var(--line-strong);
+        box-shadow: 0 0 0 3px rgba(0, 210, 255, 0.12);
+      }
+
+      .search svg {
+        position: absolute;
+        left: 10px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 14px;
+        height: 14px;
+        color: var(--muted);
+        pointer-events: none;
+      }
+
+      .ghost-btn {
+        appearance: none;
+        border: 1px solid var(--line);
+        background: rgba(255, 255, 255, 0.02);
+        color: var(--muted);
+        font: inherit;
+        font-size: 12.5px;
+        font-weight: 600;
+        padding: 9px 12px;
+        border-radius: 10px;
+        cursor: pointer;
+        transition:
+          color 0.16s,
+          border-color 0.16s,
+          background 0.16s;
+      }
+
+      .ghost-btn:hover {
+        color: var(--text);
+        border-color: var(--line-strong);
+        background: rgba(0, 210, 255, 0.06);
+      }
+
+      .ghost-btn[aria-pressed="true"] {
+        color: var(--accent);
+        border-color: rgba(0, 210, 255, 0.45);
+        background: var(--accent-soft);
+      }
+
+      /* ---------- Stat strip ---------- */
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px;
+        margin-bottom: 26px;
+      }
+
+      .stat {
+        position: relative;
+        padding: 15px 16px;
+        border-radius: var(--radius);
+        border: 1px solid var(--line);
+        background: linear-gradient(
+          180deg,
+          rgba(255, 255, 255, 0.035),
+          rgba(255, 255, 255, 0.012)
+        );
+        overflow: hidden;
+      }
+
+      .stat::after {
+        content: "";
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 3px;
+        background: linear-gradient(180deg, var(--accent), transparent);
+        opacity: 0.8;
+      }
+
+      .stat .k {
+        font-size: 26px;
+        font-weight: 750;
+        letter-spacing: -0.02em;
+        line-height: 1.1;
+      }
+
+      .stat .k small {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--muted);
+        margin-left: 5px;
+      }
+
+      .stat .l {
+        margin-top: 4px;
+        font-size: 11.5px;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .stat.green .k {
+        color: var(--green);
+      }
+      .stat.green::after {
+        background: linear-gradient(180deg, var(--green), transparent);
+      }
+      .stat.violet .k {
+        color: var(--violet);
+      }
+      .stat.violet::after {
+        background: linear-gradient(180deg, var(--violet), transparent);
+      }
+
+      /* ---------- Section ---------- */
+      section.block {
+        margin-top: 30px;
+      }
+
+      .block-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 14px;
+      }
+
+      .block-head h2 {
+        margin: 0;
+        font-size: 16.5px;
+        letter-spacing: -0.01em;
+      }
+
+      .block-head .hint {
+        color: var(--muted);
+        font-size: 12.5px;
+      }
+
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 9px;
+        border-radius: 999px;
+        font-size: 11.5px;
+        font-weight: 650;
+        border: 1px solid var(--line);
+        color: var(--muted);
+        background: rgba(255, 255, 255, 0.02);
+      }
+
+      .pill .dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--green);
+        box-shadow: 0 0 8px var(--green);
+      }
+
+      /* ---------- Stage flow ---------- */
+      .flow {
+        display: flex;
+        align-items: stretch;
+        gap: 10px;
+        overflow-x: auto;
+        padding: 4px 2px 12px;
+        scrollbar-width: thin;
+        scrollbar-color: rgba(0, 210, 255, 0.25) transparent;
+      }
+
+      .flow::-webkit-scrollbar {
+        height: 8px;
+      }
+      .flow::-webkit-scrollbar-thumb {
+        background: rgba(0, 210, 255, 0.22);
+        border-radius: 999px;
+      }
+
+      .stage {
+        flex: 1 0 176px;
+        max-width: 240px;
+        text-align: left;
+        appearance: none;
+        font: inherit;
+        color: inherit;
+        cursor: pointer;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: linear-gradient(180deg, var(--panel2), var(--panel));
+        padding: 13px 14px;
+        position: relative;
+        transition:
+          transform 0.16s,
+          border-color 0.16s,
+          box-shadow 0.16s;
+      }
+
+      .stage:hover,
+      .stage:focus-visible {
+        border-color: var(--line-strong);
+        box-shadow: 0 10px 30px rgba(0, 210, 255, 0.1);
+        transform: translateY(-2px);
+        outline: none;
+      }
+
+      .stage .idx {
+        font-size: 10px;
+        letter-spacing: 0.16em;
+        color: var(--accent);
+        font-weight: 700;
+      }
+
+      .stage .t {
+        margin-top: 4px;
+        font-weight: 680;
+        font-size: 13.5px;
+      }
+
+      .stage .d {
+        margin-top: 4px;
+        color: var(--muted);
+        font-size: 11.5px;
+      }
+
+      .stage .tag {
+        display: inline-block;
+        margin-top: 9px;
+        padding: 2px 7px;
+        border-radius: 999px;
+        font-size: 10px;
+        font-weight: 650;
+        color: var(--accent);
+        background: var(--accent-soft);
+        border: 1px solid rgba(0, 210, 255, 0.22);
+      }
+
+      .arrow {
+        flex: 0 0 auto;
+        align-self: center;
+        color: rgba(0, 210, 255, 0.55);
+        font-size: 20px;
+        line-height: 1;
+        padding: 0 1px;
+        user-select: none;
+      }
+
+      /* ---------- Runtime pipeline ---------- */
+      .pipeline-wrap {
+        position: relative;
+        border: 1px dashed rgba(0, 210, 255, 0.18);
+        border-radius: 18px;
+        padding: 20px 16px 16px;
+        background: linear-gradient(
+          180deg,
+          rgba(0, 210, 255, 0.04),
+          transparent 60%
+        );
+      }
+
+      .pipeline-line {
+        position: absolute;
+        left: 30px;
+        right: 30px;
+        top: 50%;
+        height: 1px;
+        background: linear-gradient(
+          90deg,
+          transparent,
+          rgba(0, 210, 255, 0.35),
+          rgba(0, 210, 255, 0.35),
+          transparent
+        );
+        pointer-events: none;
+      }
+
+      .pipeline {
+        display: grid;
+        grid-template-columns: repeat(8, minmax(112px, 1fr));
+        gap: 9px;
+        position: relative;
+      }
+
+      .agent {
+        appearance: none;
+        font: inherit;
+        color: inherit;
+        text-align: left;
+        cursor: pointer;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: linear-gradient(180deg, var(--panel2), var(--panel));
+        padding: 11px 11px 12px;
+        position: relative;
+        transition:
+          transform 0.16s,
+          border-color 0.16s,
+          box-shadow 0.16s;
+      }
+
+      .agent:hover,
+      .agent:focus-visible {
+        border-color: var(--line-strong);
+        transform: translateY(-2px);
+        box-shadow: 0 10px 26px rgba(0, 210, 255, 0.12);
+        outline: none;
+      }
+
+      .agent .icon {
+        font-size: 17px;
+        line-height: 1;
+      }
+
+      .agent .step {
+        position: absolute;
+        top: 9px;
+        right: 10px;
+        font-size: 9.5px;
+        font-weight: 700;
+        color: rgba(138, 160, 189, 0.8);
+        letter-spacing: 0.08em;
+      }
+
+      .agent .name {
+        margin-top: 7px;
+        font-size: 11.5px;
+        font-weight: 680;
+        line-height: 1.25;
+        min-height: 28px;
+      }
+
+      .agent .type {
+        margin-top: 3px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 9.5px;
+        color: var(--muted);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .slots {
+        margin-top: 9px;
+        display: flex;
+        align-items: center;
+        gap: 7px;
+      }
+
+      .slots .bar {
+        flex: 1;
+        height: 5px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.07);
+        overflow: hidden;
+      }
+
+      .slots .bar i {
+        display: block;
+        height: 100%;
+        border-radius: inherit;
+        background: linear-gradient(90deg, var(--accent), var(--violet));
+        box-shadow: 0 0 10px rgba(0, 210, 255, 0.5);
+      }
+
+      .slots .n {
+        font-size: 10.5px;
+        font-weight: 700;
+        color: var(--accent);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .pipeline-foot {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px 18px;
+        align-items: center;
+        justify-content: space-between;
+        margin-top: 16px;
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .pipeline-foot b {
+        color: var(--text);
+      }
+
+      .pipeline-foot .mono {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 11px;
+        color: rgba(138, 160, 189, 0.9);
+      }
+
+      /* ---------- Catalog ---------- */
+      .catalog-tools {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        margin-bottom: 12px;
+      }
+
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+
+      .chip {
+        appearance: none;
+        font: inherit;
+        font-size: 11.5px;
+        font-weight: 600;
+        color: var(--muted);
+        padding: 5px 10px;
+        border-radius: 999px;
+        border: 1px solid var(--line);
+        background: rgba(255, 255, 255, 0.02);
+        cursor: pointer;
+        transition: all 0.15s;
+      }
+
+      .chip:hover {
+        color: var(--text);
+        border-color: var(--line-strong);
+      }
+
+      .chip.active {
+        color: var(--accent);
+        border-color: rgba(0, 210, 255, 0.45);
+        background: var(--accent-soft);
+      }
+
+      .catalog {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(252px, 1fr));
+        gap: 10px;
+      }
+
+      .cat-card {
+        appearance: none;
+        font: inherit;
+        color: inherit;
+        text-align: left;
+        cursor: pointer;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: linear-gradient(180deg, var(--panel2), var(--panel));
+        padding: 13px 14px;
+        transition:
+          transform 0.15s,
+          border-color 0.15s,
+          box-shadow 0.15s;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .cat-card:hover,
+      .cat-card:focus-visible {
+        border-color: var(--line-strong);
+        transform: translateY(-2px);
+        box-shadow: 0 12px 28px rgba(167, 139, 250, 0.1);
+        outline: none;
+      }
+
+      .cat-card .top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .cat-card .dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--violet);
+        box-shadow: 0 0 8px rgba(167, 139, 250, 0.8);
+        flex: 0 0 auto;
+      }
+
+      .cat-card .code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 9.5px;
+        color: var(--muted);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .cat-card .name {
+        font-size: 12.8px;
+        font-weight: 680;
+        line-height: 1.3;
+      }
+
+      .cat-card .focus {
+        font-size: 11.5px;
+        color: var(--muted);
+        line-height: 1.4;
+      }
+
+      .cat-card.dim {
+        opacity: 0.22;
+        filter: grayscale(0.5);
+      }
+
+      .cat-card.hidden {
+        display: none;
+      }
+
+      .empty {
+        grid-column: 1 / -1;
+        padding: 26px;
+        text-align: center;
+        color: var(--muted);
+        border: 1px dashed var(--line);
+        border-radius: 12px;
+        font-size: 13px;
+      }
+
+      /* ---------- Detail drawer ---------- */
+      .backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(2, 6, 14, 0.6);
+        backdrop-filter: blur(2px);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.2s;
+        z-index: 40;
+      }
+
+      .backdrop.show {
+        opacity: 1;
+        pointer-events: auto;
+      }
+
+      .drawer {
+        position: fixed;
+        top: 0;
+        right: 0;
+        height: 100%;
+        width: min(420px, 92vw);
+        background: linear-gradient(180deg, #0a1424, #070d18);
+        border-left: 1px solid var(--line-strong);
+        box-shadow: -24px 0 60px rgba(0, 0, 0, 0.55);
+        transform: translateX(102%);
+        transition: transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+        z-index: 50;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .drawer.open {
+        transform: translateX(0);
+      }
+
+      .drawer-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 16px 18px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .drawer-head .kind {
+        font-size: 10.5px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--accent);
+        font-weight: 700;
+      }
+
+      .drawer-close {
+        appearance: none;
+        border: 1px solid var(--line);
+        background: rgba(255, 255, 255, 0.03);
+        color: var(--muted);
+        width: 30px;
+        height: 30px;
+        border-radius: 8px;
+        cursor: pointer;
+        font-size: 16px;
+        line-height: 1;
+        display: grid;
+        place-items: center;
+      }
+
+      .drawer-close:hover {
+        color: var(--text);
+        border-color: var(--line-strong);
+      }
+
+      .drawer-body {
+        padding: 18px;
+        overflow-y: auto;
+        font-size: 13px;
+      }
+
+      .drawer-body h3 {
+        margin: 0 0 6px;
+        font-size: 18px;
+        letter-spacing: -0.01em;
+      }
+
+      .drawer-body .code-line {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 11px;
+        color: var(--muted);
+        margin-bottom: 14px;
+        word-break: break-all;
+      }
+
+      .drawer-body p {
+        margin: 10px 0;
+        color: #c3d3e8;
+      }
+
+      .kv {
+        display: grid;
+        grid-template-columns: 120px 1fr;
+        gap: 8px 12px;
+        margin: 16px 0;
+        padding: 13px 14px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.02);
+        font-size: 12.5px;
+      }
+
+      .kv dt {
+        color: var(--muted);
+      }
+
+      .kv dd {
+        margin: 0;
+        color: var(--text);
+        font-weight: 600;
+      }
+
+      .refs {
+        margin-top: 16px;
+      }
+
+      .refs .label {
+        font-size: 10.5px;
+        text-transform: uppercase;
+        letter-spacing: 0.12em;
+        color: var(--muted);
+        margin-bottom: 8px;
+        font-weight: 700;
+      }
+
+      .refs code {
+        display: block;
+        padding: 7px 10px;
+        margin-bottom: 6px;
+        border-radius: 7px;
+        background: rgba(0, 210, 255, 0.06);
+        border: 1px solid rgba(0, 210, 255, 0.16);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 11px;
+        color: #b9e9ff;
+        word-break: break-all;
+      }
+
+      /* ---------- Legend / footer ---------- */
+      .legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 14px 22px;
+        margin-top: 28px;
+        padding: 16px 18px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.02);
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .legend span {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+      }
+
+      .legend i {
+        width: 9px;
+        height: 9px;
+        border-radius: 3px;
+        display: inline-block;
+      }
+
+      footer {
+        margin-top: 18px;
+        color: rgba(138, 160, 189, 0.7);
+        font-size: 11.5px;
+        text-align: center;
+      }
+
+      body[data-view="runtime"] .catalog-section,
+      body[data-view="runtime"] .legend-catalog {
+        display: none;
+      }
+
+      body[data-view="catalog"] .flow-section,
+      body[data-view="catalog"] .pipeline-section,
+      body[data-view="catalog"] .legend-runtime {
+        display: none;
+      }
+
+      @media (max-width: 980px) {
+        .stats {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .pipeline {
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+
+        .pipeline-line {
+          display: none;
+        }
+      }
+
+      @media (max-width: 620px) {
+        .wrap {
+          padding: 20px 14px 60px;
+        }
+
+        .flow {
+          flex-direction: column;
+        }
+
+        .stage {
+          max-width: none;
+        }
+
+        .arrow {
+          transform: rotate(90deg);
+          align-self: center;
+          padding: 2px 0;
+        }
+
+        .pipeline {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .search input {
+          width: 100%;
+        }
+
+        .toolbar {
+          width: 100%;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition: none !important;
+          animation: none !important;
+        }
+      }
+
+      /* Subtle animated flow when enabled */
+      body.animate .pipeline-wrap::after {
+        content: "";
+        position: absolute;
+        left: 30px;
+        right: 30px;
+        top: calc(50% - 1px);
+        height: 2px;
+        background: linear-gradient(
+          90deg,
+          transparent,
+          rgba(0, 210, 255, 0.8),
+          transparent
+        );
+        background-size: 40% 100%;
+        background-repeat: no-repeat;
+        animation: slide 2.8s linear infinite;
+        opacity: 0.55;
+        pointer-events: none;
+      }
+
+      @keyframes slide {
+        0% {
+          background-position: -40% 0;
+        }
+        100% {
+          background-position: 140% 0;
+        }
+      }
+    </style>
+  </head>
+  <body data-view="all">
+    <div class="wrap">
+      <header class="top">
+        <div class="brand">
+          <div class="mark" aria-hidden="true"></div>
+          <div>
+            <h1>DJAC — AI Agent Architecture</h1>
+            <p class="sub">
+              Runtime agent pool, backend wiring, and the global agent catalog
+            </p>
+          </div>
+        </div>
+
+        <div class="toolbar" role="toolbar" aria-label="Diagram controls">
+          <div class="seg" role="group" aria-label="View filter">
+            <button type="button" data-view="all" class="active">All</button>
+            <button type="button" data-view="runtime">Runtime</button>
+            <button type="button" data-view="catalog">Catalog</button>
+          </div>
+
+          <label class="search">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+            >
+              <circle cx="11" cy="11" r="7"></circle>
+              <path d="m20 20-3.2-3.2"></path>
+            </svg>
+            <input
+              id="q"
+              type="search"
+              placeholder="Search agents…"
+              autocomplete="off"
+            />
+          </label>
+
+          <button
+            type="button"
+            class="ghost-btn"
+            id="animBtn"
+            aria-pressed="false"
+          >
+            Animate flow
+          </button>
+          <button type="button" class="ghost-btn" id="copyBtn">
+            Copy summary
+          </button>
+        </div>
+      </header>
+
+      <div class="stats" aria-label="Agent counts">
+        <div class="stat">
+          <div class="k" id="statTypes">8</div>
+          <div class="l">Runtime agent types</div>
+        </div>
+        <div class="stat">
+          <div class="k" id="statSlots">52</div>
+          <div class="l">In-process pool instances</div>
+        </div>
+        <div class="stat violet">
+          <div class="k" id="statCatalog">18</div>
+          <div class="l">Cataloged AI agents</div>
+        </div>
+        <div class="stat green">
+          <div class="k">4</div>
+          <div class="l">Backend procedures</div>
+        </div>
+      </div>
+
+      <section class="block flow-section">
+        <div class="block-head">
+          <h2>Request path</h2>
+          <span class="hint">Click any stage to inspect how it is wired</span>
+        </div>
+        <div class="flow" id="stageFlow"></div>
+      </section>
+
+      <section class="block pipeline-section">
+        <div class="block-head">
+          <h2>Runtime agent pool</h2>
+          <span class="pill"
+            ><span class="dot"></span> Live in-process pipeline</span
+          >
+        </div>
+
+        <div class="pipeline-wrap">
+          <div class="pipeline-line" aria-hidden="true"></div>
+          <div class="pipeline" id="pipeline"></div>
+
+          <div class="pipeline-foot">
+            <span>
+              <b>52</b> pool instances across <b>8</b> roles · execution is
+              sequential per assessment (one agent acquired per stage).
+            </span>
+            <span class="mono">server/ai/agent-registry.ts</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="block catalog-section">
+        <div class="block-head">
+          <h2>Global AI agent catalog</h2>
+          <span class="hint"
+            >18 named agents served by the backend registry</span
+          >
+        </div>
+
+        <div class="catalog-tools">
+          <div
+            class="chips"
+            id="catalogChips"
+            role="group"
+            aria-label="Catalog filter"
+          >
+            <button class="chip active" type="button" data-region="all">
+              All regions
+            </button>
+            <button class="chip" type="button" data-region="Global Standards">
+              Global Standards
+            </button>
+            <button class="chip" type="button" data-region="North America">
+              North America
+            </button>
+            <button class="chip" type="button" data-region="Europe">
+              Europe
+            </button>
+            <button class="chip" type="button" data-region="Middle East">
+              Middle East
+            </button>
+            <button class="chip" type="button" data-region="Asia-Pacific">
+              Asia-Pacific
+            </button>
+            <button class="chip" type="button" data-region="Africa">
+              Africa
+            </button>
+            <button class="chip" type="button" data-region="Latin America">
+              Latin America
+            </button>
+          </div>
+        </div>
+
+        <div class="catalog" id="catalog"></div>
+      </section>
+
+      <div class="legend">
+        <span class="legend-runtime"
+          ><i style="background: #00d2ff"></i> Runtime agent — executable pool
+          slot</span
+        >
+        <span class="legend-catalog"
+          ><i style="background: #a78bfa"></i> Catalog agent — backend-served
+          registry entry</span
+        >
+        <span
+          ><i style="background: #22c55e"></i> Backend procedure /
+          orchestrator</span
+        >
+        <span><i style="background: #f59e0b"></i> Persisted output</span>
+      </div>
+
+      <footer>
+        Generated from the repository source · counts verified against
+        <code>server/ai/agent-registry.ts</code> and
+        <code>server/global-compliance-registry.ts</code>
+      </footer>
+    </div>
+
+    <div class="backdrop" id="backdrop"></div>
+    <aside class="drawer" id="drawer" aria-hidden="true" aria-label="Details">
+      <div class="drawer-head">
+        <span class="kind" id="drawerKind">Details</span>
+        <button
+          class="drawer-close"
+          id="drawerClose"
+          type="button"
+          aria-label="Close details"
+        >
+          ×
+        </button>
+      </div>
+      <div class="drawer-body" id="drawerBody"></div>
+    </aside>
+
+    <script>
+      const RUNTIME = [
+        {
+          type: "gatekeeper",
+          label: "Security Gatekeeper",
+          desc: "Scans payload for prompt injection and malicious patterns",
+          slots: 10,
+          icon: "🛡️",
+        },
+        {
+          type: "intake",
+          label: "Intake Clerk",
+          desc: "Classifies submission type and normalizes text",
+          slots: 8,
+          icon: "📥",
+        },
+        {
+          type: "extractor",
+          label: "Extraction Agent",
+          desc: "Maps vendor data to extracted facts",
+          slots: 6,
+          icon: "🧩",
+        },
+        {
+          type: "rag_context",
+          label: "RAG Context Assembler",
+          desc: "Retrieves relevant compliance controls from vector store",
+          slots: 4,
+          icon: "📚",
+        },
+        {
+          type: "judge",
+          label: "Compliance Reviewer",
+          desc: "Evaluates mapped facts against frameworks",
+          slots: 4,
+          icon: "⚖️",
+        },
+        {
+          type: "synthesizer",
+          label: "Strategic Synthesizer",
+          desc: "Drafts remediation plans from gaps",
+          slots: 5,
+          icon: "🧠",
+        },
+        {
+          type: "validator",
+          label: "Output Validator",
+          desc: "Validates report quality and completeness",
+          slots: 5,
+          icon: "✅",
+        },
+        {
+          type: "reporter",
+          label: "Report Formatter",
+          desc: "Formats final JSON output and DB payload",
+          slots: 10,
+          icon: "📄",
+        },
+      ];
+
+      const STAGES = [
+        {
+          id: "clients",
+          title: "Clients & Surfaces",
+          desc: "React application screens that start or inspect a run",
+          tag: "client/src/pages",
+          body: "Operator-facing surfaces that trigger assessments and display agent status or the catalog.",
+          items: [
+            "Client Workspace",
+            "Vendor Assessment",
+            "Global AI Agents page",
+            "Transfer Checker",
+          ],
+          refs: [
+            "client/src/pages/ClientWorkspace.tsx",
+            "client/src/pages/VendorAssessment.tsx",
+            "client/src/pages/GlobalAIAgents.tsx",
+          ],
+        },
+        {
+          id: "api",
+          title: "tRPC Backend API",
+          desc: "Typed procedures that expose agent operations",
+          tag: "4 procedures",
+          body: "The API layer authenticates callers, applies rate limits, and forwards work to the orchestrator or registry.",
+          items: [
+            "ai.submitAssessment",
+            "ai.agentStatus",
+            "ai.resetAgents",
+            "compliance.globalAiAgents",
+          ],
+          refs: [
+            "server/ai/router.ts",
+            "server/compliance-framework-router.ts",
+          ],
+        },
+        {
+          id: "orchestrator",
+          title: "AI Orchestrator",
+          desc: "Dispatches the pipeline and reports pool health",
+          tag: "server/ai",
+          body: "dispatchPipeline() acquires one agent per role and executes the assessment pipeline; getAgentPoolStatus() and resetAllAgents() back the status/reset procedures.",
+          items: [
+            "dispatchPipeline()",
+            "getAgentPoolStatus()",
+            "resetAllAgents()",
+          ],
+          refs: ["server/ai/orchestrator.ts"],
+        },
+        {
+          id: "pool",
+          title: "Runtime Agent Pool",
+          desc: "8 roles · 52 in-process instances",
+          tag: "52 slots",
+          body: "An in-memory Map of agent instances created at server start. Each role has a max concurrency; an idle instance is acquired per stage and released after the run.",
+          items: [
+            "gatekeeper ×10",
+            "intake ×8",
+            "extractor ×6",
+            "rag_context ×4",
+            "judge ×4",
+            "synthesizer ×5",
+            "validator ×5",
+            "reporter ×10",
+          ],
+          refs: ["server/ai/agent-registry.ts"],
+        },
+        {
+          id: "outputs",
+          title: "Pipeline & Outputs",
+          desc: "Assessment report, progress stages, audit rows",
+          tag: "aiAgentRuns",
+          body: "executeAssessmentPipeline() produces a structured assessment report. Runs and failures are tracked in the aiAgentRuns table and surfaced in monitoring.",
+          items: [
+            "executeAssessmentPipeline()",
+            "AiAssessmentReport",
+            "aiAgentRuns audit table",
+          ],
+          refs: ["server/ai/pipeline.ts", "drizzle/schema.ts"],
+        },
+      ];
+
+      const CATALOG = [
+        {
+          code: "global-reg-intel",
+          name: "Global Regulation Intelligence Agent",
+          focus:
+            "Detect and normalize regulatory updates across jurisdictions.",
+          regions: [
+            "North America",
+            "Europe",
+            "Middle East",
+            "Asia-Pacific",
+            "Africa",
+            "Latin America",
+          ],
+        },
+        {
+          code: "compliance-translation",
+          name: "Compliance Translation Agent",
+          focus: "Translate obligations into implementation guidance.",
+          regions: [
+            "Global Standards",
+            "Europe",
+            "Asia-Pacific",
+            "Middle East",
+          ],
+        },
+        {
+          code: "ai-governance",
+          name: "AI Governance Agent",
+          focus: "Map model risks, controls, and AI governance obligations.",
+          regions: [
+            "North America",
+            "Europe",
+            "Asia-Pacific",
+            "Global Standards",
+          ],
+        },
+        {
+          code: "security-architecture",
+          name: "Security Architecture Agent",
+          focus: "Design control baselines and reference architectures.",
+          regions: [
+            "Global Standards",
+            "North America",
+            "Europe",
+            "Asia-Pacific",
+          ],
+        },
+        {
+          code: "vendor-risk",
+          name: "Vendor Risk Agent",
+          focus: "Score third-party, fourth-party, and cloud provider risk.",
+          regions: [
+            "Global Standards",
+            "Europe",
+            "Middle East",
+            "Asia-Pacific",
+          ],
+        },
+        {
+          code: "audit-readiness",
+          name: "Audit Readiness Agent",
+          focus: "Prepare evidence packs and audit narratives.",
+          regions: ["Global Standards", "North America", "Europe"],
+        },
+        {
+          code: "policy-generation",
+          name: "Policy Generation Agent",
+          focus: "Draft policies and control statements from obligations.",
+          regions: ["Global Standards", "Europe", "Asia-Pacific"],
+        },
+        {
+          code: "evidence-collection",
+          name: "Evidence Collection Agent",
+          focus: "Collect and link proof artifacts to controls.",
+          regions: [
+            "Global Standards",
+            "North America",
+            "Europe",
+            "Asia-Pacific",
+          ],
+        },
+        {
+          code: "executive-reporting",
+          name: "Executive Reporting Agent",
+          focus: "Produce board-level summaries and posture briefings.",
+          regions: [
+            "Global Standards",
+            "North America",
+            "Europe",
+            "Middle East",
+          ],
+        },
+        {
+          code: "continuous-monitoring",
+          name: "Continuous Monitoring Agent",
+          focus: "Track control drift, signals, and compliance posture.",
+          regions: [
+            "Global Standards",
+            "North America",
+            "Europe",
+            "Asia-Pacific",
+          ],
+        },
+        {
+          code: "reg-change-detection",
+          name: "Regulatory Change Detection Agent",
+          focus: "Monitor legal and regulatory change feeds.",
+          regions: [
+            "Global Standards",
+            "Europe",
+            "Asia-Pacific",
+            "Latin America",
+          ],
+        },
+        {
+          code: "threat-intel",
+          name: "Threat Intelligence Agent",
+          focus:
+            "Align threat intelligence to control mappings and attack paths.",
+          regions: [
+            "Global Standards",
+            "North America",
+            "Europe",
+            "Asia-Pacific",
+          ],
+        },
+        {
+          code: "third-party-risk",
+          name: "Third-Party Risk Agent",
+          focus: "Assess vendor resilience, concentration, and transfer risk.",
+          regions: [
+            "Global Standards",
+            "Europe",
+            "Middle East",
+            "Asia-Pacific",
+          ],
+        },
+        {
+          code: "dpo-agent",
+          name: "Data Protection Officer Agent",
+          focus: "Guide privacy assessments and rights handling.",
+          regions: [
+            "Global Standards",
+            "Europe",
+            "Middle East",
+            "Latin America",
+          ],
+        },
+        {
+          code: "cloud-security",
+          name: "Cloud Security Agent",
+          focus: "Map cloud responsibility models to regulatory obligations.",
+          regions: [
+            "Global Standards",
+            "North America",
+            "Europe",
+            "Asia-Pacific",
+          ],
+        },
+        {
+          code: "incident-response",
+          name: "Incident Response Advisor",
+          focus: "Coordinate incident response timelines and notifications.",
+          regions: [
+            "Global Standards",
+            "North America",
+            "Europe",
+            "Asia-Pacific",
+          ],
+        },
+        {
+          code: "board-advisory",
+          name: "Board Advisory Agent",
+          focus: "Translate technical risk into executive and board language.",
+          regions: [
+            "Global Standards",
+            "North America",
+            "Europe",
+            "Middle East",
+          ],
+        },
+        {
+          code: "compliance-copilot",
+          name: "Compliance Copilot",
+          focus:
+            "Assist users across search, comparison, drafting, and evidence workflows.",
+          regions: [
+            "Global Standards",
+            "Europe",
+            "Asia-Pacific",
+            "Middle East",
+          ],
+        },
+      ];
+
+      const $ = (sel, root) => (root || document).querySelector(sel);
+      const el = (tag, cls, html) => {
+        const n = document.createElement(tag);
+        if (cls) n.className = cls;
+        if (html !== undefined) n.innerHTML = html;
+        return n;
+      };
+      const esc = s =>
+        String(s).replace(
+          /[&<>"']/g,
+          c =>
+            ({
+              "&": "&amp;",
+              "<": "&lt;",
+              ">": "&gt;",
+              '"': "&quot;",
+              "'": "&#39;",
+            })[c]
+        );
+
+      /* ---------- Stats ---------- */
+      const totalSlots = RUNTIME.reduce((a, b) => a + b.slots, 0);
+      $("#statTypes").textContent = RUNTIME.length;
+      $("#statSlots").textContent = totalSlots;
+      $("#statCatalog").textContent = CATALOG.length;
+
+      /* ---------- Stage flow ---------- */
+      const stageFlow = $("#stageFlow");
+      STAGES.forEach((s, i) => {
+        const btn = el("button", "stage");
+        btn.type = "button";
+        btn.innerHTML =
+          '<div class="idx">STAGE ' +
+          String(i + 1).padStart(2, "0") +
+          "</div>" +
+          '<div class="t">' +
+          esc(s.title) +
+          "</div>" +
+          '<div class="d">' +
+          esc(s.desc) +
+          "</div>" +
+          '<span class="tag">' +
+          esc(s.tag) +
+          "</span>";
+        btn.addEventListener("click", () => openStage(s));
+        stageFlow.appendChild(btn);
+        if (i < STAGES.length - 1) {
+          stageFlow.appendChild(el("div", "arrow", "→"));
+        }
+      });
+
+      /* ---------- Runtime pipeline ---------- */
+      const pipeline = $("#pipeline");
+      RUNTIME.forEach((a, i) => {
+        const btn = el("button", "agent");
+        btn.type = "button";
+        btn.innerHTML =
+          '<span class="step">' +
+          String(i + 1).padStart(2, "0") +
+          "</span>" +
+          '<div class="icon">' +
+          a.icon +
+          "</div>" +
+          '<div class="name">' +
+          esc(a.label) +
+          "</div>" +
+          '<div class="type">' +
+          esc(a.type) +
+          "</div>" +
+          '<div class="slots"><span class="bar"><i style="width:' +
+          Math.round((a.slots / 10) * 100) +
+          '%"></i></span><span class="n">' +
+          a.slots +
+          "</span></div>";
+        btn.addEventListener("click", () => openAgent(a, i));
+        pipeline.appendChild(btn);
+      });
+
+      /* ---------- Catalog ---------- */
+      const catalog = $("#catalog");
+      let activeRegion = "all";
+
+      function renderCatalog() {
+        catalog.innerHTML = "";
+        const q = $("#q").value.trim().toLowerCase();
+        let shown = 0;
+
+        CATALOG.forEach(c => {
+          const regionMatch =
+            activeRegion === "all" || (c.regions || []).includes(activeRegion);
+          const text = (
+            c.name +
+            " " +
+            c.code +
+            " " +
+            c.focus +
+            " " +
+            (c.regions || []).join(" ")
+          ).toLowerCase();
+          const searchMatch = !q || text.includes(q);
+
+          const card = el("button", "cat-card");
+          card.type = "button";
+          card.dataset.code = c.code;
+          card.innerHTML =
+            '<div class="top"><span class="dot"></span><span class="code">' +
+            esc(c.code) +
+            "</span></div>" +
+            '<div class="name">' +
+            esc(c.name) +
+            "</div>" +
+            '<div class="focus">' +
+            esc(c.focus) +
+            "</div>";
+          card.addEventListener("click", () => openCatalog(c));
+
+          if (!regionMatch) card.classList.add("dim");
+          if (!searchMatch) card.classList.add("hidden");
+          if (regionMatch && searchMatch) shown++;
+
+          catalog.appendChild(card);
+        });
+
+        if (shown === 0) {
+          catalog.appendChild(
+            el(
+              "div",
+              "empty",
+              q
+                ? "No catalog agents match “" + esc($("#q").value.trim()) + "”."
+                : "No catalog agents in this region."
+            )
+          );
+        }
+      }
+
+      renderCatalog();
+
+      /* ---------- Chips ---------- */
+      $("#catalogChips").addEventListener("click", e => {
+        const chip = e.target.closest(".chip");
+        if (!chip) return;
+        document
+          .querySelectorAll("#catalogChips .chip")
+          .forEach(c => c.classList.remove("active"));
+        chip.classList.add("active");
+        activeRegion = chip.dataset.region;
+        renderCatalog();
+      });
+
+      /* ---------- View filter ---------- */
+      document.querySelector(".seg").addEventListener("click", e => {
+        const btn = e.target.closest("button[data-view]");
+        if (!btn) return;
+        document
+          .querySelectorAll(".seg button")
+          .forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        document.body.dataset.view = btn.dataset.view;
+      });
+
+      /* ---------- Search ---------- */
+      let searchTimer;
+      $("#q").addEventListener("input", () => {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(() => {
+          renderCatalog();
+          const q = $("#q").value.trim().toLowerCase();
+          // highlight matching runtime agents
+          document.querySelectorAll(".agent").forEach((card, i) => {
+            const a = RUNTIME[i];
+            const match =
+              !q ||
+              (a.label + " " + a.type + " " + a.desc).toLowerCase().includes(q);
+            card.style.opacity = match ? "1" : "0.28";
+          });
+        }, 120);
+      });
+
+      /* ---------- Animate toggle ---------- */
+      const animBtn = $("#animBtn");
+      animBtn.addEventListener("click", () => {
+        const on = document.body.classList.toggle("animate");
+        animBtn.setAttribute("aria-pressed", String(on));
+      });
+
+      /* ---------- Copy summary ---------- */
+      $("#copyBtn").addEventListener("click", async () => {
+        const text =
+          "DJAC AI agents\n" +
+          "- Runtime agent types: " +
+          RUNTIME.length +
+          "\n" +
+          "- In-process pool instances: " +
+          totalSlots +
+          "\n" +
+          "- Cataloged AI agents: " +
+          CATALOG.length +
+          "\n" +
+          "Runtime: " +
+          RUNTIME.map(a => a.type + " x" + a.slots).join(", ");
+        try {
+          await navigator.clipboard.writeText(text);
+          const old = $("#copyBtn").textContent;
+          $("#copyBtn").textContent = "Copied ✓";
+          setTimeout(() => ($("#copyBtn").textContent = old), 1400);
+        } catch {
+          window.prompt("Copy summary", text);
+        }
+      });
+
+      /* ---------- Drawer ---------- */
+      const drawer = $("#drawer");
+      const backdrop = $("#backdrop");
+      const drawerKind = $("#drawerKind");
+      const drawerBody = $("#drawerBody");
+
+      function openDrawer(kind, html) {
+        drawerKind.textContent = kind;
+        drawerBody.innerHTML = html;
+        drawer.classList.add("open");
+        backdrop.classList.add("show");
+        drawer.setAttribute("aria-hidden", "false");
+        document.body.style.overflow = "hidden";
+      }
+
+      function closeDrawer() {
+        drawer.classList.remove("open");
+        backdrop.classList.remove("show");
+        drawer.setAttribute("aria-hidden", "true");
+        document.body.style.overflow = "";
+      }
+
+      $("#drawerClose").addEventListener("click", closeDrawer);
+      backdrop.addEventListener("click", closeDrawer);
+      document.addEventListener("keydown", e => {
+        if (e.key === "Escape") closeDrawer();
+      });
+
+      function refs(list) {
+        return (
+          '<div class="refs"><div class="label">Source references</div>' +
+          list.map(r => "<code>" + esc(r) + "</code>").join("") +
+          "</div>"
+        );
+      }
+
+      function openStage(s) {
+        openDrawer(
+          "Pipeline stage",
+          "<h3>" +
+            esc(s.title) +
+            "</h3>" +
+            '<div class="code-line">' +
+            esc(s.tag) +
+            "</div>" +
+            "<p>" +
+            esc(s.body) +
+            "</p>" +
+            '<div class="kv"><dt>Includes</dt><dd>' +
+            s.items.map(esc).join("<br>") +
+            "</dd></div>" +
+            refs(s.refs)
+        );
+      }
+
+      function openAgent(a, i) {
+        openDrawer(
+          "Runtime agent",
+          "<h3>" +
+            a.icon +
+            " " +
+            esc(a.label) +
+            "</h3>" +
+            '<div class="code-line">type: ' +
+            esc(a.type) +
+            " · stage " +
+            (i + 1) +
+            " of " +
+            RUNTIME.length +
+            "</div>" +
+            "<p>" +
+            esc(a.desc) +
+            "</p>" +
+            '<div class="kv">' +
+            "<dt>Pool instances</dt><dd>" +
+            a.slots +
+            "</dd>" +
+            "<dt>Max concurrency</dt><dd>" +
+            a.slots +
+            "</dd>" +
+            "<dt>Lifecycle</dt><dd>acquire → busy → release / error</dd>" +
+            "</div>" +
+            "<p>Runs inside the single Node backend process. One idle instance of this role is acquired per assessment and released after the stage completes.</p>" +
+            refs(["server/ai/agent-registry.ts", "server/ai/orchestrator.ts"])
+        );
+      }
+
+      function openCatalog(c) {
+        openDrawer(
+          "Catalog agent",
+          "<h3>" +
+            esc(c.name) +
+            "</h3>" +
+            '<div class="code-line">code: ' +
+            esc(c.code) +
+            "</div>" +
+            "<p>" +
+            esc(c.focus) +
+            "</p>" +
+            '<div class="kv"><dt>Regions</dt><dd>' +
+            (c.regions || []).map(esc).join(", ") +
+            "</dd>" +
+            "<dt>Exposed by</dt><dd>compliance.globalAiAgents</dd></div>" +
+            "<p>This is a registry entry (metadata: code, name, focus, regions) served by the backend. It is not a separate worker process.</p>" +
+            refs([
+              "server/global-compliance-registry.ts",
+              "server/compliance-framework-router.ts",
+              "client/src/pages/GlobalAIAgents.tsx",
+            ])
+        );
+      }
+    </script>
+  </body>
+</html>
