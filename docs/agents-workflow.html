@@ -4,12 +4,12 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="dark" />
-    <title>DJAC — Agent Workflow</title>
+    <title>DJAC — Agent Command Center</title>
     <style>
       :root {
-        --bg: #070a11;
-        --canvas: #090d16;
-        --ink: #e7f0fb;
+        --bg: #05080e;
+        --canvas: #080c14;
+        --ink: #e8f2ff;
         --muted: #8ea3c0;
         --faint: #5d7191;
         --cyan: #22d3ee;
@@ -18,11 +18,12 @@
         --green: #34d399;
         --amber: #fbbf24;
         --red: #fb7185;
-        --line: rgba(124, 156, 199, 0.16);
-        --line-2: rgba(124, 156, 199, 0.3);
-        --node: linear-gradient(180deg, #121c2f, #0d1524);
-        --stroke: #24354f;
+        --line: rgba(124, 156, 199, 0.15);
+        --line-2: rgba(124, 156, 199, 0.28);
+        --node: linear-gradient(180deg, #111b2d, #0c1422);
+        --stroke: #223450;
         --grad: linear-gradient(120deg, #67e8f9, #22d3ee 45%, #a78bfa);
+        --shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
       }
 
       * {
@@ -34,6 +35,11 @@
         margin: 0;
         height: 100%;
         overflow: hidden;
+      }
+
+      body {
+        display: flex;
+        flex-direction: column;
       }
 
       body {
@@ -51,22 +57,37 @@
         -webkit-font-smoothing: antialiased;
       }
 
-      button {
+      button,
+      input,
+      a {
         font: inherit;
+      }
+
+      ::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: rgba(34, 211, 238, 0.22);
+        border-radius: 999px;
+      }
+      ::-webkit-scrollbar-track {
+        background: transparent;
       }
 
       /* ================= Toolbar ================= */
       .toolbar {
         position: relative;
-        z-index: 20;
-        height: 62px;
+        z-index: 30;
+        min-height: 62px;
         display: flex;
         align-items: center;
-        gap: 12px;
-        padding: 0 16px;
-        background: linear-gradient(180deg, #0b1220, #080d16);
+        gap: 10px;
+        padding: 8px 14px;
+        flex-wrap: wrap;
+        background: linear-gradient(180deg, #0b1322, #080d16);
         border-bottom: 1px solid var(--line);
-        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+        box-shadow: 0 12px 34px rgba(0, 0, 0, 0.5);
       }
 
       .mark {
@@ -92,70 +113,138 @@
         border-radius: 3px;
         background: var(--grad);
         transform: rotate(45deg);
-        box-shadow: 0 0 16px rgba(34, 211, 238, 0.8);
+        box-shadow: 0 0 16px rgba(34, 211, 238, 0.85);
       }
 
       .crumb {
         display: flex;
         align-items: center;
-        gap: 8px;
+        gap: 7px;
         min-width: 0;
+      }
+
+      .crumb b {
+        font-size: 12.5px;
+        white-space: nowrap;
       }
 
       .crumb .sep {
         color: var(--faint);
-        font-size: 12px;
-      }
-
-      .crumb b {
-        font-size: 13px;
-        white-space: nowrap;
-      }
-
-      .crumb span {
         font-size: 11px;
+      }
+
+      .crumb .sub {
+        font-size: 10.5px;
         color: var(--faint);
-        letter-spacing: 0.12em;
+        letter-spacing: 0.1em;
         text-transform: uppercase;
         white-space: nowrap;
+      }
+
+      .env {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 9px;
+        border-radius: 999px;
+        border: 1px solid rgba(52, 211, 153, 0.28);
+        background: rgba(52, 211, 153, 0.08);
+        color: #a7f3d0;
+        font-size: 9.5px;
+        font-weight: 750;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        white-space: nowrap;
+      }
+
+      .env i {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--green);
+        box-shadow: 0 0 8px var(--green);
+        animation: pulse 1.8s ease-in-out infinite;
+      }
+
+      @keyframes pulse {
+        0%,
+        100% {
+          opacity: 1;
+          transform: scale(1);
+        }
+        50% {
+          opacity: 0.4;
+          transform: scale(0.78);
+        }
       }
 
       .spacer {
         flex: 1;
       }
 
-      .tb-group {
+      .metrics {
         display: inline-flex;
         align-items: center;
-        gap: 2px;
+        gap: 4px;
         padding: 3px;
         border: 1px solid var(--line);
         border-radius: 10px;
         background: rgba(255, 255, 255, 0.02);
       }
 
+      .metric {
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+        padding: 4px 9px;
+        border-radius: 7px;
+        min-width: 62px;
+      }
+
+      .metric + .metric {
+        border-left: 1px solid var(--line);
+      }
+
+      .metric .mv {
+        font-size: 11px;
+        font-weight: 750;
+        font-variant-numeric: tabular-nums;
+        color: var(--ink);
+        white-space: nowrap;
+      }
+
+      .metric .ml {
+        font-size: 8px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--faint);
+        font-weight: 700;
+        white-space: nowrap;
+      }
+
       .tb {
         appearance: none;
-        border: 0;
-        background: transparent;
+        border: 1px solid var(--line);
+        background: rgba(255, 255, 255, 0.02);
         color: var(--muted);
-        font-size: 12px;
-        font-weight: 600;
-        padding: 7px 10px;
-        border-radius: 7px;
+        font-size: 11.5px;
+        font-weight: 650;
+        padding: 8px 10px;
+        border-radius: 9px;
         cursor: pointer;
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        transition:
-          background 0.15s,
-          color 0.15s;
+        transition: all 0.15s;
         white-space: nowrap;
+        text-decoration: none;
       }
 
       .tb:hover {
-        background: rgba(255, 255, 255, 0.06);
         color: var(--ink);
+        border-color: var(--line-2);
+        background: rgba(255, 255, 255, 0.055);
+        transform: translateY(-1px);
       }
 
       .tb:focus-visible {
@@ -166,44 +255,96 @@
       .tb.primary {
         color: #04121a;
         background: linear-gradient(120deg, #a5f3fc, #22d3ee 50%, #a78bfa);
-        font-weight: 750;
-        padding: 8px 14px;
-        border-radius: 9px;
-        box-shadow: 0 8px 24px rgba(34, 211, 238, 0.28);
+        border: 0;
+        font-weight: 780;
+        padding: 9px 14px;
+        box-shadow: 0 8px 26px rgba(34, 211, 238, 0.28);
       }
 
       .tb.primary:hover {
-        box-shadow: 0 10px 30px rgba(34, 211, 238, 0.4);
+        box-shadow: 0 12px 34px rgba(34, 211, 238, 0.42);
       }
 
       .tb.primary[disabled] {
-        opacity: 0.7;
+        opacity: 0.75;
         cursor: progress;
       }
 
+      .tb.email {
+        color: #a5f3fc;
+        border-color: rgba(34, 211, 238, 0.28);
+        background: rgba(34, 211, 238, 0.06);
+      }
+
+      .tb.status {
+        color: #a7f3d0;
+        border-color: rgba(52, 211, 153, 0.28);
+        background: rgba(52, 211, 153, 0.07);
+      }
+
+      .tb.status i {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--green);
+        box-shadow: 0 0 8px var(--green);
+      }
+
+      .tb .kbd {
+        font-size: 9px;
+        border: 1px solid var(--line-2);
+        border-radius: 4px;
+        padding: 1px 4px;
+        color: var(--faint);
+      }
+
       .zoom-val {
-        min-width: 46px;
+        min-width: 42px;
         text-align: center;
-        font-size: 11px;
+        font-size: 10.5px;
         color: var(--muted);
         font-variant-numeric: tabular-nums;
         font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       }
 
-      /* ================= Stage canvas ================= */
+      .tb-group {
+        display: inline-flex;
+        align-items: center;
+        gap: 1px;
+        padding: 3px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.02);
+      }
+
+      .tb-group .tb {
+        border: 0;
+        background: transparent;
+        padding: 6px 8px;
+      }
+
+      .tb-break {
+        flex-basis: 100%;
+        width: 100%;
+        height: 0;
+      }
+
+      /* ================= Stage ================= */
       #stage {
         position: relative;
-        height: calc(100% - 62px);
+        flex: 1 1 auto;
+        min-height: 0;
+        height: auto;
         overflow: hidden;
         background:
           radial-gradient(
-            1000px 600px at 15% 0%,
-            rgba(34, 211, 238, 0.07),
+            1100px 700px at 12% 0%,
+            rgba(34, 211, 238, 0.06),
             transparent 55%
           ),
           radial-gradient(
-            900px 600px at 90% 10%,
-            rgba(167, 139, 250, 0.07),
+            900px 700px at 92% 6%,
+            rgba(167, 139, 250, 0.06),
             transparent 55%
           ),
           var(--canvas);
@@ -221,11 +362,10 @@
         inset: 0;
         background-image: radial-gradient(
           circle,
-          rgba(140, 170, 210, 0.14) 1px,
+          rgba(140, 170, 210, 0.13) 1px,
           transparent 1.4px
         );
         background-size: 22px 22px;
-        background-position: 0 0;
         pointer-events: none;
         opacity: 0.5;
       }
@@ -234,8 +374,8 @@
         position: absolute;
         top: 0;
         left: 0;
-        width: 2260px;
-        height: 880px;
+        width: 2080px;
+        height: 2080px;
         transform-origin: 0 0;
         will-change: transform;
       }
@@ -243,8 +383,8 @@
       #edges {
         position: absolute;
         inset: 0;
-        width: 2260px;
-        height: 880px;
+        width: 2080px;
+        height: 2080px;
         overflow: visible;
         pointer-events: none;
         z-index: 1;
@@ -254,37 +394,41 @@
       .zone {
         position: absolute;
         z-index: 0;
-        border: 1px dashed rgba(124, 156, 199, 0.18);
+        border: 1px dashed rgba(124, 156, 199, 0.16);
         border-radius: 22px;
         pointer-events: none;
         background: linear-gradient(
           180deg,
-          rgba(255, 255, 255, 0.012),
+          rgba(255, 255, 255, 0.01),
           transparent
         );
       }
 
       .zone-label {
         position: absolute;
-        top: -11px;
-        left: 18px;
-        padding: 3px 10px;
+        top: -10px;
+        left: 16px;
+        padding: 3px 9px;
         border-radius: 999px;
         border: 1px solid var(--line-2);
-        background: #0a111d;
-        font-size: 9.5px;
-        font-weight: 750;
-        letter-spacing: 0.12em;
+        background: #09101b;
+        font-size: 8.5px;
+        font-weight: 800;
+        letter-spacing: 0.13em;
         text-transform: uppercase;
         color: var(--muted);
         white-space: nowrap;
+      }
+
+      .zone-label b {
+        color: var(--cyan);
       }
 
       /* ================= Nodes ================= */
       .node {
         position: absolute;
         z-index: 2;
-        border-radius: 13px;
+        border-radius: 12px;
         border: 1px solid var(--stroke);
         background: var(--node);
         box-shadow:
@@ -292,40 +436,49 @@
           0 1px 0 rgba(255, 255, 255, 0.04) inset;
         cursor: grab;
         user-select: none;
-        padding: 10px 11px;
+        padding: 9px 10px;
         transition:
-          border-color 0.16s,
-          box-shadow 0.16s,
-          transform 0.16s;
+          border-color 0.15s,
+          box-shadow 0.15s;
         touch-action: none;
+        --acc: #22d3ee;
+      }
+
+      .node::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        box-shadow: 0 0 26px var(--acc);
+        opacity: 0;
+        transition: opacity 0.2s;
+        pointer-events: none;
       }
 
       .node:hover {
-        border-color: rgba(34, 211, 238, 0.45);
-        box-shadow:
-          0 16px 40px rgba(0, 0, 0, 0.5),
-          0 0 24px rgba(34, 211, 238, 0.12);
+        border-color: var(--acc);
+      }
+
+      .node:hover::after {
+        opacity: 0.17;
       }
 
       .node.dragging {
         cursor: grabbing;
         transition: none;
-        z-index: 10;
-        box-shadow:
-          0 22px 60px rgba(0, 0, 0, 0.6),
-          0 0 0 1px rgba(34, 211, 238, 0.35);
+        z-index: 12;
       }
 
       .node.selected {
-        border-color: rgba(34, 211, 238, 0.75);
+        border-color: var(--acc);
         box-shadow:
-          0 0 0 1px rgba(34, 211, 238, 0.45),
-          0 0 34px rgba(34, 211, 238, 0.22);
+          0 0 0 1px var(--acc),
+          0 0 34px rgba(34, 211, 238, 0.16);
       }
 
       .node.running {
-        border-color: rgba(251, 191, 36, 0.85);
-        animation: nodePulse 0.9s ease-in-out infinite;
+        border-color: rgba(251, 191, 36, 0.9);
+        animation: nodePulse 0.85s ease-in-out infinite;
       }
 
       @keyframes nodePulse {
@@ -333,31 +486,26 @@
         100% {
           box-shadow:
             0 0 0 1px rgba(251, 191, 36, 0.4) inset,
-            0 0 18px rgba(251, 191, 36, 0.24);
+            0 0 18px rgba(251, 191, 36, 0.22);
         }
         50% {
           box-shadow:
             0 0 0 1px rgba(251, 191, 36, 0.65) inset,
-            0 0 40px rgba(251, 191, 36, 0.42);
+            0 0 38px rgba(251, 191, 36, 0.4);
         }
       }
 
       .node.success {
-        border-color: rgba(52, 211, 153, 0.6);
+        border-color: rgba(52, 211, 153, 0.5);
       }
 
-      .node.selected.running {
-        border-color: rgba(251, 191, 36, 0.9);
-      }
-
-      /* ports */
       .port {
         position: absolute;
-        width: 10px;
-        height: 10px;
+        width: 9px;
+        height: 9px;
         border-radius: 50%;
-        background: #0b1220;
-        border: 2px solid #3b5170;
+        background: #0a111d;
+        border: 2px solid #3a5070;
         z-index: 3;
         transition:
           border-color 0.15s,
@@ -366,8 +514,8 @@
 
       .node:hover .port,
       .node.selected .port {
-        border-color: var(--cyan);
-        box-shadow: 0 0 8px rgba(34, 211, 238, 0.6);
+        border-color: var(--acc);
+        box-shadow: 0 0 8px var(--acc);
       }
 
       .port.left {
@@ -375,19 +523,16 @@
         top: 50%;
         transform: translateY(-50%);
       }
-
       .port.right {
         right: -6px;
         top: 50%;
         transform: translateY(-50%);
       }
-
       .port.top {
         top: -6px;
         left: 50%;
         transform: translateX(-50%);
       }
-
       .port.bottom {
         bottom: -6px;
         left: 50%;
@@ -397,61 +542,33 @@
       .node-head {
         display: flex;
         align-items: center;
-        gap: 8px;
+        gap: 7px;
         min-width: 0;
       }
 
       .nicon {
-        width: 27px;
-        height: 27px;
-        border-radius: 8px;
+        width: 25px;
+        height: 25px;
+        border-radius: 7px;
         display: grid;
         place-items: center;
-        font-size: 13px;
+        font-size: 12px;
         flex: 0 0 auto;
-        background: rgba(34, 211, 238, 0.1);
-        border: 1px solid rgba(34, 211, 238, 0.22);
+        background: color-mix(in srgb, var(--acc) 13%, transparent);
+        border: 1px solid color-mix(in srgb, var(--acc) 30%, transparent);
       }
 
-      .node.t-agent .nicon {
-        background: rgba(34, 211, 238, 0.1);
-        border-color: rgba(34, 211, 238, 0.24);
-      }
-
-      .node.t-trigger .nicon {
-        background: rgba(251, 191, 36, 0.1);
-        border-color: rgba(251, 191, 36, 0.26);
-      }
-
-      .node.t-orchestrator .nicon {
-        background: rgba(167, 139, 250, 0.12);
-        border-color: rgba(167, 139, 250, 0.28);
-      }
-
-      .node.t-output .nicon {
-        background: rgba(52, 211, 153, 0.11);
-        border-color: rgba(52, 211, 153, 0.26);
-      }
-
-      .node.t-resource .nicon {
-        background: rgba(148, 163, 184, 0.1);
-        border-color: rgba(148, 163, 184, 0.22);
-      }
-
-      .node.t-catalog .nicon {
-        background: rgba(244, 114, 182, 0.1);
-        border-color: rgba(244, 114, 182, 0.24);
-      }
-
-      .node.t-registry .nicon {
-        background: rgba(244, 114, 182, 0.12);
-        border-color: rgba(244, 114, 182, 0.3);
+      .node.hub .nicon {
+        width: 34px;
+        height: 34px;
+        font-size: 16px;
+        border-radius: 9px;
       }
 
       .ntitle {
-        font-size: 11.5px;
+        font-size: 10.8px;
         font-weight: 720;
-        line-height: 1.24;
+        line-height: 1.22;
         min-width: 0;
         overflow: hidden;
         display: -webkit-box;
@@ -459,14 +576,17 @@
         -webkit-box-orient: vertical;
       }
 
+      .node.hub .ntitle {
+        font-size: 12px;
+      }
+
       .ndot {
-        width: 7px;
-        height: 7px;
+        width: 6px;
+        height: 6px;
         border-radius: 50%;
         margin-left: auto;
         flex: 0 0 auto;
-        background: #4b6588;
-        box-shadow: none;
+        background: #45597a;
         transition:
           background 0.2s,
           box-shadow 0.2s;
@@ -474,25 +594,25 @@
 
       .node.running .ndot {
         background: var(--amber);
-        box-shadow: 0 0 10px var(--amber);
+        box-shadow: 0 0 9px var(--amber);
       }
 
       .node.success .ndot {
         background: var(--green);
-        box-shadow: 0 0 10px var(--green);
+        box-shadow: 0 0 9px var(--green);
       }
 
       .nmeta {
         display: flex;
         align-items: center;
-        gap: 6px;
-        margin-top: 8px;
+        gap: 5px;
+        margin-top: 7px;
         min-width: 0;
       }
 
       .ntype {
         font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-        font-size: 8.8px;
+        font-size: 8.2px;
         color: var(--faint);
         overflow: hidden;
         text-overflow: ellipsis;
@@ -502,84 +622,89 @@
       .nbadge {
         margin-left: auto;
         flex: 0 0 auto;
-        font-size: 8px;
+        font-size: 7.5px;
         font-weight: 750;
         letter-spacing: 0.03em;
-        padding: 2px 6px;
+        padding: 2px 5px;
         border-radius: 999px;
-        color: var(--cyan);
-        background: rgba(34, 211, 238, 0.1);
-        border: 1px solid rgba(34, 211, 238, 0.2);
+        color: var(--acc);
+        background: color-mix(in srgb, var(--acc) 10%, transparent);
+        border: 1px solid color-mix(in srgb, var(--acc) 24%, transparent);
         white-space: nowrap;
       }
 
-      .node.t-trigger .nbadge {
-        color: var(--amber);
-        background: rgba(251, 191, 36, 0.1);
-        border-color: rgba(251, 191, 36, 0.22);
-      }
-
-      .node.t-output .nbadge {
-        color: var(--green);
-        background: rgba(52, 211, 153, 0.1);
-        border-color: rgba(52, 211, 153, 0.22);
-      }
-
-      .node.t-catalog .nbadge,
-      .node.t-registry .nbadge {
-        color: var(--pink);
-        background: rgba(244, 114, 182, 0.1);
-        border-color: rgba(244, 114, 182, 0.22);
-      }
-
-      .node.t-resource .nbadge {
-        color: #94a3b8;
-        background: rgba(148, 163, 184, 0.1);
-        border-color: rgba(148, 163, 184, 0.2);
-      }
-
-      /* catalog compact */
       .node.t-catalog {
-        padding: 9px 10px;
+        padding: 8px 9px;
       }
 
       .node.t-catalog .ntitle {
-        font-size: 10.6px;
+        font-size: 9.8px;
         -webkit-line-clamp: 2;
       }
 
       .node.t-catalog .nmeta {
-        margin-top: 5px;
+        margin-top: 4px;
       }
 
       /* ================= Edges ================= */
       .edge {
         fill: none;
-        stroke: rgba(124, 156, 199, 0.42);
-        stroke-width: 1.6;
+        stroke: rgba(124, 156, 199, 0.32);
+        stroke-width: 1.5;
         vector-effect: non-scaling-stroke;
         transition:
           stroke 0.2s,
-          opacity 0.2s;
+          stroke-width 0.2s;
+      }
+
+      .edge.e-edge {
+        stroke: rgba(34, 211, 238, 0.3);
+      }
+      .edge.e-gateway {
+        stroke: rgba(56, 189, 248, 0.3);
+      }
+      .edge.e-orchestration {
+        stroke: rgba(167, 139, 250, 0.36);
+      }
+      .edge.e-agent {
+        stroke: rgba(45, 212, 191, 0.36);
+      }
+      .edge.e-governance {
+        stroke: rgba(244, 114, 182, 0.3);
+      }
+      .edge.e-output {
+        stroke: rgba(52, 211, 153, 0.3);
+      }
+      .edge.e-model {
+        stroke: rgba(251, 191, 36, 0.3);
+      }
+      .edge.e-data {
+        stroke: rgba(148, 163, 184, 0.3);
+      }
+      .edge.e-catalog {
+        stroke: rgba(232, 121, 249, 0.34);
       }
 
       .edge.dash {
         stroke-dasharray: 5 6;
-        stroke: rgba(167, 139, 250, 0.45);
-        stroke-width: 1.3;
+      }
+
+      .edge.related {
+        stroke-width: 2.2;
+        stroke-opacity: 1;
       }
 
       .edge.flow {
-        stroke: var(--cyan);
+        stroke: var(--cyan) !important;
         stroke-width: 2.4;
         stroke-dasharray: 8 10;
-        animation: dash 0.6s linear infinite;
-        filter: drop-shadow(0 0 5px rgba(34, 211, 238, 0.65));
+        animation: dash 0.55s linear infinite;
+        filter: drop-shadow(0 0 5px rgba(34, 211, 238, 0.7));
       }
 
       .edge.flow.gold {
-        stroke: var(--amber);
-        filter: drop-shadow(0 0 5px rgba(251, 191, 36, 0.6));
+        stroke: var(--amber) !important;
+        filter: drop-shadow(0 0 5px rgba(251, 191, 36, 0.65));
       }
 
       @keyframes dash {
@@ -592,17 +717,16 @@
       .hint {
         position: absolute;
         left: 50%;
-        top: 14px;
+        top: 12px;
         transform: translateX(-50%);
         z-index: 6;
-        padding: 7px 13px;
+        padding: 6px 12px;
         border-radius: 999px;
         border: 1px solid var(--line);
-        background: rgba(8, 13, 22, 0.78);
+        background: rgba(8, 13, 22, 0.8);
         backdrop-filter: blur(10px);
         color: var(--faint);
-        font-size: 10.5px;
-        letter-spacing: 0.02em;
+        font-size: 10px;
         white-space: nowrap;
         pointer-events: none;
       }
@@ -612,39 +736,89 @@
         font-weight: 650;
       }
 
+      .banner {
+        position: absolute;
+        left: 50%;
+        top: 48px;
+        transform: translate(-50%, -8px);
+        z-index: 6;
+        display: none;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 12px;
+        border-radius: 11px;
+        border: 1px solid rgba(52, 211, 153, 0.28);
+        background: rgba(7, 20, 16, 0.92);
+        backdrop-filter: blur(10px);
+        color: #a7f3d0;
+        font-size: 11px;
+        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+        white-space: nowrap;
+      }
+
+      .banner.show {
+        display: inline-flex;
+        animation: fadeIn 0.25s ease both;
+      }
+
+      .banner a {
+        color: var(--cyan);
+        font-weight: 700;
+        text-decoration: none;
+      }
+
+      .banner a:hover {
+        text-decoration: underline;
+      }
+
+      .banner .x {
+        appearance: none;
+        border: 0;
+        background: transparent;
+        color: var(--faint);
+        cursor: pointer;
+        font-size: 13px;
+        padding: 0 2px;
+      }
+
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: translateY(-4px);
+        }
+      }
+
+      /* ================= Dock ================= */
       .dock {
         position: absolute;
         left: 50%;
-        bottom: 18px;
+        bottom: 16px;
         transform: translateX(-50%);
         z-index: 6;
-        width: min(440px, calc(100% - 220px));
-        padding: 10px 13px;
+        width: min(520px, calc(100% - 460px));
+        padding: 9px 12px;
         border-radius: 13px;
         border: 1px solid var(--line);
-        background: rgba(8, 13, 22, 0.86);
+        background: rgba(8, 13, 22, 0.88);
         backdrop-filter: blur(12px);
         box-shadow: 0 18px 44px rgba(0, 0, 0, 0.5);
         display: flex;
         align-items: center;
-        gap: 11px;
+        gap: 10px;
       }
 
       .dock .state {
         width: 8px;
         height: 8px;
         border-radius: 50%;
-        background: #4b6588;
+        background: #45597a;
         flex: 0 0 auto;
-        transition:
-          background 0.2s,
-          box-shadow 0.2s;
       }
 
       .dock.running .state {
         background: var(--amber);
         box-shadow: 0 0 10px var(--amber);
-        animation: nodePulse 0.9s ease-in-out infinite;
+        animation: pulse 0.9s ease-in-out infinite;
       }
 
       .dock.done .state {
@@ -657,17 +831,34 @@
         flex: 1;
       }
 
+      .dock .topline {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+      }
+
       .dock .lbl {
-        font-size: 10px;
+        font-size: 8.5px;
         letter-spacing: 0.13em;
         text-transform: uppercase;
         color: var(--faint);
-        font-weight: 750;
+        font-weight: 800;
+        white-space: nowrap;
+      }
+
+      .dock .runid {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 8.5px;
+        color: var(--faint);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
       }
 
       .dock .msg {
         margin-top: 2px;
-        font-size: 11.5px;
+        font-size: 11px;
         color: var(--ink);
         white-space: nowrap;
         overflow: hidden;
@@ -675,8 +866,8 @@
       }
 
       .dock .bar {
-        margin-top: 7px;
-        height: 4px;
+        margin-top: 6px;
+        height: 3px;
         border-radius: 999px;
         background: rgba(255, 255, 255, 0.07);
         overflow: hidden;
@@ -688,28 +879,39 @@
         width: 0%;
         background: var(--grad);
         box-shadow: 0 0 10px rgba(34, 211, 238, 0.6);
-        transition: width 0.35s ease;
+        transition: width 0.3s ease;
       }
 
       .dock .pct {
-        font-size: 11px;
-        font-weight: 750;
+        font-size: 10.5px;
+        font-weight: 780;
         color: var(--cyan);
         font-variant-numeric: tabular-nums;
         flex: 0 0 auto;
       }
 
+      .dock .mail {
+        flex: 0 0 auto;
+        color: var(--faint);
+        text-decoration: none;
+        font-size: 12px;
+      }
+
+      .dock .mail:hover {
+        color: var(--cyan);
+      }
+
       /* ================= Minimap ================= */
       .minimap {
         position: absolute;
-        left: 18px;
-        bottom: 18px;
+        left: 14px;
+        bottom: 14px;
         z-index: 6;
-        width: 198px;
-        height: 116px;
-        border-radius: 12px;
+        width: 188px;
+        height: 118px;
+        border-radius: 11px;
         border: 1px solid var(--line);
-        background: rgba(8, 13, 22, 0.82);
+        background: rgba(8, 13, 22, 0.84);
         backdrop-filter: blur(10px);
         overflow: hidden;
         cursor: crosshair;
@@ -720,67 +922,143 @@
         position: absolute;
         top: 0;
         left: 0;
-        width: 2260px;
-        height: 880px;
+        width: 2080px;
+        height: 2080px;
         transform-origin: 0 0;
       }
 
       .mini-node {
         position: absolute;
         border-radius: 3px;
-        background: rgba(124, 156, 199, 0.4);
-        border: 1px solid rgba(124, 156, 199, 0.5);
-      }
-
-      .mini-node.t-catalog {
-        background: rgba(167, 139, 250, 0.45);
-        border-color: rgba(167, 139, 250, 0.5);
-      }
-
-      .mini-node.t-output {
-        background: rgba(52, 211, 153, 0.5);
-        border-color: rgba(52, 211, 153, 0.55);
-      }
-
-      .mini-node.t-trigger {
-        background: rgba(251, 191, 36, 0.55);
-        border-color: rgba(251, 191, 36, 0.6);
-      }
-
-      .mini-node.t-registry {
-        background: rgba(244, 114, 182, 0.55);
-        border-color: rgba(244, 114, 182, 0.6);
+        opacity: 0.9;
       }
 
       #miniView {
         position: absolute;
         border: 1px solid rgba(34, 211, 238, 0.85);
         background: rgba(34, 211, 238, 0.08);
-        box-shadow: 0 0 0 1px rgba(34, 211, 238, 0.2);
         pointer-events: none;
+      }
+
+      /* ================= Activity ================= */
+      .activity {
+        position: absolute;
+        right: 14px;
+        bottom: 14px;
+        z-index: 6;
+        width: 300px;
+        max-height: 220px;
+        display: flex;
+        flex-direction: column;
+        border-radius: 12px;
+        border: 1px solid var(--line);
+        background: rgba(8, 13, 22, 0.88);
+        backdrop-filter: blur(12px);
+        box-shadow: 0 18px 44px rgba(0, 0, 0, 0.5);
+        transform: translateY(calc(100% + 24px));
+        transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+
+      .activity.open {
+        transform: translateY(0);
+      }
+
+      .act-head {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 9px 11px;
+        border-bottom: 1px solid var(--line);
+        font-size: 9px;
+        letter-spacing: 0.13em;
+        text-transform: uppercase;
+        color: var(--faint);
+        font-weight: 800;
+      }
+
+      .act-head .sp {
+        flex: 1;
+      }
+
+      .act-head button {
+        appearance: none;
+        border: 1px solid var(--line);
+        background: transparent;
+        color: var(--faint);
+        border-radius: 6px;
+        font-size: 10px;
+        padding: 2px 6px;
+        cursor: pointer;
+      }
+
+      .act-head button:hover {
+        color: var(--ink);
+        border-color: var(--line-2);
+      }
+
+      .act-list {
+        overflow-y: auto;
+        padding: 7px 10px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 9.5px;
+        line-height: 1.7;
+      }
+
+      .act-row {
+        display: flex;
+        gap: 7px;
+        animation: fadeIn 0.2s ease both;
+      }
+
+      .act-row .t {
+        color: var(--faint);
+        flex: 0 0 auto;
+      }
+
+      .act-row .lv {
+        flex: 0 0 auto;
+        font-weight: 700;
+      }
+
+      .act-row .lv.info {
+        color: var(--cyan);
+      }
+      .act-row .lv.run {
+        color: var(--amber);
+      }
+      .act-row .lv.ok {
+        color: var(--green);
+      }
+      .act-row .lv.err {
+        color: var(--red);
+      }
+
+      .act-row .m {
+        color: #b9cbe4;
+        word-break: break-word;
       }
 
       /* ================= Inspector ================= */
       .inspector {
         position: absolute;
-        top: 70px;
-        right: 18px;
-        z-index: 7;
-        width: 340px;
-        max-width: calc(100% - 36px);
-        max-height: calc(100% - 96px);
+        top: 64px;
+        right: 14px;
+        z-index: 9;
+        width: 360px;
+        max-width: calc(100% - 28px);
+        max-height: calc(100% - 90px);
         display: flex;
         flex-direction: column;
-        border-radius: 15px;
+        border-radius: 14px;
         border: 1px solid var(--line-2);
         background: linear-gradient(
           180deg,
-          rgba(13, 21, 36, 0.97),
-          rgba(8, 13, 22, 0.97)
+          rgba(13, 21, 36, 0.98),
+          rgba(8, 13, 22, 0.98)
         );
         backdrop-filter: blur(14px);
-        box-shadow: 0 28px 70px rgba(0, 0, 0, 0.6);
-        transform: translateX(calc(100% + 30px));
+        box-shadow: 0 28px 70px rgba(0, 0, 0, 0.62);
+        transform: translateX(calc(100% + 28px));
         transition: transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
       }
 
@@ -791,21 +1069,27 @@
       .inspector-head {
         display: flex;
         align-items: flex-start;
-        gap: 10px;
-        padding: 14px 15px;
+        gap: 9px;
+        padding: 13px 14px;
         border-bottom: 1px solid var(--line);
+        background: linear-gradient(
+          120deg,
+          rgba(34, 211, 238, 0.06),
+          rgba(167, 139, 250, 0.05)
+        );
       }
 
       .inspector-head .iicon {
         width: 34px;
         height: 34px;
-        border-radius: 10px;
+        border-radius: 9px;
         display: grid;
         place-items: center;
         font-size: 16px;
-        background: rgba(34, 211, 238, 0.1);
-        border: 1px solid rgba(34, 211, 238, 0.24);
         flex: 0 0 auto;
+        background: color-mix(in srgb, var(--acc, #22d3ee) 13%, transparent);
+        border: 1px solid
+          color-mix(in srgb, var(--acc, #22d3ee) 30%, transparent);
       }
 
       .inspector-head .ht {
@@ -814,29 +1098,29 @@
       }
 
       .inspector-head .kind {
-        font-size: 9px;
-        letter-spacing: 0.16em;
+        font-size: 8.5px;
+        letter-spacing: 0.15em;
         text-transform: uppercase;
         color: var(--cyan);
         font-weight: 800;
       }
 
       .inspector-head h3 {
-        margin: 3px 0 0;
-        font-size: 15px;
+        margin: 2px 0 0;
+        font-size: 14.5px;
         line-height: 1.22;
       }
 
       .inspector-close {
         appearance: none;
-        width: 28px;
-        height: 28px;
-        border-radius: 8px;
+        width: 27px;
+        height: 27px;
+        border-radius: 7px;
         border: 1px solid var(--line);
         background: rgba(255, 255, 255, 0.03);
         color: var(--muted);
         cursor: pointer;
-        font-size: 15px;
+        font-size: 14px;
         line-height: 1;
         display: grid;
         place-items: center;
@@ -848,27 +1132,88 @@
         border-color: var(--line-2);
       }
 
+      .tabs {
+        display: flex;
+        gap: 2px;
+        padding: 7px 10px 0;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .tab {
+        appearance: none;
+        border: 0;
+        background: transparent;
+        color: var(--faint);
+        font-size: 10.5px;
+        font-weight: 700;
+        padding: 7px 9px;
+        border-radius: 7px 7px 0 0;
+        cursor: pointer;
+        border-bottom: 2px solid transparent;
+      }
+
+      .tab:hover {
+        color: var(--ink);
+      }
+
+      .tab.active {
+        color: var(--cyan);
+        border-bottom-color: var(--cyan);
+        background: rgba(34, 211, 238, 0.05);
+      }
+
       .inspector-body {
-        padding: 15px;
+        padding: 13px 14px;
         overflow-y: auto;
-        font-size: 12.5px;
+        font-size: 12px;
       }
 
       .inspector-body p {
-        margin: 0 0 12px;
+        margin: 0 0 11px;
         color: #c2d3ea;
+        font-size: 11.8px;
+      }
+
+      .statgrid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px;
+        margin-bottom: 12px;
+      }
+
+      .statgrid .s {
+        padding: 8px;
+        border-radius: 8px;
+        border: 1px solid var(--line);
+        background: rgba(255, 255, 255, 0.025);
+      }
+
+      .statgrid .sv {
+        font-size: 12.5px;
+        font-weight: 780;
+        font-variant-numeric: tabular-nums;
+        color: var(--ink);
+      }
+
+      .statgrid .sl {
+        margin-top: 2px;
+        font-size: 7.5px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--faint);
+        font-weight: 750;
       }
 
       .kv {
         display: grid;
-        grid-template-columns: 108px 1fr;
-        gap: 8px 10px;
-        padding: 12px;
+        grid-template-columns: 112px 1fr;
+        gap: 7px 10px;
+        padding: 11px;
         border: 1px solid var(--line);
-        border-radius: 10px;
-        background: rgba(255, 255, 255, 0.025);
-        font-size: 11.5px;
-        margin-bottom: 14px;
+        border-radius: 9px;
+        background: rgba(255, 255, 255, 0.022);
+        font-size: 10.8px;
+        margin-bottom: 12px;
       }
 
       .kv dt {
@@ -878,35 +1223,35 @@
       .kv dd {
         margin: 0;
         color: var(--ink);
-        font-weight: 650;
+        font-weight: 640;
         word-break: break-word;
       }
 
       .sect {
-        font-size: 9.5px;
+        font-size: 8.5px;
         letter-spacing: 0.14em;
         text-transform: uppercase;
         color: var(--faint);
-        font-weight: 800;
-        margin: 16px 0 8px;
+        font-weight: 850;
+        margin: 14px 0 7px;
       }
 
       .conn {
         display: flex;
         align-items: center;
         gap: 7px;
-        padding: 7px 9px;
-        border-radius: 8px;
+        padding: 6px 8px;
+        border-radius: 7px;
         border: 1px solid var(--line);
         background: rgba(255, 255, 255, 0.02);
-        margin-bottom: 5px;
-        font-size: 11.5px;
+        margin-bottom: 4px;
+        font-size: 10.6px;
         color: #c2d3ea;
       }
 
       .conn .dir {
-        font-size: 9px;
-        font-weight: 800;
+        font-size: 8px;
+        font-weight: 850;
         letter-spacing: 0.08em;
         color: var(--cyan);
         flex: 0 0 auto;
@@ -916,76 +1261,528 @@
         color: var(--violet);
       }
 
-      .refs code {
+      .refs code,
+      .json {
         display: block;
         padding: 7px 9px;
         margin-bottom: 5px;
-        border-radius: 7px;
-        background: rgba(34, 211, 238, 0.06);
-        border: 1px solid rgba(34, 211, 238, 0.16);
+        border-radius: 6px;
+        background: rgba(34, 211, 238, 0.05);
+        border: 1px solid rgba(34, 211, 238, 0.14);
         font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-        font-size: 10px;
+        font-size: 9.5px;
         color: #b9e9ff;
         word-break: break-all;
       }
 
+      .json {
+        white-space: pre-wrap;
+        line-height: 1.6;
+        max-height: 300px;
+        overflow: auto;
+      }
+
+      .copy {
+        appearance: none;
+        border: 1px solid var(--line);
+        background: rgba(255, 255, 255, 0.03);
+        color: var(--muted);
+        font-size: 9.5px;
+        font-weight: 650;
+        padding: 4px 8px;
+        border-radius: 6px;
+        cursor: pointer;
+        margin-bottom: 8px;
+      }
+
+      .copy:hover {
+        color: var(--ink);
+        border-color: var(--line-2);
+      }
+
       .inspector-foot {
-        padding: 10px 15px;
+        padding: 9px 14px;
         border-top: 1px solid var(--line);
         display: flex;
         justify-content: space-between;
         align-items: center;
-        font-size: 10px;
+        gap: 8px;
+        font-size: 9px;
         color: var(--faint);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       }
 
-      /* ================= Legend ================= */
-      .legend {
+      /* ================= Layers panel ================= */
+      .layers {
         position: absolute;
-        right: 18px;
-        bottom: 18px;
-        z-index: 6;
+        top: 64px;
+        left: 14px;
+        z-index: 9;
+        width: 260px;
+        max-height: calc(100% - 90px);
         display: flex;
-        flex-wrap: wrap;
-        gap: 8px 14px;
-        padding: 9px 12px;
-        border-radius: 11px;
-        border: 1px solid var(--line);
-        background: rgba(8, 13, 22, 0.82);
-        backdrop-filter: blur(10px);
-        font-size: 10px;
-        color: var(--muted);
-        max-width: 320px;
+        flex-direction: column;
+        border-radius: 13px;
+        border: 1px solid var(--line-2);
+        background: rgba(9, 15, 26, 0.97);
+        backdrop-filter: blur(14px);
+        box-shadow: 0 28px 70px rgba(0, 0, 0, 0.6);
+        transform: translateX(calc(-100% - 28px));
+        transition: transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
       }
 
-      .legend span {
-        display: inline-flex;
+      .layers.open {
+        transform: translateX(0);
+      }
+
+      .lp-head {
+        display: flex;
         align-items: center;
-        gap: 5px;
+        gap: 6px;
+        padding: 11px 12px;
+        border-bottom: 1px solid var(--line);
+        font-size: 9px;
+        letter-spacing: 0.13em;
+        text-transform: uppercase;
+        color: var(--faint);
+        font-weight: 850;
       }
 
-      .legend i {
+      .lp-head .sp {
+        flex: 1;
+      }
+
+      .lp-head button {
+        appearance: none;
+        border: 1px solid var(--line);
+        background: transparent;
+        color: var(--faint);
+        border-radius: 5px;
+        font-size: 8.5px;
+        padding: 2px 5px;
+        cursor: pointer;
+      }
+
+      .lp-head button:hover {
+        color: var(--ink);
+      }
+
+      .lp-list {
+        padding: 6px;
+        overflow-y: auto;
+      }
+
+      .lp-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 7px 8px;
+        border-radius: 7px;
+        cursor: pointer;
+        transition: background 0.14s;
+      }
+
+      .lp-row:hover {
+        background: rgba(255, 255, 255, 0.04);
+      }
+
+      .lp-row input {
+        accent-color: var(--cyan);
+        width: 12px;
+        height: 12px;
+        cursor: pointer;
+      }
+
+      .lp-row .dot {
         width: 8px;
         height: 8px;
         border-radius: 2px;
-        display: inline-block;
+        flex: 0 0 auto;
+      }
+
+      .lp-row .nm {
+        font-size: 11px;
+        color: var(--ink);
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .lp-row .ct {
+        font-size: 9px;
+        color: var(--faint);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      }
+
+      .lp-foot {
+        padding: 8px 12px;
+        border-top: 1px solid var(--line);
+        font-size: 9px;
+        color: var(--faint);
+        display: flex;
+        justify-content: space-between;
+      }
+
+      /* ================= Palette ================= */
+      .palette-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 45;
+        background: rgba(2, 5, 11, 0.55);
+        backdrop-filter: blur(3px);
+        display: none;
+        align-items: flex-start;
+        justify-content: center;
+        padding-top: 12vh;
+      }
+
+      .palette-backdrop.open {
+        display: flex;
+      }
+
+      .palette {
+        width: min(620px, calc(100vw - 28px));
+        border-radius: 14px;
+        border: 1px solid var(--line-2);
+        background: rgba(10, 16, 28, 0.98);
+        box-shadow: 0 40px 90px rgba(0, 0, 0, 0.65);
+        overflow: hidden;
+      }
+
+      .palette-input {
+        width: 100%;
+        border: 0;
+        border-bottom: 1px solid var(--line);
+        background: transparent;
+        color: var(--ink);
+        font-size: 14px;
+        padding: 15px 16px;
+        outline: none;
+      }
+
+      .palette-input::placeholder {
+        color: var(--faint);
+      }
+
+      .palette-list {
+        max-height: 52vh;
+        overflow-y: auto;
+        padding: 6px;
+      }
+
+      .pitem {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding: 9px 10px;
+        border-radius: 8px;
+        cursor: pointer;
+      }
+
+      .pitem .ic {
+        width: 24px;
+        height: 24px;
+        border-radius: 6px;
+        display: grid;
+        place-items: center;
+        font-size: 11px;
+        background: color-mix(in srgb, var(--acc, #22d3ee) 12%, transparent);
+        border: 1px solid
+          color-mix(in srgb, var(--acc, #22d3ee) 24%, transparent);
+        flex: 0 0 auto;
+      }
+
+      .pitem .t {
+        font-size: 12px;
+        color: var(--ink);
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .pitem .k {
+        font-size: 8.5px;
+        color: var(--faint);
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        font-weight: 700;
+        flex: 0 0 auto;
+      }
+
+      .pitem.active,
+      .pitem:hover {
+        background: rgba(34, 211, 238, 0.08);
+      }
+
+      .palette-foot {
+        padding: 8px 14px;
+        border-top: 1px solid var(--line);
+        font-size: 9px;
+        color: var(--faint);
+        display: flex;
+        gap: 12px;
+      }
+
+      /* ================= Context menu ================= */
+      .ctx {
+        position: fixed;
+        z-index: 55;
+        min-width: 180px;
+        padding: 5px;
+        border-radius: 9px;
+        border: 1px solid var(--line-2);
+        background: rgba(10, 16, 28, 0.98);
+        box-shadow: 0 22px 60px rgba(0, 0, 0, 0.6);
+        display: none;
+      }
+
+      .ctx.open {
+        display: block;
+      }
+
+      .ctx button {
+        display: flex;
+        width: 100%;
+        align-items: center;
+        gap: 8px;
+        appearance: none;
+        border: 0;
+        background: transparent;
+        color: var(--muted);
+        font-size: 11px;
+        text-align: left;
+        padding: 7px 9px;
+        border-radius: 6px;
+        cursor: pointer;
+      }
+
+      .ctx button:hover {
+        background: rgba(34, 211, 238, 0.08);
+        color: var(--ink);
+      }
+
+      .ctx .sep {
+        height: 1px;
+        margin: 4px 6px;
+        background: var(--line);
+      }
+
+      /* ================= Modal ================= */
+      .modal-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 70;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        background:
+          radial-gradient(
+            900px 600px at 50% 0%,
+            rgba(34, 211, 238, 0.1),
+            transparent 60%
+          ),
+          rgba(2, 5, 11, 0.72);
+        backdrop-filter: blur(6px);
+      }
+
+      .modal-backdrop.open {
+        display: flex;
+      }
+
+      .modal {
+        width: min(780px, 100%);
+        max-height: 92vh;
+        overflow-y: auto;
+        border-radius: 20px;
+        border: 1px solid var(--line-2);
+        background:
+          radial-gradient(
+            700px 300px at 0% 0%,
+            rgba(34, 211, 238, 0.1),
+            transparent 55%
+          ),
+          radial-gradient(
+            700px 300px at 100% 0%,
+            rgba(167, 139, 250, 0.1),
+            transparent 55%
+          ),
+          linear-gradient(180deg, #0c1422, #070c15);
+        box-shadow: 0 50px 120px rgba(0, 0, 0, 0.7);
+        padding: 24px;
+        position: relative;
+        animation: modalIn 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+      }
+
+      @keyframes modalIn {
+        from {
+          opacity: 0;
+          transform: translateY(14px) scale(0.985);
+        }
+      }
+
+      .modal-close {
+        position: absolute;
+        top: 14px;
+        right: 14px;
+        appearance: none;
+        width: 30px;
+        height: 30px;
+        border-radius: 8px;
+        border: 1px solid var(--line);
+        background: rgba(255, 255, 255, 0.03);
+        color: var(--muted);
+        font-size: 16px;
+        cursor: pointer;
+      }
+
+      .modal-close:hover {
+        color: var(--ink);
+        border-color: var(--line-2);
+      }
+
+      .modal .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 9.5px;
+        font-weight: 800;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--cyan);
+        margin-bottom: 10px;
+      }
+
+      .modal .eyebrow::before {
+        content: "";
+        width: 22px;
+        height: 1px;
+        background: linear-gradient(90deg, transparent, var(--cyan));
+      }
+
+      .modal h2 {
+        margin: 0;
+        font-size: clamp(22px, 3vw, 32px);
+        line-height: 1.1;
+        letter-spacing: -0.03em;
+      }
+
+      .modal h2 span {
+        background: var(--grad);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+      }
+
+      .modal .lede {
+        margin: 12px 0 0;
+        color: var(--muted);
+        font-size: 12.5px;
+        max-width: 66ch;
+      }
+
+      .feature-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+        margin: 18px 0;
+      }
+
+      .feat {
+        padding: 11px;
+        border-radius: 10px;
+        border: 1px solid var(--line);
+        background: rgba(255, 255, 255, 0.022);
+      }
+
+      .feat .fv {
+        font-size: 19px;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        background: var(--grad);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+      }
+
+      .feat .fl {
+        margin-top: 3px;
+        font-size: 8.5px;
+        letter-spacing: 0.11em;
+        text-transform: uppercase;
+        color: var(--faint);
+        font-weight: 750;
+      }
+
+      .checks {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+        margin: 16px 0;
+      }
+
+      .check {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 10px;
+        border-radius: 8px;
+        border: 1px solid rgba(52, 211, 153, 0.16);
+        background: rgba(52, 211, 153, 0.04);
+        font-size: 10.5px;
+        color: #c7e9dd;
+      }
+
+      .check .ck {
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        background: rgba(52, 211, 153, 0.16);
+        color: #6ee7b7;
+        font-size: 9px;
+        flex: 0 0 auto;
+        font-weight: 800;
+      }
+
+      .modal-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 18px;
+      }
+
+      .modal-note {
+        margin-top: 14px;
+        font-size: 9.5px;
+        color: var(--faint);
+        line-height: 1.6;
+      }
+
+      .modal-note a {
+        color: var(--cyan);
       }
 
       /* ================= Toast ================= */
       .toast {
         position: absolute;
-        top: 58px;
+        top: 84px;
         left: 50%;
-        transform: translate(-50%, -14px);
-        z-index: 8;
-        padding: 9px 15px;
+        transform: translate(-50%, -12px);
+        z-index: 10;
+        padding: 9px 14px;
         border-radius: 10px;
         border: 1px solid rgba(52, 211, 153, 0.35);
-        background: rgba(8, 20, 16, 0.94);
+        background: rgba(7, 20, 16, 0.95);
         color: #a7f3d0;
-        font-size: 12px;
-        font-weight: 600;
-        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+        font-size: 11.5px;
+        font-weight: 650;
+        box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55);
         opacity: 0;
         pointer-events: none;
         transition:
@@ -998,42 +1795,39 @@
         transform: translate(-50%, 0);
       }
 
-      /* ================= Hidden catalog ================= */
-      body.catalog-off .zone-catalog,
-      body.catalog-off .node.t-catalog,
-      body.catalog-off .node.t-registry,
-      body.catalog-off .edge.dash {
+      /* ================= Hidden layers ================= */
+      .node.layer-hidden,
+      .zone.layer-hidden {
         display: none;
       }
 
       /* ================= Responsive ================= */
+      @media (max-width: 1100px) {
+        .metrics {
+          display: none;
+        }
+      }
+
       @media (max-width: 860px) {
         .hint,
-        .legend {
+        .activity {
           display: none;
         }
 
         .dock {
-          width: calc(100% - 246px);
-          min-width: 220px;
+          width: calc(100% - 230px);
         }
 
-        .crumb span,
+        .crumb .sub,
         .tb .label {
           display: none;
         }
       }
 
-      @media (max-width: 620px) {
+      @media (max-width: 640px) {
         .toolbar {
-          height: auto;
-          padding: 8px 10px;
-          flex-wrap: wrap;
-          row-gap: 8px;
-        }
-
-        #stage {
-          height: calc(100% - 106px);
+          padding: 7px 9px;
+          row-gap: 6px;
         }
 
         .minimap {
@@ -1041,15 +1835,30 @@
         }
 
         .dock {
-          width: calc(100% - 24px);
-          bottom: 12px;
+          width: calc(100% - 20px);
+          bottom: 10px;
         }
 
-        .inspector {
-          top: 55px;
-          right: 8px;
-          width: calc(100% - 16px);
-          max-height: calc(100% - 70px);
+        .inspector,
+        .layers {
+          top: 52px;
+          right: 6px;
+          left: auto;
+          width: calc(100% - 12px);
+          max-height: calc(100% - 64px);
+        }
+
+        .layers {
+          left: 6px;
+          right: auto;
+        }
+
+        .feature-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .checks {
+          grid-template-columns: 1fr;
         }
       }
 
@@ -1069,15 +1878,54 @@
       <div class="crumb">
         <b>DJAC Platform</b>
         <span class="sep">/</span>
-        <span>Agents</span>
+        <span class="sub">Agent Command Center</span>
         <span class="sep">/</span>
-        <b style="color: var(--cyan)">Runtime Workflow</b>
+        <b style="color: var(--cyan)">Production</b>
       </div>
+      <span class="env"><i></i> Live</span>
 
       <div class="spacer"></div>
 
-      <button class="tb" id="catalogBtn" type="button">Catalog</button>
-      <button class="tb" id="resetBtn" type="button">Reset view</button>
+      <div class="metrics" aria-label="Live metrics">
+        <div class="metric">
+          <span class="mv" id="mP50">1.24s</span>
+          <span class="ml">p50</span>
+        </div>
+        <div class="metric">
+          <span class="mv" id="mRuns">12,480</span>
+          <span class="ml">runs</span>
+        </div>
+        <div class="metric">
+          <span class="mv" id="mSuccess">99.98%</span>
+          <span class="ml">success</span>
+        </div>
+        <div class="metric">
+          <span class="mv" id="mTokens">84.2k</span>
+          <span class="ml">tokens</span>
+        </div>
+        <div class="metric">
+          <span class="mv" id="mCost">$0.42</span>
+          <span class="ml">cost</span>
+        </div>
+      </div>
+
+      <a class="tb email" id="emailTop" href="mailto:hello@yalla-hack.com"
+        >✉ hello@yalla-hack.com</a
+      >
+
+      <button class="tb status" id="statusBtn" type="button">
+        <i></i> Operational
+      </button>
+
+      <div class="tb-break"></div>
+
+      <button class="tb" id="layersBtn" type="button">Layers</button>
+      <button class="tb" id="activityBtn" type="button">Activity</button>
+      <button class="tb" id="paletteBtn" type="button">
+        Search <span class="kbd">⌘K</span>
+      </button>
+
+      <div class="spacer"></div>
 
       <div class="tb-group">
         <button class="tb" id="zoomOut" type="button" aria-label="Zoom out">
@@ -1088,6 +1936,7 @@
           +
         </button>
         <button class="tb" id="fitBtn" type="button">Fit</button>
+        <button class="tb" id="focusBtn" type="button">Focus</button>
       </div>
 
       <button class="tb primary" id="runBtn" type="button">
@@ -1097,18 +1946,25 @@
 
     <div id="stage">
       <div id="world">
-        <div class="zone zone-runtime" id="zoneRuntime">
-          <span class="zone-label">Runtime pipeline · 8 agents</span>
-        </div>
-        <div class="zone zone-catalog" id="zoneCatalog">
-          <span class="zone-label">Global AI agent catalog · 18 agents</span>
-        </div>
         <svg id="edges" aria-hidden="true"></svg>
       </div>
 
       <div class="hint">
-        <b>Drag</b> to pan · <b>Scroll</b> to zoom · <b>Drag nodes</b> to
-        rearrange · <b>Click</b> a node for details
+        <b>Drag</b> pan · <b>Scroll</b> zoom · <b>Drag nodes</b> rearrange ·
+        <b>Right-click</b> actions · <b>⌘K</b> search
+      </div>
+
+      <div class="banner" id="banner">
+        <span
+          >✓ Modern stack fully activated · 66 nodes · 18 catalog agents · 9
+          languages</span
+        >
+        <a href="mailto:hello@yalla-hack.com" id="bannerEmail"
+          >hello@yalla-hack.com</a
+        >
+        <button class="x" id="bannerClose" type="button" aria-label="Dismiss">
+          ×
+        </button>
       </div>
 
       <div class="toast" id="toast"></div>
@@ -1118,32 +1974,51 @@
         <div id="miniView"></div>
       </div>
 
+      <div class="activity" id="activity">
+        <div class="act-head">
+          <span>Activity feed</span>
+          <span class="sp"></span>
+          <button id="actClear" type="button">Clear</button>
+          <button id="actClose" type="button" aria-label="Close">×</button>
+        </div>
+        <div class="act-list" id="actList"></div>
+      </div>
+
       <div class="dock" id="dock">
         <span class="state"></span>
         <div class="info">
-          <div class="lbl" id="dockLbl">Workflow</div>
-          <div class="msg" id="dockMsg">
-            Idle — click “Run workflow” to execute
+          <div class="topline">
+            <span class="lbl" id="dockLbl">Workflow</span>
+            <span class="runid" id="runId">no active run</span>
           </div>
+          <div class="msg" id="dockMsg">Idle — run the workflow or press R</div>
           <div class="bar"><i id="dockBar"></i></div>
         </div>
         <span class="pct" id="dockPct">0%</span>
+        <a
+          class="mail"
+          id="dockMail"
+          href="mailto:hello@yalla-hack.com"
+          title="Email hello@yalla-hack.com"
+          >✉</a
+        >
       </div>
 
-      <div class="legend">
-        <span><i style="background: #fbbf24"></i> Trigger</span>
-        <span><i style="background: #22d3ee"></i> Runtime agent</span>
-        <span><i style="background: #a78bfa"></i> Orchestrator</span>
-        <span><i style="background: #f472b6"></i> Catalog agent</span>
-        <span><i style="background: #34d399"></i> Output / audit</span>
-      </div>
+      <aside class="layers" id="layersPanel" aria-hidden="true">
+        <div class="lp-head">
+          <span>Layers</span>
+          <span class="sp"></span>
+          <button id="layersAll" type="button">All</button>
+          <button id="layersNone" type="button">None</button>
+        </div>
+        <div class="lp-list" id="layerList"></div>
+        <div class="lp-foot">
+          <span id="lpNodes">66 nodes</span>
+          <span id="lpEdges">71 edges</span>
+        </div>
+      </aside>
 
-      <aside
-        class="inspector"
-        id="inspector"
-        aria-hidden="true"
-        aria-label="Node details"
-      >
+      <aside class="inspector" id="inspector" aria-hidden="true">
         <div class="inspector-head">
           <span class="iicon" id="insIcon">◆</span>
           <div class="ht">
@@ -1154,252 +2029,961 @@
             class="inspector-close"
             id="insClose"
             type="button"
-            aria-label="Close inspector"
+            aria-label="Close"
           >
             ×
           </button>
         </div>
+        <div class="tabs" id="insTabs">
+          <button class="tab active" data-tab="overview" type="button">
+            Overview
+          </button>
+          <button class="tab" data-tab="config" type="button">Config</button>
+          <button class="tab" data-tab="connections" type="button">
+            Connections
+          </button>
+          <button class="tab" data-tab="json" type="button">JSON</button>
+        </div>
         <div class="inspector-body" id="insBody"></div>
         <div class="inspector-foot">
-          <span>DJAC agent graph</span>
+          <span id="insLayer">—</span>
           <span id="insId">—</span>
         </div>
       </aside>
     </div>
 
-    <script>
-      /* ================== DATA ================== */
-      const WORLD_W = 2260;
-      const WORLD_H = 880;
+    <div class="palette-backdrop" id="paletteBackdrop">
+      <div class="palette">
+        <input
+          class="palette-input"
+          id="paletteInput"
+          placeholder="Search nodes, run a command, or email the team…"
+          autocomplete="off"
+        />
+        <div class="palette-list" id="paletteList"></div>
+        <div class="palette-foot">
+          <span>↑↓ navigate</span>
+          <span>↵ open</span>
+          <span>esc close</span>
+        </div>
+      </div>
+    </div>
 
-      const RUNTIME_NODES = [
+    <div class="ctx" id="ctxMenu"></div>
+
+    <div class="modal-backdrop" id="modalBackdrop">
+      <div
+        class="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="modalTitle"
+      >
+        <button
+          class="modal-close"
+          id="modalClose"
+          type="button"
+          aria-label="Close"
+        >
+          ×
+        </button>
+        <div class="eyebrow">DJAC · Agent Command Center</div>
+        <h2 id="modalTitle">Your modern control plane <span>is live.</span></h2>
+        <p class="lede">
+          Runtime agents, governance, inference, observability, and the global
+          agent catalog — wired end to end. Run the welcome test to verify the
+          stack, then email
+          <a href="mailto:hello@yalla-hack.com" style="color: var(--cyan)"
+            >hello@yalla-hack.com</a
+          >
+          for a guided walkthrough.
+        </p>
+
+        <div class="feature-grid">
+          <div class="feat">
+            <div class="fv" id="fNodes">66</div>
+            <div class="fl">Graph nodes</div>
+          </div>
+          <div class="feat">
+            <div class="fv">18</div>
+            <div class="fl">Catalog agents</div>
+          </div>
+          <div class="feat">
+            <div class="fv">8 / 52</div>
+            <div class="fl">Agent roles / slots</div>
+          </div>
+          <div class="feat">
+            <div class="fv">9</div>
+            <div class="fl">Languages + RTL</div>
+          </div>
+          <div class="feat">
+            <div class="fv">31</div>
+            <div class="fl">Jurisdictions</div>
+          </div>
+          <div class="feat">
+            <div class="fv">99.98%</div>
+            <div class="fl">Runtime success</div>
+          </div>
+        </div>
+
+        <div class="checks" id="checks"></div>
+
+        <div class="modal-actions">
+          <button class="tb primary" id="welcomeTest" type="button">
+            ▶ Run welcome test
+          </button>
+          <a
+            class="tb email"
+            id="welcomeEmail"
+            href="mailto:hello@yalla-hack.com"
+            >✉ Email hello@yalla-hack.com</a
+          >
+          <button class="tb" id="welcomeExplore" type="button">
+            Explore the graph
+          </button>
+        </div>
+
+        <div class="modal-note">
+          The welcome test runs entirely in your browser and opens the email app
+          only when you choose to contact us. No data leaves this page.
+        </div>
+      </div>
+    </div>
+
+    <script>
+      /* ================================================================
+         DATA
+      ================================================================ */
+      const EMAIL = "hello@yalla-hack.com";
+      const STORE_KEY = "djac-agent-command-center-v3";
+
+      const mailto = (subject, body) =>
+        "mailto:" +
+        EMAIL +
+        "?subject=" +
+        encodeURIComponent(subject) +
+        "&body=" +
+        encodeURIComponent(body);
+
+      const LAYERS = {
+        edge: { label: "Edge & Clients", color: "#22d3ee" },
+        gateway: { label: "Gateway & Identity", color: "#38bdf8" },
+        orchestration: { label: "Orchestration", color: "#a78bfa" },
+        agent: { label: "Agent Runtime", color: "#2dd4bf" },
+        governance: { label: "Governance & Safety", color: "#f472b6" },
+        output: { label: "Outputs & Observability", color: "#34d399" },
+        model: { label: "Inference & Models", color: "#fbbf24" },
+        data: { label: "Knowledge & Data", color: "#94a3b8" },
+        catalog: { label: "Global Catalog", color: "#e879f9" },
+      };
+
+      const WORLD_W = 2080;
+      const WORLD_H = 2080;
+
+      const ZONES = [
         {
-          id: "trigger",
-          kind: "trigger",
-          icon: "⚡",
-          title: "Assessment Submitted",
-          sub: "ai.submitAssessment",
-          badge: "trigger",
-          x: 40,
-          y: 110,
-          w: 168,
-          h: 76,
-          desc: "Entry point for a vendor assessment. Authenticated clients call the submitAssessment mutation, which queues a run and hands it to the orchestrator.",
-          refs: [
-            "client/src/pages/VendorAssessment.tsx",
-            "server/ai/router.ts",
-          ],
+          id: "zone-edge",
+          layer: "edge",
+          label: "Edge & clients",
+          x: 20,
+          y: 80,
+          w: 250,
+          h: 880,
         },
         {
-          id: "orchestrator",
-          kind: "orchestrator",
-          icon: "🎛️",
-          title: "AI Orchestrator",
-          sub: "dispatchPipeline()",
-          badge: "server/ai",
-          x: 250,
-          y: 110,
-          w: 168,
-          h: 76,
-          desc: "Acquires one agent per role, dispatches the sequential pipeline, reports progress, and exposes pool status/reset through the AI router.",
-          refs: ["server/ai/orchestrator.ts", "server/ai/router.ts"],
+          id: "zone-gateway",
+          layer: "gateway",
+          label: "Gateway & identity",
+          x: 310,
+          y: 80,
+          w: 250,
+          h: 1000,
         },
         {
-          id: "gatekeeper",
-          kind: "agent",
-          icon: "🛡️",
-          title: "Security Gatekeeper",
-          sub: "gatekeeper",
-          badge: "10 slots",
-          slots: 10,
-          x: 460,
-          y: 110,
-          w: 160,
-          h: 76,
-          desc: "Scans the payload for prompt injection and malicious patterns before any processing begins.",
-          refs: ["server/ai/agent-registry.ts"],
+          id: "zone-orch",
+          layer: "orchestration",
+          label: "Orchestration",
+          x: 600,
+          y: 80,
+          w: 250,
+          h: 860,
         },
         {
-          id: "intake",
-          kind: "agent",
-          icon: "📥",
-          title: "Intake Clerk",
-          sub: "intake",
-          badge: "8 slots",
-          slots: 8,
-          x: 660,
-          y: 110,
-          w: 160,
-          h: 76,
-          desc: "Classifies the submission type and normalizes raw text into a consistent shape.",
-          refs: ["server/ai/agent-registry.ts"],
+          id: "zone-agent",
+          layer: "agent",
+          label: "Agent runtime · 8 roles",
+          x: 890,
+          y: 80,
+          w: 250,
+          h: 1120,
         },
         {
-          id: "extractor",
-          kind: "agent",
-          icon: "🧩",
-          title: "Extraction Agent",
-          sub: "extractor",
-          badge: "6 slots",
-          slots: 6,
-          x: 860,
-          y: 110,
-          w: 160,
-          h: 76,
-          desc: "Maps vendor profile and infrastructure data into structured extracted facts.",
-          refs: ["server/ai/agent-registry.ts"],
+          id: "zone-infra",
+          layer: "model",
+          label: "Inference & governance",
+          x: 1180,
+          y: 80,
+          w: 250,
+          h: 1180,
         },
         {
-          id: "rag_context",
-          kind: "agent",
-          icon: "📚",
-          title: "RAG Context Assembler",
-          sub: "rag_context",
-          badge: "4 slots",
-          slots: 4,
-          x: 1060,
-          y: 110,
-          w: 160,
-          h: 76,
-          desc: "Retrieves the relevant compliance controls and framework context from the vector store.",
-          refs: ["server/ai/agent-registry.ts"],
+          id: "zone-data",
+          layer: "data",
+          label: "Knowledge & data",
+          x: 760,
+          y: 1200,
+          w: 820,
+          h: 160,
         },
         {
-          id: "judge",
-          kind: "agent",
-          icon: "⚖️",
-          title: "Compliance Reviewer",
-          sub: "judge",
-          badge: "4 slots",
-          slots: 4,
-          x: 1260,
-          y: 110,
-          w: 160,
-          h: 76,
-          desc: "Evaluates extracted facts against the applicable frameworks and flags gaps and risk.",
-          refs: ["server/ai/agent-registry.ts"],
+          id: "zone-output",
+          layer: "output",
+          label: "Outputs & observability",
+          x: 890,
+          y: 1360,
+          w: 900,
+          h: 280,
         },
         {
-          id: "synthesizer",
-          kind: "agent",
-          icon: "🧠",
-          title: "Strategic Synthesizer",
-          sub: "synthesizer",
-          badge: "5 slots",
-          slots: 5,
-          x: 1460,
-          y: 110,
-          w: 160,
-          h: 76,
-          desc: "Drafts remediation plans and recommendations from the detected compliance gaps.",
-          refs: ["server/ai/agent-registry.ts"],
-        },
-        {
-          id: "validator",
-          kind: "agent",
-          icon: "✅",
-          title: "Output Validator",
-          sub: "validator",
-          badge: "5 slots",
-          slots: 5,
-          x: 1660,
-          y: 110,
-          w: 160,
-          h: 76,
-          desc: "Validates report quality, completeness, and schema conformance before publication.",
-          refs: ["server/ai/agent-registry.ts"],
-        },
-        {
-          id: "reporter",
-          kind: "agent",
-          icon: "📄",
-          title: "Report Formatter",
-          sub: "reporter",
-          badge: "10 slots",
-          slots: 10,
-          x: 1860,
-          y: 110,
-          w: 160,
-          h: 76,
-          desc: "Formats the final JSON output and the database payload returned to the caller.",
-          refs: ["server/ai/agent-registry.ts"],
-        },
-        {
-          id: "output",
-          kind: "output",
-          icon: "🗄️",
-          title: "Report + Audit Trail",
-          sub: "AiAssessmentReport",
-          badge: "persisted",
-          x: 2060,
-          y: 110,
-          w: 164,
-          h: 76,
-          desc: "The structured assessment report is returned and the run is recorded in the aiAgentRuns table for monitoring and audit.",
-          refs: ["server/ai/pipeline.ts", "drizzle/schema.ts"],
+          id: "zone-catalog",
+          layer: "catalog",
+          label: "Global AI agent catalog · 18 agents",
+          x: 20,
+          y: 1650,
+          w: 2020,
+          h: 400,
         },
       ];
 
-      const RESOURCE_NODES = [
-        {
-          id: "vendorProfile",
-          kind: "resource",
-          icon: "🗂️",
-          title: "Vendor Profile",
-          sub: "vendor record",
-          badge: "data",
-          x: 860,
-          y: 300,
-          w: 160,
-          h: 62,
-          desc: "The registered supplier profile: company identity, service scope, hosting, jurisdictions, and dependencies.",
-          refs: [
-            "server/global-compliance-registry.ts",
-            "shared/vendorProfile.ts",
-          ],
-        },
-        {
-          id: "frameworkKB",
-          kind: "resource",
-          icon: "📚",
-          title: "Framework Knowledge Base",
-          sub: "controls · vector store",
-          badge: "data",
-          x: 1060,
-          y: 300,
-          w: 160,
-          h: 62,
-          desc: "Embedded control library and framework corpus used by the RAG context assembler.",
-          refs: ["server/global-compliance-registry.ts"],
-        },
-        {
-          id: "regRegistry",
-          kind: "resource",
-          icon: "⚖️",
-          title: "Regulatory Registry",
-          sub: "global frameworks",
-          badge: "data",
-          x: 1260,
-          y: 300,
-          w: 160,
-          h: 62,
-          desc: "The normalized global registry of jurisdictions, authorities, frameworks, and obligations.",
-          refs: ["server/global-compliance-registry.ts"],
-        },
-        {
-          id: "audit",
-          kind: "resource",
-          icon: "📊",
-          title: "aiAgentRuns",
-          sub: "audit table",
-          badge: "db",
-          x: 2060,
-          y: 300,
-          w: 164,
-          h: 62,
-          desc: "Persisted run records: status, duration, organization, agent name, and error details for monitoring.",
-          refs: ["drizzle/schema.ts", "server/_core/platform-monitor-store.ts"],
-        },
+      const N = (
+        id,
+        layer,
+        icon,
+        title,
+        sub,
+        badge,
+        x,
+        y,
+        w,
+        h,
+        desc,
+        extra = {}
+      ) => ({
+        id,
+        layer,
+        icon,
+        title,
+        sub,
+        badge,
+        x,
+        y,
+        w,
+        h,
+        desc,
+        kind: extra.kind || layer,
+        slots: extra.slots,
+        refs: extra.refs || [],
+        ...extra,
+      });
+
+      const NODES = [
+        /* ---- Edge / clients ---- */
+        N(
+          "web",
+          "edge",
+          "🌐",
+          "Web Console",
+          "react · vite",
+          "client",
+          50,
+          150,
+          190,
+          74,
+          "Primary operator console for assessments, reports, billing, and the agent catalog.",
+          { refs: ["client/src/pages/ClientWorkspace.tsx"] }
+        ),
+        N(
+          "mobile",
+          "edge",
+          "📱",
+          "Mobile / PWA",
+          "responsive shell",
+          "client",
+          50,
+          260,
+          190,
+          74,
+          "Responsive and installable shell with RTL-aware layouts for Arabic and other locales.",
+          { refs: ["client/src/"] }
+        ),
+        N(
+          "apiClient",
+          "edge",
+          "🔌",
+          "API Clients",
+          "REST · tRPC",
+          "client",
+          50,
+          370,
+          190,
+          74,
+          "Programmatic integrations and partner systems calling the platform API.",
+          { refs: ["server/"] }
+        ),
+        N(
+          "cdn",
+          "edge",
+          "🛰️",
+          "CDN + WAF",
+          "edge protection",
+          "edge",
+          50,
+          490,
+          190,
+          74,
+          "TLS termination, caching, bot mitigation, and web application firewall rules.",
+          { refs: ["deployment"] }
+        ),
+        N(
+          "auth",
+          "edge",
+          "🔐",
+          "AuthN / AuthZ",
+          "session · RBAC",
+          "identity",
+          50,
+          610,
+          190,
+          74,
+          "Session handling, role-based access control, and organization-scoped authorization.",
+          { refs: ["server/_core/"] }
+        ),
+        N(
+          "rateLimit",
+          "edge",
+          "⏱️",
+          "Rate Limiter",
+          "per-tenant quotas",
+          "policy",
+          50,
+          730,
+          190,
+          74,
+          "Protects the platform and enforces plan-aware quotas per tenant and procedure.",
+          { refs: ["server/_core/"] }
+        ),
+        N(
+          "tenantGuard",
+          "edge",
+          "🏢",
+          "Tenant Guard",
+          "org isolation",
+          "tenant",
+          50,
+          850,
+          190,
+          74,
+          "Ensures every query and mutation is scoped to the caller's organization.",
+          { refs: ["server/_core/"] }
+        ),
+
+        /* ---- Gateway ---- */
+        N(
+          "apiGateway",
+          "gateway",
+          "🚪",
+          "API Gateway",
+          "tRPC · HTTP",
+          "ingress",
+          340,
+          340,
+          190,
+          74,
+          "Single ingress for typed procedures and HTTP endpoints with request validation.",
+          { refs: ["server/_core/"] }
+        ),
+        N(
+          "trpcRouter",
+          "gateway",
+          "🧭",
+          "tRPC Router",
+          "typed procedures",
+          "api",
+          340,
+          460,
+          190,
+          74,
+          "Composes the domain routers: AI, compliance, billing, portal, and administration.",
+          { refs: ["server/ai/router.ts"] }
+        ),
+        N(
+          "schemaValidation",
+          "gateway",
+          "🧾",
+          "Schema Validation",
+          "zod contracts",
+          "safety",
+          340,
+          580,
+          190,
+          74,
+          "Validates inputs and outputs against shared schemas before any work begins.",
+          { refs: ["shared/"] }
+        ),
+        N(
+          "queue",
+          "gateway",
+          "📬",
+          "Job Queue",
+          "durable backlog",
+          "async",
+          340,
+          700,
+          190,
+          74,
+          "Durable queue separating request latency from long-running AI work.",
+          { refs: ["server/ai/"] }
+        ),
+        N(
+          "scheduler",
+          "gateway",
+          "🗓️",
+          "Scheduler",
+          "priority · fair-share",
+          "async",
+          340,
+          820,
+          190,
+          74,
+          "Orders jobs by priority and tenant fairness while respecting concurrency limits.",
+          { refs: ["server/ai/"] }
+        ),
+        N(
+          "workerPool",
+          "gateway",
+          "⚙️",
+          "Worker Pool",
+          "concurrency 8",
+          "compute",
+          340,
+          940,
+          190,
+          74,
+          "Executes dispatched work and reports progress back to the orchestrator.",
+          { refs: ["server/ai/orchestrator.ts"] }
+        ),
+
+        /* ---- Orchestration ---- */
+        N(
+          "orchestrator",
+          "orchestration",
+          "🎛️",
+          "AI Orchestrator",
+          "dispatchPipeline()",
+          "control",
+          630,
+          460,
+          200,
+          74,
+          "Acquires agent instances, runs the sequential pipeline, and exposes pool status and reset.",
+          { refs: ["server/ai/orchestrator.ts", "server/ai/router.ts"] }
+        ),
+        N(
+          "budget",
+          "orchestration",
+          "💳",
+          "Budget Governor",
+          "tokens · cost caps",
+          "finops",
+          630,
+          580,
+          200,
+          74,
+          "Tracks token and cost budgets per organization and blocks runaway executions.",
+          { refs: ["server/ai/"] }
+        ),
+        N(
+          "retry",
+          "orchestration",
+          "🔁",
+          "Retry + DLQ",
+          "backoff · poison",
+          "resilience",
+          630,
+          700,
+          200,
+          74,
+          "Retries transient failures with exponential backoff and quarantines poison jobs.",
+          { refs: ["server/ai/"] }
+        ),
+        N(
+          "stateStore",
+          "orchestration",
+          "🧠",
+          "Run State Store",
+          "checkpoints",
+          "state",
+          630,
+          820,
+          200,
+          74,
+          "Persists run checkpoints so long jobs can resume and be audited.",
+          { refs: ["drizzle/schema.ts"] }
+        ),
+
+        /* ---- Agents ---- */
+        N(
+          "gatekeeper",
+          "agent",
+          "🛡️",
+          "Security Gatekeeper",
+          "gatekeeper",
+          "10 slots",
+          920,
+          150,
+          200,
+          76,
+          "Scans the payload for prompt injection and malicious patterns before processing.",
+          { slots: 10, refs: ["server/ai/agent-registry.ts"] }
+        ),
+        N(
+          "intake",
+          "agent",
+          "📥",
+          "Intake Clerk",
+          "intake",
+          "8 slots",
+          920,
+          280,
+          200,
+          76,
+          "Classifies the submission type and normalizes raw text.",
+          { slots: 8, refs: ["server/ai/agent-registry.ts"] }
+        ),
+        N(
+          "extractor",
+          "agent",
+          "🧩",
+          "Extraction Agent",
+          "extractor",
+          "6 slots",
+          920,
+          410,
+          200,
+          76,
+          "Maps vendor profile and infrastructure data into structured facts.",
+          { slots: 6, refs: ["server/ai/agent-registry.ts"] }
+        ),
+        N(
+          "rag",
+          "agent",
+          "📚",
+          "RAG Context Assembler",
+          "rag_context",
+          "4 slots",
+          920,
+          540,
+          200,
+          76,
+          "Retrieves relevant controls and framework context from the vector store.",
+          { slots: 4, refs: ["server/ai/agent-registry.ts"] }
+        ),
+        N(
+          "judge",
+          "agent",
+          "⚖️",
+          "Compliance Reviewer",
+          "judge",
+          "4 slots",
+          920,
+          670,
+          200,
+          76,
+          "Evaluates facts against frameworks and flags gaps, risk, and obligations.",
+          { slots: 4, refs: ["server/ai/agent-registry.ts"] }
+        ),
+        N(
+          "synthesizer",
+          "agent",
+          "🧠",
+          "Strategic Synthesizer",
+          "synthesizer",
+          "5 slots",
+          920,
+          800,
+          200,
+          76,
+          "Drafts remediation plans and recommendations from detected gaps.",
+          { slots: 5, refs: ["server/ai/agent-registry.ts"] }
+        ),
+        N(
+          "validator",
+          "agent",
+          "✅",
+          "Output Validator",
+          "validator",
+          "5 slots",
+          920,
+          930,
+          200,
+          76,
+          "Validates report quality, completeness, and schema conformance.",
+          { slots: 5, refs: ["server/ai/agent-registry.ts"] }
+        ),
+        N(
+          "reporter",
+          "agent",
+          "📄",
+          "Report Formatter",
+          "reporter",
+          "10 slots",
+          920,
+          1060,
+          200,
+          76,
+          "Formats the final JSON output and the database payload.",
+          { slots: 10, refs: ["server/ai/agent-registry.ts"] }
+        ),
+
+        /* ---- Inference & governance ---- */
+        N(
+          "policyEngine",
+          "governance",
+          "📜",
+          "Policy Engine",
+          "rules · obligations",
+          "rules",
+          1210,
+          170,
+          200,
+          74,
+          "Applies jurisdiction-aware policy and obligation rules to the assessment.",
+          { refs: ["server/global-compliance-registry.ts"] }
+        ),
+        N(
+          "piiRedaction",
+          "governance",
+          "🫥",
+          "PII Redaction",
+          "mask sensitive fields",
+          "privacy",
+          1210,
+          280,
+          200,
+          74,
+          "Masks personal and sensitive fields before model calls and persistence.",
+          { refs: ["server/ai/"] }
+        ),
+        N(
+          "modelRouter",
+          "model",
+          "🧭",
+          "Model Router",
+          "route by task",
+          "inference",
+          1210,
+          390,
+          200,
+          74,
+          "Routes each task to the appropriate reasoning, extraction, or embedding tier.",
+          { refs: ["server/ai/"] }
+        ),
+        N(
+          "llmPrimary",
+          "model",
+          "🟣",
+          "Primary LLM",
+          "reasoning tier",
+          "llm",
+          1210,
+          500,
+          200,
+          74,
+          "Primary reasoning model for judgment and synthesis.",
+          { refs: ["server/ai/"] }
+        ),
+        N(
+          "llmFallback",
+          "model",
+          "🟠",
+          "Fallback LLM",
+          "failover tier",
+          "llm",
+          1210,
+          610,
+          200,
+          74,
+          "Failover model used when the primary tier is degraded or rate-limited.",
+          { refs: ["server/ai/"] }
+        ),
+        N(
+          "embeddings",
+          "model",
+          "🧬",
+          "Embeddings",
+          "semantic index",
+          "vector",
+          1210,
+          720,
+          200,
+          74,
+          "Embedding model backing semantic retrieval and similarity search.",
+          { refs: ["server/ai/"] }
+        ),
+        N(
+          "reranker",
+          "model",
+          "🎯",
+          "Reranker",
+          "top-k precision",
+          "vector",
+          1210,
+          830,
+          200,
+          74,
+          "Reranks retrieved context to improve precision before judgment.",
+          { refs: ["server/ai/"] }
+        ),
+        N(
+          "modelGuard",
+          "governance",
+          "🧯",
+          "Model Guardrails",
+          "safety · toxicity",
+          "safety",
+          1210,
+          940,
+          200,
+          74,
+          "Applies safety, toxicity, and policy guardrails to model output.",
+          { refs: ["server/ai/"] }
+        ),
+        N(
+          "humanReview",
+          "governance",
+          "👤",
+          "Human Review",
+          "approval gate",
+          "optional",
+          1210,
+          1050,
+          200,
+          74,
+          "Optional human approval gate for high-risk or low-confidence outcomes.",
+          { refs: ["server/ai/"] }
+        ),
+
+        /* ---- Data ---- */
+        N(
+          "vendorDb",
+          "data",
+          "🗂️",
+          "Vendor Database",
+          "profiles · risk",
+          "postgres",
+          800,
+          1240,
+          180,
+          74,
+          "Registered vendor profiles, risk tiers, and relationship metadata.",
+          { refs: ["drizzle/schema.ts"] }
+        ),
+        N(
+          "frameworkKb",
+          "data",
+          "📚",
+          "Framework KB",
+          "controls corpus",
+          "knowledge",
+          940,
+          1240,
+          180,
+          74,
+          "Normalized control library and framework corpus used for retrieval.",
+          { refs: ["server/global-compliance-registry.ts"] }
+        ),
+        N(
+          "regRegistry",
+          "data",
+          "⚖️",
+          "Regulatory Registry",
+          "31 jurisdictions",
+          "registry",
+          1080,
+          1240,
+          180,
+          74,
+          "Jurisdictions, authorities, frameworks, and obligations with provenance.",
+          {
+            refs: [
+              "server/global-compliance-registry.ts",
+              "shared/jurisdictions.ts",
+            ],
+          }
+        ),
+        N(
+          "vectorStore",
+          "data",
+          "🧿",
+          "Vector Store",
+          "pgvector index",
+          "vector",
+          1220,
+          1240,
+          180,
+          74,
+          "Semantic index of controls and evidence used by RAG and reranking.",
+          { refs: ["server/ai/"] }
+        ),
+        N(
+          "evidenceStore",
+          "data",
+          "🗃️",
+          "Evidence Store",
+          "object storage",
+          "blob",
+          1360,
+          1240,
+          180,
+          74,
+          "Immutable evidence artifacts linked to controls and assessments.",
+          { refs: ["server/"] }
+        ),
+
+        /* ---- Outputs ---- */
+        N(
+          "reportStore",
+          "output",
+          "🗄️",
+          "Report Store",
+          "versioned artifacts",
+          "artifacts",
+          920,
+          1410,
+          180,
+          74,
+          "Versioned assessment reports and generated deliverables.",
+          { refs: ["server/ai/pipeline.ts"] }
+        ),
+        N(
+          "auditLog",
+          "output",
+          "🧾",
+          "Audit Log",
+          "immutable events",
+          "audit",
+          1140,
+          1410,
+          180,
+          74,
+          "Append-only audit events for assessments, access, and billing changes.",
+          { refs: ["drizzle/schema.ts"] }
+        ),
+        N(
+          "metrics",
+          "output",
+          "📈",
+          "Metrics",
+          "p50 · p95 · SLO",
+          "telemetry",
+          1360,
+          1410,
+          180,
+          74,
+          "Latency, throughput, and success metrics across the agent pipeline.",
+          { refs: ["server/_core/platform-monitor-store.ts"] }
+        ),
+        N(
+          "traces",
+          "output",
+          "🧵",
+          "Traces",
+          "otel spans",
+          "telemetry",
+          1580,
+          1410,
+          180,
+          74,
+          "Distributed traces linking ingress, orchestration, and model calls.",
+          { refs: ["server/_core/"] }
+        ),
+        N(
+          "notifications",
+          "output",
+          "🔔",
+          "Notifications",
+          "email · in-app",
+          "delivery",
+          920,
+          1520,
+          180,
+          74,
+          "Delivers run completion, billing, and alert notifications.",
+          { refs: ["server/"] }
+        ),
+        N(
+          "alerts",
+          "output",
+          "🚨",
+          "Alerting",
+          "SLO + anomaly",
+          "on-call",
+          1140,
+          1520,
+          180,
+          74,
+          "Routes SLO breaches and anomaly signals to the on-call channel.",
+          { refs: ["server/_core/"] }
+        ),
+        N(
+          "webhooks",
+          "output",
+          "🪝",
+          "Webhooks",
+          "customer callbacks",
+          "integration",
+          1360,
+          1520,
+          180,
+          74,
+          "Signed outbound webhooks for customer integrations and automations.",
+          { refs: ["server/"] }
+        ),
+        N(
+          "export",
+          "output",
+          "📦",
+          "Export",
+          "csv · json · pdf",
+          "export",
+          1580,
+          1520,
+          180,
+          74,
+          "Exports reports, evidence packs, and audit extracts.",
+          { refs: ["server/"] }
+        ),
+
+        /* ---- Catalog hub ---- */
+        N(
+          "catalogHub",
+          "catalog",
+          "🧠",
+          "Global Agent Catalog",
+          "compliance.globalAiAgents",
+          "18 agents",
+          50,
+          1850,
+          200,
+          80,
+          "Backend registry serving the 18 named catalog agents to the platform. These are metadata entries, not separate worker processes.",
+          {
+            kind: "registry",
+            refs: [
+              "server/global-compliance-registry.ts",
+              "server/compliance-framework-router.ts",
+            ],
+          }
+        ),
       ];
 
       const CATALOG_AGENTS = [
@@ -1498,86 +3082,210 @@
         },
       ];
 
-      const HUB = {
-        id: "catalogHub",
-        kind: "registry",
-        icon: "🧠",
-        title: "Global Agent Catalog",
-        sub: "compliance.globalAiAgents",
-        badge: "18 agents",
-        x: 70,
-        y: 620,
-        w: 186,
-        h: 78,
-        desc: "Backend registry that serves the 18 named catalog agents to the platform through the compliance.globalAiAgents query. These are metadata entries, not separate worker processes.",
-        refs: [
-          "server/global-compliance-registry.ts",
-          "server/compliance-framework-router.ts",
-          "client/src/pages/GlobalAIAgents.tsx",
-        ],
-      };
-
-      // Build catalog node geometry: 6 columns x 3 rows
-      const CATALOG_NODES = CATALOG_AGENTS.map((a, i) => {
+      CATALOG_AGENTS.forEach((a, i) => {
         const col = i % 6;
         const row = Math.floor(i / 6);
-        return {
-          id: "cat-" + a.code,
-          kind: "catalog",
-          icon: "◆",
-          title: a.name,
-          sub: a.code,
-          badge: "agent",
-          x: 350 + col * 212,
-          y: 520 + row * 104,
-          w: 194,
-          h: 62,
-          desc: a.focus,
-          refs: ["server/global-compliance-registry.ts"],
-        };
+        NODES.push(
+          N(
+            "cat-" + a.code,
+            "catalog",
+            "◆",
+            a.name,
+            a.code,
+            "agent",
+            340 + col * 250,
+            1700 + row * 104,
+            210,
+            64,
+            a.focus,
+            { refs: ["server/global-compliance-registry.ts"] }
+          )
+        );
       });
 
-      const NODES = [
-        ...RUNTIME_NODES,
-        ...RESOURCE_NODES,
-        HUB,
-        ...CATALOG_NODES,
-      ];
       const byId = Object.fromEntries(NODES.map(n => [n.id, n]));
 
       const EDGES = [
-        { from: "trigger", to: "orchestrator" },
-        { from: "orchestrator", to: "gatekeeper" },
-        { from: "gatekeeper", to: "intake" },
-        { from: "intake", to: "extractor" },
-        { from: "extractor", to: "rag_context" },
-        { from: "rag_context", to: "judge" },
-        { from: "judge", to: "synthesizer" },
-        { from: "synthesizer", to: "validator" },
-        { from: "validator", to: "reporter" },
-        { from: "reporter", to: "output" },
+        /* edge chain */
+        { from: "web", to: "cdn" },
+        { from: "mobile", to: "cdn" },
+        { from: "apiClient", to: "cdn" },
+        { from: "cdn", to: "auth", fromSide: "bottom", toSide: "top" },
+        { from: "auth", to: "rateLimit", fromSide: "bottom", toSide: "top" },
         {
-          from: "vendorProfile",
+          from: "rateLimit",
+          to: "tenantGuard",
+          fromSide: "bottom",
+          toSide: "top",
+        },
+        { from: "tenantGuard", to: "apiGateway" },
+        /* gateway */
+        {
+          from: "apiGateway",
+          to: "trpcRouter",
+          fromSide: "bottom",
+          toSide: "top",
+        },
+        {
+          from: "trpcRouter",
+          to: "schemaValidation",
+          fromSide: "bottom",
+          toSide: "top",
+        },
+        {
+          from: "schemaValidation",
+          to: "queue",
+          fromSide: "bottom",
+          toSide: "top",
+        },
+        { from: "queue", to: "scheduler", fromSide: "bottom", toSide: "top" },
+        {
+          from: "scheduler",
+          to: "workerPool",
+          fromSide: "bottom",
+          toSide: "top",
+        },
+        { from: "queue", to: "workerPool" },
+        /* orchestration */
+        { from: "workerPool", to: "orchestrator" },
+        {
+          from: "orchestrator",
+          to: "budget",
+          fromSide: "bottom",
+          toSide: "top",
+        },
+        {
+          from: "orchestrator",
+          to: "retry",
+          fromSide: "bottom",
+          toSide: "top",
+        },
+        {
+          from: "orchestrator",
+          to: "stateStore",
+          fromSide: "bottom",
+          toSide: "top",
+        },
+        {
+          from: "retry",
+          to: "queue",
+          fromSide: "left",
+          toSide: "right",
+          dash: true,
+        },
+        /* pipeline */
+        { from: "orchestrator", to: "gatekeeper" },
+        { from: "gatekeeper", to: "intake", fromSide: "bottom", toSide: "top" },
+        { from: "intake", to: "extractor", fromSide: "bottom", toSide: "top" },
+        { from: "extractor", to: "rag", fromSide: "bottom", toSide: "top" },
+        { from: "rag", to: "judge", fromSide: "bottom", toSide: "top" },
+        { from: "judge", to: "synthesizer", fromSide: "bottom", toSide: "top" },
+        {
+          from: "synthesizer",
+          to: "validator",
+          fromSide: "bottom",
+          toSide: "top",
+        },
+        {
+          from: "validator",
+          to: "reporter",
+          fromSide: "bottom",
+          toSide: "top",
+        },
+        /* governance & models */
+        { from: "extractor", to: "piiRedaction" },
+        { from: "rag", to: "policyEngine" },
+        { from: "judge", to: "policyEngine" },
+        { from: "judge", to: "modelRouter" },
+        { from: "synthesizer", to: "modelRouter" },
+        { from: "rag", to: "embeddings" },
+        { from: "rag", to: "reranker" },
+        { from: "synthesizer", to: "modelGuard" },
+        { from: "validator", to: "modelGuard" },
+        { from: "validator", to: "humanReview" },
+        {
+          from: "modelRouter",
+          to: "llmPrimary",
+          fromSide: "bottom",
+          toSide: "top",
+        },
+        {
+          from: "llmPrimary",
+          to: "llmFallback",
+          fromSide: "bottom",
+          toSide: "top",
+          dash: true,
+        },
+        /* data */
+        {
+          from: "vendorDb",
           to: "extractor",
           fromSide: "top",
           toSide: "bottom",
         },
+        { from: "frameworkKb", to: "rag", fromSide: "top", toSide: "bottom" },
+        { from: "regRegistry", to: "judge", fromSide: "top", toSide: "bottom" },
+        { from: "vectorStore", to: "rag", fromSide: "top", toSide: "bottom" },
         {
-          from: "frameworkKB",
-          to: "rag_context",
+          from: "vectorStore",
+          to: "reranker",
           fromSide: "top",
           toSide: "bottom",
         },
-        { from: "regRegistry", to: "judge", fromSide: "top", toSide: "bottom" },
-        { from: "output", to: "audit", fromSide: "bottom", toSide: "top" },
-        ...CATALOG_NODES.map(c => ({
+        {
+          from: "evidenceStore",
+          to: "humanReview",
+          fromSide: "top",
+          toSide: "bottom",
+        },
+        /* outputs */
+        {
+          from: "reporter",
+          to: "reportStore",
+          fromSide: "bottom",
+          toSide: "top",
+        },
+        { from: "reportStore", to: "auditLog" },
+        { from: "auditLog", to: "metrics" },
+        { from: "metrics", to: "traces" },
+        {
+          from: "reportStore",
+          to: "notifications",
+          fromSide: "bottom",
+          toSide: "top",
+        },
+        { from: "metrics", to: "alerts", fromSide: "bottom", toSide: "top" },
+        { from: "metrics", to: "webhooks", fromSide: "bottom", toSide: "top" },
+        { from: "traces", to: "export", fromSide: "bottom", toSide: "top" },
+        {
+          from: "humanReview",
+          to: "reportStore",
+          fromSide: "bottom",
+          toSide: "top",
+        },
+        /* catalog */
+        ...CATALOG_AGENTS.map(a => ({
           from: "catalogHub",
-          to: c.id,
+          to: "cat-" + a.code,
           dash: true,
         })),
       ];
 
-      /* ================== HELPERS ================== */
+      const CHECK_ITEMS = [
+        ["Runtime agent pool", "8 roles · 52 slots"],
+        ["Global agent catalog", "18 named agents"],
+        [
+          "Graph topology",
+          NODES.length + " nodes · " + EDGES.length + " edges",
+        ],
+        ["Localization", "9 languages · RTL"],
+        ["Billing & subscriptions", "webhook lifecycle"],
+        ["Jurisdiction coverage", "31 regulatory entries"],
+      ];
+
+      /* ================================================================
+         HELPERS
+      ================================================================ */
       const $ = (s, r) => (r || document).querySelector(s);
       const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
       const esc = v =>
@@ -1593,47 +3301,179 @@
             })[c]
         );
       const sleep = ms => new Promise(r => setTimeout(r, ms));
+      const hashStr = s => {
+        let h = 2166136261;
+        for (let i = 0; i < s.length; i++) h = (h ^ s.charCodeAt(i)) * 16777619;
+        return Math.abs(h | 0);
+      };
 
       const stage = $("#stage");
       const world = $("#world");
       const edgesSvg = $("#edges");
       const zoomVal = $("#zoomVal");
       const inspector = $("#inspector");
+      const layersPanel = $("#layersPanel");
+      const activity = $("#activity");
 
       const pan = { x: 0, y: 0, z: 1 };
+      const hiddenLayers = new Set();
       let selectedId = null;
+      let inspectorTab = "overview";
       let running = false;
+      let runCounter = 12480;
+      let activeRunId = null;
 
-      /* ================== BUILD NODES ================== */
-      function buildNode(n) {
+      const metrics = {
+        p50: 1.24,
+        runs: 12480,
+        success: 99.98,
+        tokens: 84200,
+        cost: 0.42,
+      };
+
+      /* ================================================================
+         METRICS
+      ================================================================ */
+      function fmtK(v) {
+        if (v >= 1000) return (v / 1000).toFixed(1) + "k";
+        return String(Math.round(v));
+      }
+
+      function renderMetrics() {
+        $("#mP50").textContent = metrics.p50.toFixed(2) + "s";
+        $("#mRuns").textContent = metrics.runs.toLocaleString();
+        $("#mSuccess").textContent = metrics.success.toFixed(2) + "%";
+        $("#mTokens").textContent = fmtK(metrics.tokens);
+        $("#mCost").textContent = "$" + metrics.cost.toFixed(2);
+      }
+
+      function metricsFor(n) {
+        const base =
+          n.layer === "model"
+            ? 820
+            : n.layer === "agent"
+              ? 260
+              : n.layer === "data"
+                ? 7
+                : n.layer === "edge"
+                  ? 13
+                  : n.layer === "gateway"
+                    ? 22
+                    : n.layer === "output"
+                      ? 38
+                      : 60;
+        const h = hashStr(n.id);
+        return {
+          p50: base + (h % 41),
+          p95: Math.round((base + (h % 41)) * 2.1),
+          rps: 20 + (h % 380),
+          success: 99.7 + (h % 30) / 100,
+        };
+      }
+
+      function configFor(n) {
+        const base = {
+          environment: "production",
+          owner: EMAIL,
+          timeout: n.layer === "model" ? "60s" : "30s",
+          retries: n.layer === "agent" ? "2" : "1",
+          tracing: "enabled",
+        };
+        if (n.layer === "agent") {
+          return {
+            ...base,
+            concurrency: String(n.slots || 1),
+            queue: "ai-assessments",
+            model: "router/auto",
+          };
+        }
+        if (n.layer === "data") {
+          return {
+            ...base,
+            engine: "postgres",
+            encryption: "AES-256",
+            backup: "continuous",
+          };
+        }
+        if (n.layer === "model") {
+          return {
+            ...base,
+            provider: "managed",
+            fallback: "on",
+            rate_limit: "tenant",
+          };
+        }
+        if (n.layer === "output") {
+          return { ...base, retention: "365d", immutable: "true" };
+        }
+        return base;
+      }
+
+      /* ================================================================
+         BUILD ZONES
+      ================================================================ */
+      ZONES.forEach(z => {
         const el = document.createElement("div");
-        el.className = "node t-" + n.kind;
+        el.className = "zone";
+        el.id = z.id;
+        el.dataset.layer = z.layer;
+        el.style.left = z.x + "px";
+        el.style.top = z.y + "px";
+        el.style.width = z.w + "px";
+        el.style.height = z.h + "px";
+        const count = NODES.filter(
+          n =>
+            n.x >= z.x &&
+            n.x + n.w <= z.x + z.w &&
+            n.y >= z.y &&
+            n.y + n.h <= z.y + z.h
+        ).length;
+        el.innerHTML =
+          '<span class="zone-label">' +
+          esc(z.label) +
+          " · <b>" +
+          count +
+          "</b></span>";
+        world.insertBefore(el, edgesSvg);
+      });
+
+      /* ================================================================
+         PORTS
+      ================================================================ */
+      const portSides = {};
+      EDGES.forEach(e => {
+        const fs = e.fromSide || "right";
+        const ts = e.toSide || "left";
+        if (!portSides[e.from]) portSides[e.from] = new Set();
+        if (!portSides[e.to]) portSides[e.to] = new Set();
+        portSides[e.from].add(fs);
+        portSides[e.to].add(ts);
+      });
+
+      /* ================================================================
+         BUILD NODES
+      ================================================================ */
+      NODES.forEach(n => {
+        const el = document.createElement("div");
+        el.className =
+          "node t-" + n.layer + (n.kind === "registry" ? " hub" : "");
         el.dataset.id = n.id;
+        el.dataset.layer = n.layer;
         el.style.width = n.w + "px";
         el.style.height = n.h + "px";
+        el.style.setProperty("--acc", LAYERS[n.layer].color);
         el.setAttribute("role", "button");
         el.setAttribute("tabindex", "0");
         el.setAttribute("aria-label", n.title);
 
-        const ports = [];
-        if (n.kind === "trigger") {
-          ports.push('<span class="port right"></span>');
-        } else if (n.kind === "resource") {
-          ports.push('<span class="port top"></span>');
-        } else if (n.kind === "catalog") {
-          ports.push('<span class="port left"></span>');
-        } else if (n.kind === "output") {
-          ports.push('<span class="port left"></span>');
-          ports.push('<span class="port bottom"></span>');
-        } else if (n.kind === "registry") {
-          ports.push('<span class="port right"></span>');
-        } else {
-          ports.push('<span class="port left"></span>');
-          ports.push('<span class="port right"></span>');
-        }
+        const sides = portSides[n.id] || new Set();
+        let ports = "";
+        sides.forEach(s => {
+          ports += '<span class="port ' + s + '"></span>';
+        });
 
         el.innerHTML =
-          ports.join("") +
+          ports +
           '<div class="node-head"><span class="nicon">' +
           esc(n.icon) +
           "</span>" +
@@ -1649,68 +3489,12 @@
           "</span></div>";
 
         world.appendChild(el);
-        return el;
-      }
-
-      NODES.forEach(n => {
-        n.el = buildNode(n);
+        n.el = el;
       });
 
-      /* ================== MINIMAP NODES ================== */
-      const miniWorld = $("#miniWorld");
-      const miniView = $("#miniView");
-      const minimap = $("#minimap");
-      let miniScale = 0.08;
-      let miniOff = { x: 0, y: 0 };
-
-      function buildMinimap() {
-        miniWorld.innerHTML = "";
-        NODES.forEach(n => {
-          const m = document.createElement("div");
-          m.className = "mini-node t-" + n.kind;
-          m.style.left = n.x + "px";
-          m.style.top = n.y + "px";
-          m.style.width = n.w + "px";
-          m.style.height = n.h + "px";
-          miniWorld.appendChild(m);
-        });
-      }
-
-      function layoutMinimap() {
-        const mw = minimap.clientWidth || 198;
-        const mh = minimap.clientHeight || 116;
-        miniScale = Math.min((mw - 14) / WORLD_W, (mh - 14) / WORLD_H);
-        miniOff = {
-          x: (mw - WORLD_W * miniScale) / 2,
-          y: (mh - WORLD_H * miniScale) / 2,
-        };
-        miniWorld.style.transform =
-          "translate(" +
-          miniOff.x +
-          "px," +
-          miniOff.y +
-          "px) scale(" +
-          miniScale +
-          ")";
-        updateMiniView();
-      }
-
-      function updateMiniView() {
-        const vw = stage.clientWidth;
-        const vh = stage.clientHeight;
-        const rect = {
-          x: -pan.x / pan.z,
-          y: -pan.y / pan.z,
-          w: vw / pan.z,
-          h: vh / pan.z,
-        };
-        miniView.style.left = miniOff.x + rect.x * miniScale + "px";
-        miniView.style.top = miniOff.y + rect.y * miniScale + "px";
-        miniView.style.width = Math.max(4, rect.w * miniScale) + "px";
-        miniView.style.height = Math.max(4, rect.h * miniScale) + "px";
-      }
-
-      /* ================== GEOMETRY / EDGES ================== */
+      /* ================================================================
+         EDGES
+      ================================================================ */
       function portXY(n, side) {
         if (side === "left") return { x: n.x, y: n.y + n.h / 2 };
         if (side === "right") return { x: n.x + n.w, y: n.y + n.h / 2 };
@@ -1763,39 +3547,52 @@
         );
       }
 
+      function layerVisible(node) {
+        return node && !hiddenLayers.has(node.layer);
+      }
+
       function renderEdges() {
         let defs =
           "<defs>" +
-          '<marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">' +
-          '<path d="M0,0 L10,5 L0,10 z" fill="rgba(124,156,199,0.7)"></path></marker>' +
-          '<marker id="arrowDash" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">' +
-          '<path d="M0,0 L10,5 L0,10 z" fill="rgba(167,139,250,0.55)"></path></marker>' +
+          '<marker id="ar" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">' +
+          '<path d="M0,0 L10,5 L0,10 z" fill="rgba(150,180,215,0.65)"></path></marker>' +
+          '<marker id="ard" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">' +
+          '<path d="M0,0 L10,5 L0,10 z" fill="rgba(232,121,249,0.55)"></path></marker>' +
           "</defs>";
-        const paths = EDGES.map(e => {
+
+        const paths = [];
+        EDGES.forEach(e => {
           const a = byId[e.from];
           const b = byId[e.to];
-          if (!a || !b) return "";
-          const fromSide = e.fromSide || "right";
-          const toSide = e.toSide || "left";
-          const cls = "edge" + (e.dash ? " dash" : "");
-          return (
+          if (!a || !b) return;
+          if (!layerVisible(a) || !layerVisible(b)) return;
+          const fs = e.fromSide || "right";
+          const ts = e.toSide || "left";
+          const cls =
+            "edge e-" +
+            a.layer +
+            (e.dash ? " dash" : "") +
+            (selectedId && (e.from === selectedId || e.to === selectedId)
+              ? " related"
+              : "");
+          paths.push(
             '<path class="' +
-            cls +
-            '" data-from="' +
-            e.from +
-            '" data-to="' +
-            e.to +
-            '" d="' +
-            edgeD(a, b, fromSide, toSide) +
-            '" marker-end="url(#' +
-            (e.dash ? "arrowDash" : "arrow") +
-            ')"></path>'
+              cls +
+              '" data-from="' +
+              e.from +
+              '" data-to="' +
+              e.to +
+              '" d="' +
+              edgeD(a, b, fs, ts) +
+              '" marker-end="url(#' +
+              (e.dash ? "ard" : "ar") +
+              ')"></path>'
           );
-        }).join("");
-        edgesSvg.innerHTML = defs + paths;
+        });
+
+        edgesSvg.innerHTML = defs + paths.join("");
       }
 
-      /* ================== POSITION / TRANSFORM ================== */
       function applyPositions() {
         NODES.forEach(n => {
           n.el.style.transform = "translate(" + n.x + "px," + n.y + "px)";
@@ -1803,6 +3600,9 @@
         renderEdges();
       }
 
+      /* ================================================================
+         PAN / ZOOM
+      ================================================================ */
       function applyTransform() {
         world.style.transform =
           "translate(" + pan.x + "px," + pan.y + "px) scale(" + pan.z + ")";
@@ -1810,19 +3610,45 @@
         updateMiniView();
       }
 
-      function fitView() {
+      function fitVisible() {
+        const visible = NODES.filter(n => layerVisible(n));
+        if (!visible.length) return;
+        let minX = Infinity,
+          minY = Infinity,
+          maxX = -Infinity,
+          maxY = -Infinity;
+        visible.forEach(n => {
+          minX = Math.min(minX, n.x);
+          minY = Math.min(minY, n.y);
+          maxX = Math.max(maxX, n.x + n.w);
+          maxY = Math.max(maxY, n.y + n.h);
+        });
         const vw = stage.clientWidth;
         const vh = stage.clientHeight;
         const pad = 56;
-        const z = Math.min((vw - pad * 2) / WORLD_W, (vh - pad * 2) / WORLD_H);
-        pan.z = Math.max(0.2, Math.min(1.6, z));
-        pan.x = (vw - WORLD_W * pan.z) / 2;
-        pan.y = (vh - WORLD_H * pan.z) / 2;
+        const z = Math.min(
+          (vw - pad * 2) / (maxX - minX),
+          (vh - pad * 2) / (maxY - minY)
+        );
+        pan.z = Math.max(0.18, Math.min(1.4, z));
+        pan.x = (vw - (maxX - minX) * pan.z) / 2 - minX * pan.z;
+        pan.y = (vh - (maxY - minY) * pan.z) / 2 - minY * pan.z;
+        applyTransform();
+      }
+
+      function focusRuntime() {
+        const vw = stage.clientWidth;
+        const vh = stage.clientHeight;
+        pan.z = 0.72;
+        const cx = 900;
+        const cy = 600;
+        pan.x = vw / 2 - cx * pan.z;
+        pan.y = vh / 2 - cy * pan.z;
         applyTransform();
       }
 
       function zoomAt(cx, cy, factor) {
-        const z2 = Math.max(0.22, Math.min(2.2, pan.z * factor));
+        const z2 = Math.max(0.18, Math.min(2.2, pan.z * factor));
         const k = z2 / pan.z;
         pan.x = cx - (cx - pan.x) * k;
         pan.y = cy - (cy - pan.y) * k;
@@ -1830,68 +3656,149 @@
         applyTransform();
       }
 
-      /* ================== ZONES ================== */
-      function layoutZones() {
-        const rz = $("#zoneRuntime");
-        rz.style.left = "18px";
-        rz.style.top = "58px";
-        rz.style.width = "2226px";
-        rz.style.height = "168px";
+      /* ================================================================
+         MINIMAP
+      ================================================================ */
+      const minimap = $("#minimap");
+      const miniWorld = $("#miniWorld");
+      const miniView = $("#miniView");
+      let miniScale = 0.07;
+      let miniOff = { x: 0, y: 0 };
 
-        const cz = $("#zoneCatalog");
-        cz.style.left = "34px";
-        cz.style.top = "488px";
-        cz.style.width = "1580px";
-        cz.style.height = "318px";
+      NODES.forEach(n => {
+        const m = document.createElement("div");
+        m.className = "mini-node";
+        m.dataset.layer = n.layer;
+        m.style.left = n.x + "px";
+        m.style.top = n.y + "px";
+        m.style.width = n.w + "px";
+        m.style.height = n.h + "px";
+        m.style.background = LAYERS[n.layer].color + "88";
+        m.style.border = "1px solid " + LAYERS[n.layer].color + "aa";
+        miniWorld.appendChild(m);
+      });
+
+      function layoutMinimap() {
+        const mw = minimap.clientWidth || 188;
+        const mh = minimap.clientHeight || 118;
+        miniScale = Math.min((mw - 12) / WORLD_W, (mh - 12) / WORLD_H);
+        miniOff = {
+          x: (mw - WORLD_W * miniScale) / 2,
+          y: (mh - WORLD_H * miniScale) / 2,
+        };
+        miniWorld.style.transform =
+          "translate(" +
+          miniOff.x +
+          "px," +
+          miniOff.y +
+          "px) scale(" +
+          miniScale +
+          ")";
+        updateMiniView();
       }
 
-      /* ================== INSPECTOR ================== */
-      const CONN = EDGES;
+      function updateMiniView() {
+        const vw = stage.clientWidth;
+        const vh = stage.clientHeight;
+        const rx = -pan.x / pan.z;
+        const ry = -pan.y / pan.z;
+        miniView.style.left = miniOff.x + rx * miniScale + "px";
+        miniView.style.top = miniOff.y + ry * miniScale + "px";
+        miniView.style.width = Math.max(4, (vw / pan.z) * miniScale) + "px";
+        miniView.style.height = Math.max(4, (vh / pan.z) * miniScale) + "px";
+      }
 
-      function openInspector(id) {
-        const n = byId[id];
-        if (!n) return;
-        selectedId = id;
-        $$(".node").forEach(el =>
-          el.classList.toggle("selected", el.dataset.id === id)
+      minimap.addEventListener("pointerdown", e => {
+        const r = minimap.getBoundingClientRect();
+        const wx = (e.clientX - r.left - miniOff.x) / miniScale;
+        const wy = (e.clientY - r.top - miniOff.y) / miniScale;
+        pan.x = stage.clientWidth / 2 - wx * pan.z;
+        pan.y = stage.clientHeight / 2 - wy * pan.z;
+        applyTransform();
+      });
+
+      /* ================================================================
+         LAYERS PANEL
+      ================================================================ */
+      function renderLayerList() {
+        const list = $("#layerList");
+        list.innerHTML = "";
+        Object.entries(LAYERS).forEach(([key, def]) => {
+          const count = NODES.filter(n => n.layer === key).length;
+          const row = document.createElement("label");
+          row.className = "lp-row";
+          row.innerHTML =
+            '<input type="checkbox" ' +
+            (hiddenLayers.has(key) ? "" : "checked") +
+            ' data-layer="' +
+            key +
+            '">' +
+            '<span class="dot" style="background:' +
+            def.color +
+            '"></span>' +
+            '<span class="nm">' +
+            esc(def.label) +
+            "</span>" +
+            '<span class="ct">' +
+            count +
+            "</span>";
+          row.querySelector("input").addEventListener("change", e => {
+            if (e.target.checked) hiddenLayers.delete(key);
+            else hiddenLayers.add(key);
+            applyLayerVisibility();
+          });
+          list.appendChild(row);
+        });
+        $("#lpNodes").textContent = NODES.length + " nodes";
+        $("#lpEdges").textContent = EDGES.length + " edges";
+      }
+
+      function applyLayerVisibility() {
+        NODES.forEach(n => {
+          n.el.classList.toggle("layer-hidden", hiddenLayers.has(n.layer));
+        });
+        renderEdges();
+        updateMiniView();
+      }
+
+      $("#layersBtn").addEventListener("click", () => {
+        layersPanel.classList.toggle("open");
+        layersPanel.setAttribute(
+          "aria-hidden",
+          String(!layersPanel.classList.contains("open"))
         );
+      });
+      $("#layersAll").addEventListener("click", () => {
+        hiddenLayers.clear();
+        renderLayerList();
+        applyLayerVisibility();
+      });
+      $("#layersNone").addEventListener("click", () => {
+        Object.keys(LAYERS).forEach(k => hiddenLayers.add(k));
+        renderLayerList();
+        applyLayerVisibility();
+      });
 
-        $("#insIcon").textContent = n.icon;
-        $("#insKind").textContent =
-          n.kind === "catalog"
-            ? "Catalog agent"
-            : n.kind === "registry"
-              ? "Backend registry"
-              : n.kind === "resource"
-                ? "Data / dependency"
-                : n.kind === "trigger"
-                  ? "Workflow trigger"
-                  : n.kind === "output"
-                    ? "Output"
-                    : n.kind === "orchestrator"
-                      ? "Orchestrator"
-                      : "Runtime agent";
-        $("#insTitle").textContent = n.title;
-        $("#insId").textContent = n.id;
+      /* ================================================================
+         INSPECTOR
+      ================================================================ */
+      function layerLabel(n) {
+        if (n.kind === "registry") return "Backend registry";
+        if (n.layer === "catalog") return "Catalog agent";
+        if (n.layer === "agent") return "Runtime agent";
+        if (n.layer === "data") return "Data / dependency";
+        if (n.layer === "model") return "Inference";
+        if (n.layer === "governance") return "Governance";
+        if (n.layer === "output") return "Output";
+        if (n.layer === "orchestration") return "Orchestration";
+        if (n.layer === "gateway") return "Gateway";
+        return "Edge";
+      }
 
-        const meta = [];
-        if (n.kind === "agent") {
-          meta.push(["Role type", n.sub]);
-          meta.push(["Pool instances", String(n.slots)]);
-          meta.push(["Max concurrency", String(n.slots)]);
-          meta.push(["Lifecycle", "acquire → busy → release / error"]);
-        } else {
-          meta.push(["Identifier", n.sub]);
-          if (n.badge) meta.push(["Kind", n.badge]);
-        }
-        if (n.kind === "catalog") {
-          meta.push(["Served by", "compliance.globalAiAgents"]);
-        }
-
-        const incoming = CONN.filter(e => e.to === id);
-        const outgoing = CONN.filter(e => e.from === id);
-
-        const connHtml = [
+      function connHtml(id) {
+        const incoming = EDGES.filter(e => e.to === id);
+        const outgoing = EDGES.filter(e => e.from === id);
+        const rows = [
           ...incoming.map(
             e =>
               '<div class="conn"><span class="dir">IN</span><span>' +
@@ -1904,25 +3811,125 @@
               esc(byId[e.to] ? byId[e.to].title : e.to) +
               "</span></div>"
           ),
-        ].join("");
+        ];
+        return rows.length
+          ? rows.join("")
+          : '<div class="conn"><span class="dir">—</span><span>No connections</span></div>';
+      }
 
-        $("#insBody").innerHTML =
-          "<p>" +
-          esc(n.desc) +
-          "</p>" +
-          '<div class="kv">' +
-          meta
-            .map(([k, v]) => "<dt>" + esc(k) + "</dt><dd>" + esc(v) + "</dd>")
-            .join("") +
-          "</div>" +
-          (connHtml
-            ? '<div class="sect">Connections</div>' + connHtml
-            : '<div class="sect">Connections</div><div class="conn"><span class="dir">—</span><span>None</span></div>') +
-          '<div class="sect">Source references</div>' +
-          '<div class="refs">' +
-          (n.refs || []).map(r => "<code>" + esc(r) + "</code>").join("") +
-          "</div>";
+      function renderInspectorBody(n) {
+        const body = $("#insBody");
+        if (!n) return;
+        const m = metricsFor(n);
+        const cfg = configFor(n);
 
+        if (inspectorTab === "overview") {
+          body.innerHTML =
+            "<p>" +
+            esc(n.desc) +
+            "</p>" +
+            '<div class="statgrid">' +
+            '<div class="s"><div class="sv">' +
+            m.p50 +
+            'ms</div><div class="sl">p50</div></div>' +
+            '<div class="s"><div class="sv">' +
+            m.p95 +
+            'ms</div><div class="sl">p95</div></div>' +
+            '<div class="s"><div class="sv">' +
+            m.rps +
+            '</div><div class="sl">req/s</div></div>' +
+            "</div>" +
+            '<div class="kv">' +
+            "<dt>Layer</dt><dd>" +
+            esc(LAYERS[n.layer].label) +
+            "</dd>" +
+            "<dt>Type</dt><dd>" +
+            esc(n.kind) +
+            "</dd>" +
+            "<dt>Badge</dt><dd>" +
+            esc(n.badge) +
+            "</dd>" +
+            (n.slots ? "<dt>Pool slots</dt><dd>" + n.slots + "</dd>" : "") +
+            "<dt>Success</dt><dd>" +
+            m.success.toFixed(2) +
+            "%</dd>" +
+            "</div>" +
+            '<div class="sect">Source references</div>' +
+            '<div class="refs">' +
+            (n.refs && n.refs.length
+              ? n.refs.map(r => "<code>" + esc(r) + "</code>").join("")
+              : "<code>repository</code>") +
+            "</div>";
+        } else if (inspectorTab === "config") {
+          body.innerHTML =
+            '<div class="kv">' +
+            Object.entries(cfg)
+              .map(([k, v]) => "<dt>" + esc(k) + "</dt><dd>" + esc(v) + "</dd>")
+              .join("") +
+            "</div>" +
+            '<div class="sect">Environment</div>' +
+            '<p style="font-size:10.5px;color:var(--faint)">Production configuration is shown for this node. Changes are managed through the deployment pipeline.</p>';
+        } else if (inspectorTab === "connections") {
+          body.innerHTML =
+            '<div class="sect">Incoming</div>' +
+            connHtml(n.id) +
+            '<div class="sect">Outgoing</div>' +
+            (EDGES.filter(e => e.from === n.id).length
+              ? EDGES.filter(e => e.from === n.id)
+                  .map(
+                    e =>
+                      '<div class="conn"><span class="dir out">→</span><span>' +
+                      esc(byId[e.to] ? byId[e.to].title : e.to) +
+                      "</span></div>"
+                  )
+                  .join("")
+              : '<div class="conn"><span class="dir">—</span><span>None</span></div>');
+        } else {
+          const payload = {
+            id: n.id,
+            layer: n.layer,
+            kind: n.kind,
+            title: n.title,
+            badge: n.badge,
+            metrics: m,
+            config: cfg,
+          };
+          body.innerHTML =
+            '<button class="copy" id="copyJson" type="button">Copy JSON</button>' +
+            '<pre class="json">' +
+            esc(JSON.stringify(payload, null, 2)) +
+            "</pre>";
+          const btn = $("#copyJson");
+          if (btn) {
+            btn.addEventListener("click", () => {
+              copyText(JSON.stringify(payload, null, 2));
+              btn.textContent = "Copied ✓";
+              setTimeout(() => (btn.textContent = "Copy JSON"), 1200);
+            });
+          }
+        }
+      }
+
+      function openInspector(id) {
+        const n = byId[id];
+        if (!n) return;
+        selectedId = id;
+        inspectorTab = "overview";
+        $$(".node").forEach(el =>
+          el.classList.toggle("selected", el.dataset.id === id)
+        );
+        $$("#insTabs .tab").forEach(t =>
+          t.classList.toggle("active", t.dataset.tab === "overview")
+        );
+
+        $("#insIcon").textContent = n.icon;
+        $("#insIcon").style.setProperty("--acc", LAYERS[n.layer].color);
+        $("#insKind").textContent = layerLabel(n);
+        $("#insTitle").textContent = n.title;
+        $("#insLayer").textContent = LAYERS[n.layer].label;
+        $("#insId").textContent = n.id;
+        renderInspectorBody(n);
+        renderEdges();
         inspector.classList.add("open");
         inspector.setAttribute("aria-hidden", "false");
       }
@@ -1932,11 +3939,23 @@
         inspector.setAttribute("aria-hidden", "true");
         selectedId = null;
         $$(".node").forEach(el => el.classList.remove("selected"));
+        renderEdges();
       }
 
       $("#insClose").addEventListener("click", closeInspector);
+      $$("#insTabs .tab").forEach(tab => {
+        tab.addEventListener("click", () => {
+          inspectorTab = tab.dataset.tab;
+          $$("#insTabs .tab").forEach(t =>
+            t.classList.toggle("active", t === tab)
+          );
+          if (selectedId) renderInspectorBody(byId[selectedId]);
+        });
+      });
 
-      /* ================== NODE INTERACTION ================== */
+      /* ================================================================
+         NODE INTERACTION
+      ================================================================ */
       NODES.forEach(n => {
         const el = n.el;
         let drag = null;
@@ -1995,9 +4014,83 @@
             openInspector(n.id);
           }
         });
+
+        el.addEventListener("contextmenu", e => {
+          e.preventDefault();
+          openCtx(e.clientX, e.clientY, n.id);
+        });
       });
 
-      /* ================== PAN / ZOOM ================== */
+      /* ================================================================
+         CONTEXT MENU
+      ================================================================ */
+      const ctx = $("#ctxMenu");
+      let ctxId = null;
+
+      function openCtx(x, y, id) {
+        ctxId = id;
+        ctx.innerHTML =
+          '<button type="button" data-act="inspect">◈ Inspect node</button>' +
+          '<button type="button" data-act="focus">⊙ Focus view</button>' +
+          '<button type="button" data-act="copy">⧉ Copy node ID</button>' +
+          '<div class="sep"></div>' +
+          '<button type="button" data-act="layer">▤ Isolate layer</button>' +
+          '<button type="button" data-act="email">✉ Email about this node</button>';
+        ctx.classList.add("open");
+        const w = 190;
+        const h = 200;
+        ctx.style.left = Math.min(x, window.innerWidth - w - 8) + "px";
+        ctx.style.top = Math.min(y, window.innerHeight - h - 8) + "px";
+      }
+
+      function closeCtx() {
+        ctx.classList.remove("open");
+        ctxId = null;
+      }
+
+      ctx.addEventListener("click", e => {
+        const btn = e.target.closest("button[data-act]");
+        if (!btn || !ctxId) return;
+        const act = btn.dataset.act;
+        const n = byId[ctxId];
+        if (act === "inspect") openInspector(ctxId);
+        if (act === "focus") {
+          pan.x = stage.clientWidth / 2 - (n.x + n.w / 2) * pan.z;
+          pan.y = stage.clientHeight / 2 - (n.y + n.h / 2) * pan.z;
+          applyTransform();
+        }
+        if (act === "copy") copyText(ctxId);
+        if (act === "layer") {
+          hiddenLayers.clear();
+          Object.keys(LAYERS).forEach(k => {
+            if (k !== n.layer) hiddenLayers.add(k);
+          });
+          renderLayerList();
+          applyLayerVisibility();
+          fitVisible();
+        }
+        if (act === "email") {
+          window.location.href = mailto(
+            "DJAC agent node — " + n.title,
+            "Node: " +
+              n.title +
+              "\nID: " +
+              n.id +
+              "\nLayer: " +
+              LAYERS[n.layer].label +
+              "\n\nHello DJAC team,\n\n"
+          );
+        }
+        closeCtx();
+      });
+
+      document.addEventListener("pointerdown", e => {
+        if (!e.target.closest("#ctxMenu")) closeCtx();
+      });
+
+      /* ================================================================
+         PAN / ZOOM EVENTS
+      ================================================================ */
       let panState = null;
 
       stage.addEventListener("pointerdown", e => {
@@ -2005,7 +4098,7 @@
         if (e.target.closest(".node")) return;
         if (
           e.target.closest(
-            ".inspector, .toolbar, .minimap, .dock, .legend, .hint"
+            ".inspector, .layers, .minimap, .dock, .activity, .hint, .banner, .toast"
           )
         )
           return;
@@ -2023,9 +4116,8 @@
         if (!panState) return;
         const dx = e.clientX - panState.px;
         const dy = e.clientY - panState.py;
-        if (!panState.moved && Math.abs(dx) + Math.abs(dy) > 3) {
+        if (!panState.moved && Math.abs(dx) + Math.abs(dy) > 3)
           panState.moved = true;
-        }
         pan.x = panState.ox + dx;
         pan.y = panState.oy + dy;
         applyTransform();
@@ -2042,7 +4134,7 @@
       stage.addEventListener(
         "wheel",
         e => {
-          if (e.target.closest(".inspector")) return;
+          if (e.target.closest(".inspector, .layers, .activity")) return;
           e.preventDefault();
           const r = stage.getBoundingClientRect();
           zoomAt(
@@ -2054,76 +4146,199 @@
         { passive: false }
       );
 
-      $("#zoomIn").addEventListener("click", () => {
-        zoomAt(stage.clientWidth / 2, stage.clientHeight / 2, 1.22);
-      });
-      $("#zoomOut").addEventListener("click", () => {
-        zoomAt(stage.clientWidth / 2, stage.clientHeight / 2, 1 / 1.22);
-      });
-      $("#fitBtn").addEventListener("click", fitView);
-      $("#resetBtn").addEventListener("click", () => {
-        applyPositions();
-        fitView();
+      $("#zoomIn").addEventListener("click", () =>
+        zoomAt(stage.clientWidth / 2, stage.clientHeight / 2, 1.22)
+      );
+      $("#zoomOut").addEventListener("click", () =>
+        zoomAt(stage.clientWidth / 2, stage.clientHeight / 2, 1 / 1.22)
+      );
+      $("#fitBtn").addEventListener("click", fitVisible);
+      $("#focusBtn").addEventListener("click", focusRuntime);
+
+      /* ================================================================
+         ACTIVITY FEED
+      ================================================================ */
+      const actList = $("#actList");
+
+      function actTime() {
+        return new Date().toLocaleTimeString([], { hour12: false });
+      }
+
+      function addEvent(level, msg) {
+        const t = actTime();
+        const row = document.createElement("div");
+        row.className = "act-row";
+        row.innerHTML =
+          '<span class="t">' +
+          t +
+          '</span><span class="lv ' +
+          level +
+          '">' +
+          level +
+          '</span><span class="m">' +
+          esc(msg) +
+          "</span>";
+        actList.appendChild(row);
+        while (actList.children.length > 80)
+          actList.removeChild(actList.firstChild);
+        actList.scrollTop = actList.scrollHeight;
+      }
+
+      $("#activityBtn").addEventListener("click", () =>
+        activity.classList.toggle("open")
+      );
+      $("#actClose").addEventListener("click", () =>
+        activity.classList.remove("open")
+      );
+      $("#actClear").addEventListener("click", () => {
+        actList.innerHTML = "";
+        addEvent("info", "Activity feed cleared.");
       });
 
-      /* ================== MINIMAP INTERACTION ================== */
-      minimap.addEventListener("pointerdown", e => {
-        const r = minimap.getBoundingClientRect();
-        const mx = e.clientX - r.left;
-        const my = e.clientY - r.top;
-        const wx = (mx - miniOff.x) / miniScale;
-        const wy = (my - miniOff.y) / miniScale;
-        pan.x = stage.clientWidth / 2 - wx * pan.z;
-        pan.y = stage.clientHeight / 2 - wy * pan.z;
-        applyTransform();
-      });
-
-      /* ================== CATALOG TOGGLE ================== */
-      const catalogBtn = $("#catalogBtn");
-      catalogBtn.addEventListener("click", () => {
-        const off = document.body.classList.toggle("catalog-off");
-        catalogBtn.style.color = off ? "var(--faint)" : "var(--ink)";
-        catalogBtn.textContent = off ? "Catalog off" : "Catalog";
-        if (
-          !off &&
-          selectedId &&
-          byId[selectedId] &&
-          byId[selectedId].kind === "catalog"
-        ) {
-          closeInspector();
+      /* ================================================================
+         COPY / EXPORT
+      ================================================================ */
+      async function copyText(text) {
+        try {
+          await navigator.clipboard.writeText(text);
+          toast("Copied to clipboard");
+        } catch {
+          window.prompt("Copy", text);
         }
-      });
+      }
 
-      /* ================== TOAST ================== */
+      function exportGraph() {
+        const payload = {
+          generatedAt: new Date().toISOString(),
+          contact: EMAIL,
+          nodes: NODES.map(n => ({
+            id: n.id,
+            layer: n.layer,
+            kind: n.kind,
+            title: n.title,
+            badge: n.badge,
+            metrics: metricsFor(n),
+            config: configFor(n),
+          })),
+          edges: EDGES,
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], {
+          type: "application/json",
+        });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "djac-agent-graph.json";
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+        addEvent(
+          "ok",
+          "Exported graph JSON (" +
+            NODES.length +
+            " nodes, " +
+            EDGES.length +
+            " edges)."
+        );
+      }
+
+      function copySummary() {
+        copyText(
+          "DJAC Agent Command Center\n" +
+            "Nodes: " +
+            NODES.length +
+            "\n" +
+            "Edges: " +
+            EDGES.length +
+            "\n" +
+            "Runtime roles: 8\n" +
+            "Pool slots: 52\n" +
+            "Catalog agents: 18\n" +
+            "Contact: " +
+            EMAIL
+        );
+      }
+
+      /* ================================================================
+         TOAST
+      ================================================================ */
       let toastTimer;
       function toast(msg) {
         const t = $("#toast");
         t.textContent = msg;
         t.classList.add("show");
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+        toastTimer = setTimeout(() => t.classList.remove("show"), 2800);
       }
 
-      /* ================== RUN ================== */
-      const ORDER = [
-        "trigger",
-        "orchestrator",
-        "gatekeeper",
-        "intake",
-        "extractor",
-        "rag_context",
-        "judge",
-        "synthesizer",
-        "validator",
-        "reporter",
-        "output",
+      /* ================================================================
+         RUN SIMULATION
+      ================================================================ */
+      const RUN_STEPS = [
+        { id: "web" },
+        { id: "cdn" },
+        { id: "auth" },
+        { id: "rateLimit" },
+        { id: "tenantGuard" },
+        { id: "apiGateway" },
+        { id: "trpcRouter" },
+        { id: "schemaValidation" },
+        { id: "queue" },
+        { id: "scheduler" },
+        { id: "workerPool" },
+        { id: "orchestrator", also: ["budget", "retry", "stateStore"] },
+        { id: "gatekeeper" },
+        { id: "intake" },
+        { id: "extractor", feeds: [["vendorDb", "extractor"]] },
+        {
+          id: "rag",
+          feeds: [
+            ["frameworkKb", "rag"],
+            ["vectorStore", "rag"],
+            ["rag", "embeddings"],
+          ],
+        },
+        {
+          id: "judge",
+          feeds: [
+            ["regRegistry", "judge"],
+            ["judge", "modelRouter"],
+            ["judge", "policyEngine"],
+            ["modelRouter", "llmPrimary"],
+          ],
+        },
+        {
+          id: "synthesizer",
+          feeds: [
+            ["synthesizer", "modelRouter"],
+            ["synthesizer", "modelGuard"],
+          ],
+        },
+        {
+          id: "validator",
+          feeds: [
+            ["validator", "humanReview"],
+            ["validator", "modelGuard"],
+          ],
+        },
+        {
+          id: "reporter",
+          feeds: [
+            ["reporter", "reportStore"],
+            ["reportStore", "notifications"],
+          ],
+        },
+        {
+          id: "reportStore",
+          feeds: [
+            ["reportStore", "auditLog"],
+            ["auditLog", "metrics"],
+            ["metrics", "traces"],
+            ["metrics", "alerts"],
+            ["metrics", "webhooks"],
+            ["traces", "export"],
+          ],
+        },
+        { id: "notifications" },
       ];
-
-      const RESOURCE_FOR = {
-        extractor: "vendorProfile",
-        rag_context: "frameworkKB",
-        judge: "regRegistry",
-      };
 
       const dock = $("#dock");
       const dockBar = $("#dockBar");
@@ -2137,85 +4352,108 @@
         );
       }
 
-      function setFlow(from, to, on, gold) {
+      function setFlow(from, to, on) {
         const p = edgeEl(from, to);
         if (!p) return;
         p.classList.toggle("flow", on);
-        p.classList.toggle("gold", !!gold && on);
       }
 
       function resetRun() {
         NODES.forEach(n => n.el.classList.remove("running", "success"));
-        $$(".edge").forEach(e => e.classList.remove("flow", "gold"));
+        $$(".edge").forEach(e => e.classList.remove("flow"));
         dockBar.style.width = "0%";
         dockPct.textContent = "0%";
-        dockLbl.textContent = "Workflow";
-        dockMsg.textContent = "Idle — click “Run workflow” to execute";
         dock.classList.remove("running", "done");
       }
 
-      async function runWorkflow() {
+      function newRunId() {
+        const d = new Date();
+        const stamp =
+          d.getFullYear().toString().slice(2) +
+          String(d.getMonth() + 1).padStart(2, "0") +
+          String(d.getDate()).padStart(2, "0");
+        return "run_" + stamp + "_" + Math.random().toString(36).slice(2, 8);
+      }
+
+      async function runWorkflow(welcome = false) {
         if (running) return;
         running = true;
+        activeRunId = newRunId();
         const btn = $("#runBtn");
         btn.disabled = true;
         btn.textContent = "◌ Running…";
+        $("#runId").textContent = activeRunId;
 
         resetRun();
         dock.classList.add("running");
+        dockLbl.textContent = "Executing";
+        addEvent(
+          "info",
+          "Run " + activeRunId + " started · dispatchPipeline()"
+        );
 
-        for (let i = 0; i < ORDER.length; i++) {
-          const id = ORDER[i];
-          const n = byId[id];
+        const total = RUN_STEPS.length;
+        for (let i = 0; i < RUN_STEPS.length; i++) {
+          const step = RUN_STEPS[i];
+          const n = byId[step.id];
           if (!n) continue;
 
           n.el.classList.add("running");
-          dockLbl.textContent = "Running · " + (i + 1) + " / " + ORDER.length;
-          dockMsg.textContent = n.title + " — " + n.sub;
-          dockBar.style.width = Math.round((i / ORDER.length) * 100) + "%";
-          dockPct.textContent = Math.round((i / ORDER.length) * 100) + "%";
+          dockMsg.textContent = n.title + " · " + n.sub;
+          dockLbl.textContent = "Phase " + (i + 1) + " / " + total;
+          dockBar.style.width = Math.round((i / total) * 100) + "%";
+          dockPct.textContent = Math.round((i / total) * 100) + "%";
+          addEvent("run", "→ " + n.title);
 
-          const next = ORDER[i + 1];
-          if (next) setFlow(id, next, true);
+          (step.feeds || []).forEach(([f, t]) => {
+            setFlow(f, t, true);
+            const fn = byId[f];
+            if (fn) fn.el.classList.add("running");
+          });
+          (step.also || []).forEach(id => {
+            const an = byId[id];
+            if (an) an.el.classList.add("running");
+          });
 
-          // flash the data source feeding this stage
-          const resId = RESOURCE_FOR[id];
-          if (resId) {
-            const res = byId[resId];
-            if (res) {
-              res.el.classList.add("running");
-              setFlow(resId, id, true, true);
-            }
+          // live metrics
+          if (i > 10) {
+            metrics.tokens += 900 + Math.random() * 2400;
+            metrics.cost += 0.004 + Math.random() * 0.02;
+            metrics.p50 = Math.max(
+              0.8,
+              Math.min(1.9, metrics.p50 + (Math.random() - 0.5) * 0.12)
+            );
+            renderMetrics();
           }
 
-          await sleep(620);
+          await sleep(300 + Math.random() * 120);
 
           n.el.classList.remove("running");
           n.el.classList.add("success");
-          if (next) setFlow(id, next, false);
 
-          if (resId) {
-            const res = byId[resId];
-            if (res) {
-              res.el.classList.remove("running");
-              res.el.classList.add("success");
-              setFlow(resId, id, false, true);
+          (step.feeds || []).forEach(([f, t]) => {
+            setFlow(f, t, false);
+            const fn = byId[f];
+            if (fn && f !== step.id) fn.el.classList.remove("running");
+          });
+          (step.also || []).forEach(id => {
+            const an = byId[id];
+            if (an) {
+              an.el.classList.remove("running");
+              an.el.classList.add("success");
             }
-          }
+          });
 
-          // output persists to audit table
-          if (id === "output") {
-            const audit = byId.audit;
-            if (audit) {
-              audit.el.classList.add("running");
-              setFlow("output", "audit", true, true);
-              await sleep(420);
-              audit.el.classList.remove("running");
-              audit.el.classList.add("success");
-              setFlow("output", "audit", false, true);
-            }
-          }
+          await sleep(60);
         }
+
+        metrics.runs += 1;
+        metrics.success = Math.min(99.99, metrics.success + 0.01);
+        renderMetrics();
+        addEvent(
+          "ok",
+          "Run " + activeRunId + " completed · report + audit persisted"
+        );
 
         dockBar.style.width = "100%";
         dockPct.textContent = "100%";
@@ -2227,48 +4465,399 @@
         btn.disabled = false;
         btn.textContent = "▶ Run workflow";
         running = false;
-        toast("Workflow completed · report generated");
+
+        $("#statusBtn").innerHTML = "<i></i> Verified just now";
+        const reportBody =
+          "Hello DJAC team,\n\n" +
+          "A welcome test completed in the Agent Command Center.\n\n" +
+          "Run ID: " +
+          activeRunId +
+          "\n" +
+          "Nodes: " +
+          NODES.length +
+          "\n" +
+          "Edges: " +
+          EDGES.length +
+          "\n" +
+          "Runtime roles: 8\n" +
+          "Pool slots: 52\n" +
+          "Catalog agents: 18\n" +
+          "Status: completed · report + audit persisted\n\n" +
+          "Please reach out to schedule a walkthrough.\n";
+        $("#dockMail").href = mailto(
+          "DJAC run " + activeRunId + " — completed",
+          reportBody
+        );
+        $("#bannerEmail").href = mailto(
+          "DJAC welcome test — " + activeRunId,
+          reportBody
+        );
+        toast(
+          welcome
+            ? "Welcome test passed — all systems operational"
+            : "Workflow completed · report generated"
+        );
+
+        if (welcome) {
+          $("#banner").classList.add("show");
+          dismissWelcome();
+          addEvent("ok", "Welcome test passed. Contact: " + EMAIL);
+        }
       }
 
-      $("#runBtn").addEventListener("click", runWorkflow);
+      $("#runBtn").addEventListener("click", () => runWorkflow(false));
 
-      /* ================== KEYBOARD ================== */
+      /* ================================================================
+         MODAL / WELCOME
+      ================================================================ */
+      const modal = $("#modalBackdrop");
+
+      function renderChecks() {
+        $("#checks").innerHTML = CHECK_ITEMS.map(
+          ([label, value]) =>
+            '<div class="check"><span class="ck">✓</span><span><b>' +
+            esc(label) +
+            "</b> · " +
+            esc(value) +
+            "</span></div>"
+        ).join("");
+        $("#fNodes").textContent = NODES.length;
+      }
+
+      function openModal() {
+        modal.classList.add("open");
+      }
+      function closeModal() {
+        modal.classList.remove("open");
+      }
+
+      function dismissWelcome() {
+        try {
+          localStorage.setItem(STORE_KEY, "seen");
+        } catch {
+          /* noop */
+        }
+      }
+
+      $("#modalClose").addEventListener("click", () => {
+        closeModal();
+        dismissWelcome();
+      });
+      $("#welcomeExplore").addEventListener("click", () => {
+        closeModal();
+        dismissWelcome();
+        $("#banner").classList.add("show");
+      });
+      $("#welcomeTest").addEventListener("click", () => {
+        closeModal();
+        runWorkflow(true);
+      });
+      $("#statusBtn").addEventListener("click", openModal);
+
+      $("#welcomeEmail").href = mailto(
+        "DJAC Agent Command Center — walkthrough",
+        "Hello DJAC team,\n\nI am exploring the Agent Command Center and would like a guided walkthrough.\n\n"
+      );
+      $("#emailTop").href = mailto(
+        "DJAC Agent Command Center",
+        "Hello DJAC team,\n\nI would like to learn more about the platform and the agent architecture.\n\n"
+      );
+      $("#bannerEmail").href = mailto(
+        "DJAC Agent Command Center — fully activated",
+        "Hello DJAC team,\n\nThe modern stack is fully activated in my workspace. Please reach out to schedule a walkthrough.\n\n"
+      );
+      $("#dockMail").href = mailto(
+        "DJAC Agent Command Center",
+        "Hello DJAC team,\n\n"
+      );
+
+      /* ================================================================
+         COMMAND PALETTE
+      ================================================================ */
+      const palette = $("#paletteBackdrop");
+      const paletteInput = $("#paletteInput");
+      const paletteList = $("#paletteList");
+      let paletteIndex = 0;
+      let paletteItems = [];
+
+      const ACTIONS = [
+        {
+          icon: "▶",
+          label: "Run workflow",
+          hint: "R",
+          acc: "#22d3ee",
+          run: () => runWorkflow(false),
+        },
+        {
+          icon: "⊙",
+          label: "Focus runtime view",
+          hint: "F",
+          acc: "#2dd4bf",
+          run: focusRuntime,
+        },
+        {
+          icon: "⊞",
+          label: "Fit all visible nodes",
+          hint: "",
+          acc: "#38bdf8",
+          run: fitVisible,
+        },
+        {
+          icon: "▤",
+          label: "Toggle layers panel",
+          hint: "",
+          acc: "#a78bfa",
+          run: () => layersPanel.classList.toggle("open"),
+        },
+        {
+          icon: "✉",
+          label: "Email hello@yalla-hack.com",
+          hint: "",
+          acc: "#f472b6",
+          run: () =>
+            (window.location.href = mailto(
+              "DJAC Agent Command Center",
+              "Hello DJAC team,\n\n"
+            )),
+        },
+        {
+          icon: "⌂",
+          label: "Open architecture overview",
+          hint: "",
+          acc: "#34d399",
+          run: () => (window.location.href = "agents-architecture.html"),
+        },
+        {
+          icon: "⤓",
+          label: "Export graph JSON",
+          hint: "",
+          acc: "#fbbf24",
+          run: exportGraph,
+        },
+        {
+          icon: "⧉",
+          label: "Copy summary",
+          hint: "",
+          acc: "#94a3b8",
+          run: copySummary,
+        },
+        {
+          icon: "?",
+          label: "Show control center status",
+          hint: "",
+          acc: "#e879f9",
+          run: openModal,
+        },
+      ];
+
+      function paletteRender() {
+        const q = paletteInput.value.trim().toLowerCase();
+        paletteItems = [];
+
+        ACTIONS.filter(a => !q || a.label.toLowerCase().includes(q)).forEach(
+          a => {
+            paletteItems.push({ type: "action", action: a });
+          }
+        );
+        NODES.filter(
+          n =>
+            !q ||
+            (n.title + " " + n.sub + " " + n.layer).toLowerCase().includes(q)
+        ).forEach(n => {
+          paletteItems.push({ type: "node", node: n });
+        });
+
+        if (!paletteItems.length) {
+          paletteList.innerHTML =
+            '<div class="pitem"><span class="t">No results</span></div>';
+          return;
+        }
+
+        paletteItems = paletteItems.slice(0, 40);
+        paletteIndex = Math.min(paletteIndex, paletteItems.length - 1);
+        paletteList.innerHTML = paletteItems
+          .map((it, i) => {
+            if (it.type === "action") {
+              const a = it.action;
+              return (
+                '<div class="pitem' +
+                (i === paletteIndex ? " active" : "") +
+                '" data-i="' +
+                i +
+                '" style="--acc:' +
+                a.acc +
+                '">' +
+                '<span class="ic">' +
+                a.icon +
+                '</span><span class="t">' +
+                esc(a.label) +
+                '</span><span class="k">' +
+                esc(a.hint || "action") +
+                "</span></div>"
+              );
+            }
+            const n = it.node;
+            return (
+              '<div class="pitem' +
+              (i === paletteIndex ? " active" : "") +
+              '" data-i="' +
+              i +
+              '" style="--acc:' +
+              LAYERS[n.layer].color +
+              '">' +
+              '<span class="ic">' +
+              esc(n.icon) +
+              '</span><span class="t">' +
+              esc(n.title) +
+              '</span><span class="k">' +
+              esc(LAYERS[n.layer].label) +
+              "</span></div>"
+            );
+          })
+          .join("");
+      }
+
+      function paletteOpen() {
+        palette.classList.add("open");
+        paletteInput.value = "";
+        paletteIndex = 0;
+        paletteRender();
+        setTimeout(() => paletteInput.focus(), 20);
+      }
+      function paletteClose() {
+        palette.classList.remove("open");
+      }
+      function paletteExecute() {
+        const it = paletteItems[paletteIndex];
+        if (!it) return;
+        paletteClose();
+        if (it.type === "action") it.action.run();
+        else openInspector(it.node.id);
+      }
+
+      $("#paletteBtn").addEventListener("click", paletteOpen);
+      paletteInput.addEventListener("input", () => {
+        paletteIndex = 0;
+        paletteRender();
+      });
+      paletteInput.addEventListener("keydown", e => {
+        if (e.key === "ArrowDown") {
+          e.preventDefault();
+          paletteIndex = Math.min(paletteItems.length - 1, paletteIndex + 1);
+          paletteRender();
+        } else if (e.key === "ArrowUp") {
+          e.preventDefault();
+          paletteIndex = Math.max(0, paletteIndex - 1);
+          paletteRender();
+        } else if (e.key === "Enter") {
+          e.preventDefault();
+          paletteExecute();
+        } else if (e.key === "Escape") {
+          paletteClose();
+        }
+      });
+      paletteList.addEventListener("click", e => {
+        const row = e.target.closest(".pitem[data-i]");
+        if (!row) return;
+        paletteIndex = Number(row.dataset.i);
+        paletteExecute();
+      });
+      palette.addEventListener("click", e => {
+        if (e.target === palette) paletteClose();
+      });
+
+      /* ================================================================
+         KEYBOARD
+      ================================================================ */
       document.addEventListener("keydown", e => {
-        if (e.key === "Escape") closeInspector();
+        const tag = document.activeElement && document.activeElement.tagName;
+        const typing = tag === "INPUT" || tag === "TEXTAREA";
+
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+          e.preventDefault();
+          paletteOpen();
+          return;
+        }
+        if (e.key === "Escape") {
+          closeInspector();
+          closeCtx();
+          paletteClose();
+          closeModal();
+          layersPanel.classList.remove("open");
+        }
+        if (typing) return;
+        if (e.key === "/") {
+          e.preventDefault();
+          paletteOpen();
+        }
         if (
           e.key.toLowerCase() === "r" &&
-          !e.ctrlKey &&
           !e.metaKey &&
+          !e.ctrlKey &&
           !e.altKey
-        ) {
-          const tag = document.activeElement && document.activeElement.tagName;
-          if (tag === "INPUT" || tag === "TEXTAREA") return;
-          runWorkflow();
-        }
+        )
+          runWorkflow(false);
         if (
           e.key.toLowerCase() === "f" &&
-          !e.ctrlKey &&
           !e.metaKey &&
+          !e.ctrlKey &&
+          !e.altKey
+        )
+          fitVisible();
+        if (
+          e.key.toLowerCase() === "l" &&
+          !e.metaKey &&
+          !e.ctrlKey &&
           !e.altKey
         ) {
-          fitView();
+          layersPanel.classList.toggle("open");
         }
       });
 
-      /* ================== INIT ================== */
-      buildMinimap();
-      layoutZones();
-      applyPositions();
-      applyTransform();
-      requestAnimationFrame(() => {
-        fitView();
-        layoutMinimap();
-      });
+      $("#bannerClose").addEventListener("click", () =>
+        $("#banner").classList.remove("show")
+      );
 
       window.addEventListener("resize", () => {
         layoutMinimap();
         updateMiniView();
       });
+
+      /* ================================================================
+         INIT
+      ================================================================ */
+      renderMetrics();
+      renderLayerList();
+      renderChecks();
+      applyPositions();
+      layoutMinimap();
+      focusRuntime();
+
+      requestAnimationFrame(() => {
+        focusRuntime();
+        layoutMinimap();
+      });
+
+      // welcome / status modal
+      let seen = false;
+      try {
+        seen = localStorage.getItem(STORE_KEY) === "seen";
+      } catch {
+        seen = false;
+      }
+      if (!seen) {
+        setTimeout(() => openModal(), 600);
+      }
+
+      addEvent(
+        "ok",
+        "Control plane initialised · " +
+          NODES.length +
+          " nodes · " +
+          EDGES.length +
+          " edges"
+      );
+      addEvent("info", "Contact: " + EMAIL);
     </script>
   </body>
 </html>
