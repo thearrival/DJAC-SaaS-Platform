@@ -1768,6 +1768,26 @@
         color: var(--cyan);
       }
 
+      .send-status {
+        margin-top: 10px;
+        min-height: 14px;
+        font-size: 10.5px;
+        color: var(--muted);
+        line-height: 1.5;
+      }
+
+      .send-status.ok {
+        color: var(--green);
+      }
+
+      .send-status.err {
+        color: var(--red);
+      }
+
+      .send-status code {
+        color: var(--cyan);
+      }
+
       /* ================= Toast ================= */
       .toast {
         position: absolute;
@@ -1999,7 +2019,7 @@
           class="mail"
           id="dockMail"
           href="mailto:hello@yalla-hack.com"
-          title="Email hello@yalla-hack.com"
+          title="Send a test email to hello@yalla-hack.com"
           >✉</a
         >
       </div>
@@ -2129,22 +2149,31 @@
 
         <div class="modal-actions">
           <button class="tb primary" id="welcomeTest" type="button">
-            ▶ Run welcome test
+            &#9654; Run welcome test &amp; email report
           </button>
-          <a
-            class="tb email"
-            id="welcomeEmail"
-            href="mailto:hello@yalla-hack.com"
-            >✉ Email hello@yalla-hack.com</a
+          <button class="tb email" id="sendTestBtn" type="button">
+            &#9993; Send test email now
+          </button>
+          <a class="tb" id="welcomeEmail" href="mailto:hello@yalla-hack.com"
+            >Contact hello@yalla-hack.com</a
           >
           <button class="tb" id="welcomeExplore" type="button">
             Explore the graph
           </button>
         </div>
-
+        <div
+          class="send-status"
+          id="sendStatus"
+          role="status"
+          aria-live="polite"
+        ></div>
         <div class="modal-note">
-          The welcome test runs entirely in your browser and opens the email app
-          only when you choose to contact us. No data leaves this page.
+          The welcome test runs in your browser and emails a real delivery
+          report to
+          <a href="mailto:hello@yalla-hack.com">hello@yalla-hack.com</a> through
+          the local docs server. Real sending requires
+          <code>http://127.0.0.1:4174/agents-workflow.html</code>; no SMTP
+          credentials are exposed to the page.
         </div>
       </div>
     </div>
@@ -3322,6 +3351,7 @@
       let running = false;
       let runCounter = 12480;
       let activeRunId = null;
+      let lastRunSummary = null;
 
       const metrics = {
         p50: 1.24,
@@ -4466,6 +4496,15 @@
         btn.textContent = "▶ Run workflow";
         running = false;
 
+        lastRunSummary = {
+          runId: activeRunId,
+          status: "completed",
+          nodes: NODES.length,
+          edges: EDGES.length,
+          runtimeRoles: 8,
+          poolSlots: 52,
+          catalogAgents: 18,
+        };
         $("#statusBtn").innerHTML = "<i></i> Verified just now";
         const reportBody =
           "Hello DJAC team,\n\n" +
@@ -4502,10 +4541,90 @@
           $("#banner").classList.add("show");
           dismissWelcome();
           addEvent("ok", "Welcome test passed. Contact: " + EMAIL);
+          sendTestEmail();
         }
       }
 
       $("#runBtn").addEventListener("click", () => runWorkflow(false));
+
+      async function sendTestEmail() {
+        const status = $("#sendStatus");
+        const btn = $("#sendTestBtn");
+        const summary = lastRunSummary || {
+          runId: "welcome-" + Date.now(),
+          status: "ready",
+          nodes: NODES.length,
+          edges: EDGES.length,
+          runtimeRoles: 8,
+          poolSlots: 52,
+          catalogAgents: 18,
+        };
+
+        if (location.protocol === "file:") {
+          if (status) {
+            status.className = "send-status err";
+            status.textContent =
+              "Real email sending requires the local server: http://127.0.0.1:4174/agents-workflow.html";
+          }
+          toast("Open the localhost link to send real email");
+          addEvent("err", "Email not sent: page opened from file://");
+          return false;
+        }
+
+        if (btn) {
+          btn.disabled = true;
+          btn.textContent = "Sending...";
+        }
+        if (status) {
+          status.className = "send-status";
+          status.textContent = "Sending to " + EMAIL + " ...";
+        }
+        addEvent("info", "Requesting email delivery to " + EMAIL);
+
+        try {
+          const res = await fetch("/api/send-test", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(Object.assign({ to: EMAIL }, summary)),
+          });
+          let data = null;
+          try {
+            data = await res.json();
+          } catch (err) {
+            data = null;
+          }
+          if (!res.ok || !data || !data.ok) {
+            throw new Error((data && data.error) || "HTTP " + res.status);
+          }
+          if (status) {
+            status.className = "send-status ok";
+            status.textContent =
+              "Delivered to " + EMAIL + " · " + (data.messageId || "accepted");
+          }
+          toast("Email sent to " + EMAIL);
+          addEvent(
+            "ok",
+            "Email delivered to " +
+              EMAIL +
+              " · " +
+              (data.messageId || "accepted")
+          );
+          return true;
+        } catch (err) {
+          if (status) {
+            status.className = "send-status err";
+            status.textContent = "Email not sent: " + err.message;
+          }
+          toast("Email not sent - " + err.message);
+          addEvent("err", "Email send failed: " + err.message);
+          return false;
+        } finally {
+          if (btn) {
+            btn.disabled = false;
+            btn.textContent = "\u2709 Send test email now";
+          }
+        }
+      }
 
       /* ================================================================
          MODAL / WELCOME
@@ -4548,6 +4667,13 @@
         dismissWelcome();
         $("#banner").classList.add("show");
       });
+      $("#sendTestBtn").addEventListener("click", () => sendTestEmail());
+
+      $("#dockMail").addEventListener("click", e => {
+        e.preventDefault();
+        sendTestEmail();
+      });
+
       $("#welcomeTest").addEventListener("click", () => {
         closeModal();
         runWorkflow(true);
@@ -4619,6 +4745,13 @@
               "DJAC Agent Command Center",
               "Hello DJAC team,\n\n"
             )),
+        },
+        {
+          icon: "\u2709",
+          label: "Send test email to hello@yalla-hack.com",
+          hint: "real",
+          acc: "#f472b6",
+          run: () => sendTestEmail(),
         },
         {
           icon: "⌂",
