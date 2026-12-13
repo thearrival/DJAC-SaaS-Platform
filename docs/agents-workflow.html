@@ -4598,13 +4598,21 @@
           }
           if (status) {
             status.className = "send-status ok";
+            const via = data.via === "smtp" ? "SMTP" : "production relay";
             status.textContent =
-              "Delivered to " + EMAIL + " · " + (data.messageId || "accepted");
+              "Delivered via " +
+              via +
+              " to " +
+              EMAIL +
+              " · " +
+              (data.messageId || "accepted");
           }
-          toast("Email sent to " + EMAIL);
+          toast("Email sent via " + via + " to " + EMAIL);
           addEvent(
             "ok",
-            "Email delivered to " +
+            "Email delivered via " +
+              via +
+              " to " +
               EMAIL +
               " · " +
               (data.messageId || "accepted")

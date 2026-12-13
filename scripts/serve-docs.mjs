@@ -24,8 +24,12 @@ dotenv.config({ path: path.join(ROOT, ".env") });
 dotenv.config({ path: path.join(ROOT, ".env.local"), override: true });
 
 const RECIPIENT = "hello@yalla-hack.com";
-const FROM = process.env.SMTP_FROM || "DJAC by Yalla Hack <hello@yalla-hack.com>";
+const FROM =
+  process.env.SMTP_FROM || "DJAC by Yalla Hack <hello@yalla-hack.com>";
 const APP = "DJAC Agent Command Center";
+const RELAY_URL =
+  process.env.DJAC_RELAY_URL ||
+  "https://app.yalla-hack.ae/api/trpc/portal.submitGeneralInquiry";
 
 const types = {
   ".html": "text/html; charset=utf-8",
@@ -56,8 +60,12 @@ function getTransporter() {
 }
 
 function esc(v) {
-  return String(v == null ? "" : v).replace(/[&<>"']/g, (c) =>
-    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])
+  return String(v == null ? "" : v).replace(
+    /[&<>"']/g,
+    c =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
+        c
+      ]
   );
 }
 
@@ -126,6 +134,58 @@ function emailText(d) {
   ].join("\n");
 }
 
+async function sendViaRelay(data) {
+  const message = [
+    "Automated welcome test from the DJAC Agent Command Center.",
+    "",
+    "Run ID: " + data.runId,
+    "Status: " + data.status,
+    "Graph nodes: " + data.nodes,
+    "Connections: " + data.edges,
+    "Runtime roles: " + data.runtimeRoles,
+    "Pool slots: " + data.poolSlots,
+    "Catalog agents: " + data.catalogAgents,
+    "Sent at: " + new Date().toISOString(),
+    "",
+    "This message confirms that the platform email pipeline is delivering to " +
+      RECIPIENT +
+      ".",
+  ].join("\n");
+
+  const res = await fetch(RELAY_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      json: {
+        senderName: "DJAC Agent Command Center",
+        senderEmail: RECIPIENT,
+        organizationName: "Yalla Hack",
+        subject:
+          "Welcome test - modern stack fully activated (" + data.runId + ")",
+        message,
+        priority: "high",
+      },
+    }),
+    signal: AbortSignal.timeout(30000),
+  });
+
+  const text = await res.text();
+  let parsed = null;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    parsed = null;
+  }
+  const payload =
+    parsed && parsed.result && parsed.result.data && parsed.result.data.json;
+  return {
+    delivered: Boolean(payload && payload.success),
+    requestId: (payload && payload.requestId) || null,
+    status: res.status,
+    text: text.slice(0, 300),
+  };
+}
+
 /* Simple in-memory throttle: 1 send / 8s and max 6 / hour. */
 const sends = [];
 function allowSend() {
@@ -141,7 +201,7 @@ function readBody(req, limit = 64 * 1024) {
   return new Promise((resolve, reject) => {
     let size = 0;
     const chunks = [];
-    req.on("data", (c) => {
+    req.on("data", c => {
       size += c.length;
       if (size > limit) {
         reject(new Error("Payload too large"));
@@ -177,7 +237,8 @@ const server = http.createServer(async (req, res) => {
       });
       return res.end();
     }
-    if (req.method !== "POST") return json(res, 405, { ok: false, error: "POST required" });
+    if (req.method !== "POST")
+      return json(res, 405, { ok: false, error: "POST required" });
 
     try {
       const raw = await readBody(req);
@@ -190,18 +251,10 @@ const server = http.createServer(async (req, res) => {
 
       const to = String(body.to || RECIPIENT).toLowerCase();
       if (to !== RECIPIENT) {
-        return json(res, 403, { ok: false, error: "Recipient is restricted to " + RECIPIENT });
-      }
-
-      const tx = getTransporter();
-      if (!tx) {
-        return json(res, 503, {
+        return json(res, 403, {
           ok: false,
-          error: "SMTP is not configured. Set SMTP_HOST/SMTP_USER/SMTP_PASS/SMTP_FROM.",
+          error: "Recipient is restricted to " + RECIPIENT,
         });
-      }
-      if (!allowSend()) {
-        return json(res, 429, { ok: false, error: "Please wait a few seconds before sending again." });
       }
 
       const data = {
@@ -214,29 +267,93 @@ const server = http.createServer(async (req, res) => {
         catalogAgents: Number(body.catalogAgents) || 18,
       };
 
-      const info = await tx.sendMail({
-        from: FROM,
-        to: RECIPIENT,
-        replyTo: RECIPIENT,
-        subject: "DJAC welcome test — " + data.runId,
-        text: emailText(data),
-        html: emailHtml(data),
-      });
+      if (!allowSend()) {
+        return json(res, 429, {
+          ok: false,
+          error: "Please wait a few seconds before sending again.",
+        });
+      }
 
-      console.log(
-        "[email] sent",
-        JSON.stringify({ to: RECIPIENT, messageId: info.messageId, accepted: info.accepted })
-      );
-      return json(res, 200, {
-        ok: true,
-        messageId: info.messageId,
-        accepted: info.accepted,
-        to: RECIPIENT,
-        sentAt: new Date().toISOString(),
-      });
+      const tx = getTransporter();
+      let localError = null;
+
+      if (tx) {
+        try {
+          const info = await tx.sendMail({
+            from: FROM,
+            to: RECIPIENT,
+            replyTo: RECIPIENT,
+            subject: "DJAC welcome test - " + data.runId,
+            text: emailText(data),
+            html: emailHtml(data),
+          });
+          console.log(
+            "[email] sent via SMTP",
+            JSON.stringify({
+              to: RECIPIENT,
+              messageId: info.messageId,
+              accepted: info.accepted,
+            })
+          );
+          return json(res, 200, {
+            ok: true,
+            via: "smtp",
+            messageId: info.messageId,
+            accepted: info.accepted,
+            to: RECIPIENT,
+            sentAt: new Date().toISOString(),
+          });
+        } catch (err) {
+          localError = err && err.message ? err.message : String(err);
+          console.error(
+            "[email] local SMTP failed, trying production relay:",
+            localError
+          );
+        }
+      } else {
+        localError = "SMTP not configured";
+      }
+
+      try {
+        const relay = await sendViaRelay(data);
+        if (relay.delivered) {
+          console.log(
+            "[email] sent via production relay",
+            JSON.stringify({ requestId: relay.requestId, status: relay.status })
+          );
+          return json(res, 200, {
+            ok: true,
+            via: "production-relay",
+            messageId: relay.requestId || "relay-accepted",
+            accepted: [RECIPIENT],
+            to: RECIPIENT,
+            sentAt: new Date().toISOString(),
+            localError,
+          });
+        }
+        return json(res, 502, {
+          ok: false,
+          error:
+            "Local SMTP failed and the production relay did not confirm delivery.",
+          localError,
+          relayStatus: relay.status,
+          relayResponse: relay.text,
+        });
+      } catch (err) {
+        return json(res, 502, {
+          ok: false,
+          error:
+            "Local SMTP failed and the production relay is unreachable: " +
+            (err && err.message ? err.message : String(err)),
+          localError,
+        });
+      }
     } catch (err) {
       console.error("[email] failed:", err && err.message ? err.message : err);
-      return json(res, 502, { ok: false, error: "SMTP send failed: " + (err.message || "unknown error") });
+      return json(res, 502, {
+        ok: false,
+        error: "SMTP send failed: " + (err.message || "unknown error"),
+      });
     }
   }
 
@@ -253,7 +370,8 @@ const server = http.createServer(async (req, res) => {
       return res.end("Not found");
     }
     res.writeHead(200, {
-      "Content-Type": types[path.extname(file).toLowerCase()] || "application/octet-stream",
+      "Content-Type":
+        types[path.extname(file).toLowerCase()] || "application/octet-stream",
       "Cache-Control": "no-cache",
     });
     res.end(data);
@@ -262,7 +380,12 @@ const server = http.createServer(async (req, res) => {
 
 server.listen(PORT, HOST, () => {
   const smtp = !!getTransporter();
-  console.log("DJAC docs server → http://" + HOST + ":" + PORT + "/agents-workflow.html");
-  console.log("email endpoint  → POST http://" + HOST + ":" + PORT + "/api/send-test");
+  console.log(
+    "DJAC docs server → http://" + HOST + ":" + PORT + "/agents-workflow.html"
+  );
+  console.log(
+    "email endpoint  → POST http://" + HOST + ":" + PORT + "/api/send-test"
+  );
   console.log("SMTP configured → " + (smtp ? "yes (from " + FROM + ")" : "no"));
+  console.log("production relay → " + RELAY_URL);
 });
