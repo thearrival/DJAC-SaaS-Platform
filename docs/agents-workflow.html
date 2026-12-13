@@ -2171,9 +2171,10 @@
           The welcome test runs in your browser and emails a real delivery
           report to
           <a href="mailto:hello@yalla-hack.com">hello@yalla-hack.com</a> through
-          the local docs server. Real sending requires
-          <code>http://127.0.0.1:4174/agents-workflow.html</code>; no SMTP
-          credentials are exposed to the page.
+          the local docs server or the platform's production relay. Real sending
+          requires <code>http://127.0.0.1:4174/agents-workflow.html</code>; no
+          SMTP credentials are exposed to the page. The relay message arrives as
+          an intake email, so check Inbox and Spam.
         </div>
       </div>
     </div>
@@ -4596,9 +4597,9 @@
           if (!res.ok || !data || !data.ok) {
             throw new Error((data && data.error) || "HTTP " + res.status);
           }
+          const via = data.via === "smtp" ? "SMTP" : "production relay";
           if (status) {
             status.className = "send-status ok";
-            const via = data.via === "smtp" ? "SMTP" : "production relay";
             status.textContent =
               "Delivered via " +
               via +
