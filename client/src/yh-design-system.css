@@ -513,6 +513,40 @@ svg.lucide {
   color: var(--text-primary);
 }
 
+/* ── Arabic RTL support ─────────────────────────────────────────────────── */
+[dir="rtl"] [data-slot="badge"] {
+  direction: rtl;
+  text-align: right;
+}
+
+[dir="rtl"] [data-slot="progress-indicator"] {
+  direction: rtl;
+  /* mirror the progress bar fill direction */
+  left: 0;
+  right: auto;
+}
+
+[dir="rtl"] [data-slot="table-cell"] {
+  text-align: right;
+  direction: rtl;
+}
+
+[dir="rtl"] [data-slot="table-head"] {
+  text-align: right;
+}
+
+[dir="rtl"] blockquote {
+  direction: rtl;
+  unicode-bidi: bidi-override;
+  text-align: right;
+}
+
+[dir="rtl"] .djac-kpi-hover svg,
+[dir="rtl"] .djac-stat-grid svg {
+  /* mirror icons for RTL */
+  transform: scaleX(-1);
+}
+
 @supports not (
   (backdrop-filter: blur(20px)) or (-webkit-backdrop-filter: blur(20px))
 ) {
@@ -561,6 +595,234 @@ main#main-content {
   main#main-content {
     padding: 16px;
   }
+}
+
+/* ── 21. i18n TEXT EXPANSION COMPENSATION ─────────────────────────────────
+   German text is typically 20-30% longer than English. These utilities
+   provide extra room for de locale strings without breaking layout.
+   Apply .i18n-expand-{size} to parent containers that hold translated text. */
+.i18n-expand-sm {
+  padding-right: 8px;
+  padding-left: 8px;
+}
+.i18n-expand-md {
+  padding-right: 12px;
+  padding-left: 12px;
+}
+.i18n-expand-lg {
+  padding-right: 16px;
+  padding-left: 16px;
+}
+
+/* Expand max-width for German locale */
+@media (lang[de]) * {
+  .i18n-expand-sm {
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+  .i18n-expand-md {
+    padding-right: 18px;
+    padding-left: 18px;
+  }
+  .i18n-expand-lg {
+    padding-right: 24px;
+    padding-left: 24px;
+  }
+}
+
+/* ── 22. DARK MODE DROPDOWN/POPUP/MODAL ENHANCEMENTS ───────────────────────
+   Fix dark mode contrast issues across all dropdown menus, select inputs,
+   popups, and modals. Ensures readability and visual separation. */
+.dark .dropdown,
+.dark .popup,
+.dark .modal,
+.dark select,
+.dark option,
+[data-slot="dialog-content"],
+[data-slot="sheet-content"],
+[data-slot="popover-content"],
+[data-slot="tooltip-content"],
+[data-slot="select-content"] {
+  background-color: #1e1e1e;
+  border: 1px solid #333333;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  z-index: 50;
+  color: #ffffff;
+}
+
+/* Scrollbar styling for dark mode dropdowns/popups */
+.dark .dropdown-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.dark .dropdown-scrollbar::-webkit-scrollbar-thumb {
+  background-color: #e5e7eb;
+  border-radius: 4px;
+}
+.dark .dropdown-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* Hover states for dropdown/popup/modal items */
+.dark .dropdown-item:hover,
+.dark .popup-item:hover,
+.dark .modal-item:hover,
+.dark [data-slot="option"]:hover,
+.dark .dropdown-menu .hover\\:bg-cyan,
+.dark .dropdown-menu .hover\\:bg-teal {
+  background-color: var(--yh-cyan);
+  color: #000000;
+}
+
+/* Default select element dark mode styling */
+select.dark {
+  background-color: #1e1e1e;
+  color: #ffffff;
+  border: 1px solid #333333;
+  border-radius: var(--radius-md);
+}
+
+/* Default option styling */
+option.dark {
+  background-color: #1e1e1e;
+  color: #ffffff;
+}
+
+/* Focus states for selects in dark mode */
+.dark select:focus,
+.dark select[data-state="open"] {
+  outline: none;
+  border-color: var(--yh-cyan);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--yh-cyan) 10%, transparent);
+}
+
+/* ── 23. CRITICAL UI BUG FIX - OPAQUE DROPDOWN/POPUP/MODAL BACKGROUNDS ─────
+   FIX: Dropdown menus, select inputs, popovers, and modal dialogs had transparent
+   or semi-transparent backgrounds, causing content to blend with page elements
+   behind them and become unreadable. This section forces opaque backgrounds,
+   proper z-index layering, and high-contrast text across the entire platform. */
+
+/* OPAQUE BACKGROUND - Force solid dark backgrounds on all dropdowns/popups/modals */
+/* Target native select elements in dark mode */
+.dark select {
+  background-color: #16213e !important;
+  opacity: 1 !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 1px solid #00d4ff !important;
+  z-index: 9999 !important;
+  color: #ffffff !important;
+  font-weight: 500 !important;
+}
+
+/* Target native option elements */
+.dark option {
+  background-color: #16213e !important;
+  opacity: 1 !important;
+  color: #ffffff !important;
+  font-weight: 500 !important;
+}
+
+/* Custom dropdown menu components */
+.dark .dropdown-menu,
+.dark .select-dropdown,
+.dark .popover,
+.dark .modal-content,
+.dark [role="dialog"],
+.dark [role="menu"] {
+  background-color: #16213e !important;
+  opacity: 1 !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  z-index: 9999 !important;
+  border: 1px solid #00d4ff !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6) !important;
+  color: #ffffff !important;
+}
+
+/* Dropdown item hover states */
+.dark .dropdown-item:hover,
+.dark .popup-item:hover,
+.dark .modal-item:hover,
+.dark [data-slot="option"]:hover,
+.dark .dropdown-menu .hover\\:bg-cyan:hover,
+.dark .dropdown-menu .hover\\:bg-teal:hover {
+  background-color: #00d4ff !important;
+  color: #0a0a0a !important;
+}
+
+/* Selected/active dropdown item state */
+.dark .dropdown-item.selected,
+.dark .dropdown-item[aria-selected="true"],
+.dark .popup-item.selected,
+.dark .modal-item.selected {
+  background-color: #0f3460 !important;
+  color: #ffffff !important;
+}
+
+/* Checkmark icon for selected items (adds visual indicator) */
+.dark .dropdown-item.selected::after,
+.dark .dropdown-item[aria-selected="true"]::after {
+  content: "✓";
+  float: right;
+  margin-left: 8px;
+  color: #00d4ff;
+  font-weight: bold;
+}
+
+/* Scrollbar styling for scrollable dropdowns/popups */
+.dark .dropdown-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.dark .dropdown-scrollbar::-webkit-scrollbar-thumb {
+  background-color: #00d4ff !important;
+  border-radius: 4px;
+}
+.dark .dropdown-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* Target backdrop-filter enabled surfaces - remove blur */
+.dark [data-slot="dialog-content"],
+.dark [data-slot="sheet-content"],
+.dark [data-slot="popover-content"],
+.dark [data-slot="tooltip-content"],
+.dark [data-slot="select-content"] {
+  background-color: #16213e !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 1px solid #00d4ff !important;
+  z-index: 9999 !important;
+}
+
+/* Ensure no semi-transparent text leaks through */
+.dark .dropdown-item,
+.dark .popup-item,
+.dark .modal-item,
+.dark option,
+.dark .select-option {
+  color: #ffffff !important;
+  font-weight: 500 !important;
+}
+
+/* Hover state for select trigger in dark mode */
+.dark select:hover {
+  background-color: #16213e !important;
+  border-color: #00d4ff !important;
+}
+
+/* Focus state for selects in dark mode */
+.dark select:focus {
+  outline: none !important;
+  border-color: #00d4ff !important;
+  box-shadow: 0 0 0 2px color-mix(in srgb, #00d4ff 10%, transparent) !important;
+}
+
+/* Override any existing transparent/rgba backgrounds that may leak through */
+.dark * {
+  background-color: #16213e !important;
+  opacity: 1 !important;
 }
 
 /* ── 20. MOTION (respects OS setting; visible focus always kept) ────────── */
