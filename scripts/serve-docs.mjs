@@ -13,6 +13,7 @@ import path from "path";
 import { fileURLToPath } from "url";
 import dotenv from "dotenv";
 import nodemailer from "nodemailer";
+import { runPlatformTest } from "./platform-e2e.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
@@ -353,6 +354,22 @@ const server = http.createServer(async (req, res) => {
       return json(res, 502, {
         ok: false,
         error: "SMTP send failed: " + (err.message || "unknown error"),
+      });
+    }
+  }
+
+  if (pathname === "/api/run-platform-test") {
+    if (req.method !== "POST")
+      return json(res, 405, { ok: false, error: "POST required" });
+    try {
+      const report = await runPlatformTest();
+      return json(res, 200, report);
+    } catch (err) {
+      return json(res, 502, {
+        ok: false,
+        error:
+          "Platform test failed: " +
+          (err && err.message ? err.message : String(err)),
       });
     }
   }

@@ -2154,6 +2154,9 @@
           <button class="tb email" id="sendTestBtn" type="button">
             &#9993; Send test email now
           </button>
+          <button class="tb" id="runPlatformTestBtn" type="button">
+            &#128269; Run platform A&#8211;Z test
+          </button>
           <a class="tb" id="welcomeEmail" href="mailto:hello@yalla-hack.com"
             >Contact hello@yalla-hack.com</a
           >
@@ -2164,6 +2167,12 @@
         <div
           class="send-status"
           id="sendStatus"
+          role="status"
+          aria-live="polite"
+        ></div>
+        <div
+          class="send-status"
+          id="platformTestStatus"
           role="status"
           aria-live="polite"
         ></div>
@@ -4677,6 +4686,76 @@
         $("#banner").classList.add("show");
       });
       $("#sendTestBtn").addEventListener("click", () => sendTestEmail());
+
+      $("#runPlatformTestBtn").addEventListener("click", async () => {
+        const status = $("#platformTestStatus");
+        const btn = $("#runPlatformTestBtn");
+        if (btn) {
+          btn.disabled = true;
+          btn.textContent = "Testing...";
+        }
+        if (status) {
+          status.className = "send-status";
+          status.textContent = "Running platform A–Z test...";
+        }
+        addEvent(
+          "info",
+          "Platform A–Z test agent started (acting as external auditor)"
+        );
+        try {
+          const res = await fetch("/api/run-platform-test", {
+            method: "POST",
+          });
+          let data = null;
+          try {
+            data = await res.json();
+          } catch (err) {
+            data = null;
+          }
+          if (!res.ok || !data || !data.ok) {
+            throw new Error((data && data.error) || "HTTP " + res.status);
+          }
+          if (status) {
+            status.className =
+              data.summary.failed === 0 ? "send-status ok" : "send-status err";
+            status.textContent =
+              data.summary.passed +
+              "/" +
+              data.total +
+              " passed · acting as " +
+              data.persona.name +
+              " (" +
+              data.persona.company +
+              ")";
+          }
+          toast(
+            "Platform A–Z test: " +
+              data.summary.passed +
+              "/" +
+              data.total +
+              " passed"
+          );
+          for (const c of data.checks || []) {
+            addEvent(
+              c.ok ? "ok" : "err",
+              (c.ok ? "PASS " : "FAIL ") +
+                c.url +
+                (c.ok ? "" : " :: " + (c.error || c.detail || "failed"))
+            );
+          }
+        } catch (err) {
+          if (status) {
+            status.className = "send-status err";
+            status.textContent = "Platform test failed: " + err.message;
+          }
+          toast("Platform test failed: " + err.message);
+        } finally {
+          if (btn) {
+            btn.disabled = false;
+            btn.textContent = "▶ Run platform A–Z test";
+          }
+        }
+      });
 
       $("#dockMail").addEventListener("click", e => {
         e.preventDefault();
