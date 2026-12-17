@@ -18,15 +18,37 @@ import { preloadedCatalog } from "./localeBoot";
 type MessageCatalog = Record<string, string>;
 
 // English is bundled so the app always renders immediately; other catalogs are
-// fetched on demand and cached.
+// fetched on demand and cached. The dynamic imports are listed explicitly so
+// Vite does not statically resolve them back to the bundled `en.ts` module
+// (which would produce a dual static/dynamic import warning and keep every
+// locale in the main chunk).
 const catalogs: Partial<Record<string, MessageCatalog>> = { en: enMessages };
+
+const dynamicCatalogLoaders: Record<string, () => Promise<MessageCatalog>> = {
+  ar: () =>
+    import("../locales/ar").then(m => (m.default ?? m) as MessageCatalog),
+  zh: () =>
+    import("../locales/zh").then(m => (m.default ?? m) as MessageCatalog),
+  fr: () =>
+    import("../locales/fr").then(m => (m.default ?? m) as MessageCatalog),
+  es: () =>
+    import("../locales/es").then(m => (m.default ?? m) as MessageCatalog),
+  de: () =>
+    import("../locales/de").then(m => (m.default ?? m) as MessageCatalog),
+  ja: () =>
+    import("../locales/ja").then(m => (m.default ?? m) as MessageCatalog),
+  ko: () =>
+    import("../locales/ko").then(m => (m.default ?? m) as MessageCatalog),
+  pt: () =>
+    import("../locales/pt").then(m => (m.default ?? m) as MessageCatalog),
+};
 
 export async function loadLocaleCatalog(
   locale: string
 ): Promise<MessageCatalog> {
   if (catalogs[locale]) return catalogs[locale]!;
-  const mod = await import(`../locales/${locale}.ts`);
-  const catalog = ((mod.default ?? mod) as MessageCatalog) ?? {};
+  const loader = dynamicCatalogLoaders[locale];
+  const catalog = loader ? await loader() : {};
   catalogs[locale] = catalog;
   return catalog;
 }

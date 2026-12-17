@@ -614,20 +614,18 @@ main#main-content {
   padding-left: 16px;
 }
 
-/* Expand max-width for German locale */
-@media (lang[de]) * {
-  .i18n-expand-sm {
-    padding-right: 12px;
-    padding-left: 12px;
-  }
-  .i18n-expand-md {
-    padding-right: 18px;
-    padding-left: 18px;
-  }
-  .i18n-expand-lg {
-    padding-right: 24px;
-    padding-left: 24px;
-  }
+/* Expand max-width for German locale (document.documentElement.lang is "de") */
+:lang(de) .i18n-expand-sm {
+  padding-right: 12px;
+  padding-left: 12px;
+}
+:lang(de) .i18n-expand-md {
+  padding-right: 18px;
+  padding-left: 18px;
+}
+:lang(de) .i18n-expand-lg {
+  padding-right: 24px;
+  padding-left: 24px;
 }
 
 /* ── 22. DARK MODE DROPDOWN/POPUP/MODAL ENHANCEMENTS ───────────────────────
@@ -668,8 +666,8 @@ main#main-content {
 .dark .popup-item:hover,
 .dark .modal-item:hover,
 .dark [data-slot="option"]:hover,
-.dark .dropdown-menu .hover\\:bg-cyan,
-.dark .dropdown-menu .hover\\:bg-teal {
+.dark .dropdown-menu .hover\:bg-cyan,
+.dark .dropdown-menu .hover\:bg-teal {
   background-color: var(--yh-cyan);
   color: #000000;
 }
@@ -745,8 +743,8 @@ option.dark {
 .dark .popup-item:hover,
 .dark .modal-item:hover,
 .dark [data-slot="option"]:hover,
-.dark .dropdown-menu .hover\\:bg-cyan:hover,
-.dark .dropdown-menu .hover\\:bg-teal:hover {
+.dark .dropdown-menu .hover\:bg-cyan:hover,
+.dark .dropdown-menu .hover\:bg-teal:hover {
   background-color: #00d4ff !important;
   color: #0a0a0a !important;
 }
