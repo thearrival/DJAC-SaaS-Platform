@@ -357,6 +357,16 @@ docs/ops and build tooling, followed by targeted fixes and full local verificati
 - `scripts/generate-api-index.ts` now also emits `docs/openapi.json`
   (OpenAPI 3.1, 263 procedures, 182 with input JSON Schemas from Zod).
 
+**Sixth hardening batch (performance/consistency)**
+
+- Split the always-loaded English catalog + supplemental locale dictionaries
+  into a cacheable `locale-data` manual chunk (non-English locales stay lazy
+  per-locale chunks). `pnpm bundle:check` now passes (entry chunk below the
+  350KB budget; previously 372KB).
+- Regenerated the checked-in `api/index.mjs` serverless bundle from the current
+  server source so it is not stale relative to the hardening changes (Vercel
+  also regenerates it via `scripts/prebuild-vercel.mjs`).
+
 ### Remaining risks / recommended infra actions (need live infrastructure)
 
 - **Runtime configuration validation:** Stripe price IDs, SMTP, Redis/

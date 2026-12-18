@@ -82,6 +82,20 @@ export default defineConfig(({ mode }) => {
       rollupOptions: {
         output: {
           manualChunks(id) {
+            // Bundle the always-loaded English catalog + supplemental locale
+            // dictionaries into their own cacheable chunk instead of inflating
+            // the entry chunk. Non-English locale files remain dynamically
+            // imported per-locale chunks.
+            const norm = id.replace(/\\/g, "/");
+            if (
+              /\/client\/src\/locales\/en\.ts$/.test(norm) ||
+              /\/client\/src\/contexts\/(localeExtras|localeExtras2|localeSupplement|localeNav|onboardingStrings)\.ts$/.test(
+                norm
+              )
+            ) {
+              return "locale-data";
+            }
+
             if (!id.includes("node_modules")) {
               return;
             }

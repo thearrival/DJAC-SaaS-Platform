@@ -136,8 +136,9 @@ var init_config_schema = __esm({
         // instances exhausted the pooler ("max clients reached in session mode",
         // hard limit: 15), surfacing a database error to users. Each instance only
         // handles one request at a time, so a single per-instance connection is
-        // correct and leaves the pooler budget for scale-out.
-        _isProduction ? 1 : 5,
+        // correct there. Long-lived production processes (Docker/VPS) instead need
+        // a real pool (>= 20) to serve concurrent requests without serialising.
+        _isProduction ? process.env.VERCEL ? 1 : 20 : 5,
         1,
         100
       ),
@@ -147,6 +148,15 @@ var init_config_schema = __esm({
         process.env.COMPANY_PROFILE_GATE,
         ["all", "new"],
         "all"
+      ),
+      // MFA enrollment enforcement for local accounts on MFA-gated procedures.
+      // "privileged" requires company_admin/platform_admin/super_admin/yalla_hack
+      // roles to enrol TOTP before sensitive actions; "all" covers every local
+      // user; "off" disables enforcement (previously always opt-in).
+      MFA_ENFORCEMENT: enumEnv(
+        process.env.MFA_ENFORCEMENT,
+        ["off", "privileged", "all"],
+        "privileged"
       ),
       // ── HTTP / Timeouts ───────────────────────────────────────────────────────
       COMPLIANCE_CACHE_TTL_MS: intEnv(
@@ -455,7 +465,7 @@ function hasMinRole(actorRole, required) {
   const actorLevel = ROLE_LEVEL[actorRole] ?? 0;
   return actorLevel >= ROLE_LEVEL[required];
 }
-var COOKIE_NAME, ONE_YEAR_MS, AXIOS_TIMEOUT_MS, APP_LOCALES, UNAUTHED_ERR_MSG, NOT_ADMIN_ERR_MSG, NOT_PLATFORM_ADMIN_ERR_MSG, NOT_SUPER_ADMIN_ERR_MSG, NOT_COMPANY_ADMIN_ERR_MSG, ROLE_LEVEL, MODULE_SLUGS, VIEW_ONLY, STANDARD, FULL, DEFAULT_ORG_ROLE_PERMISSIONS;
+var COOKIE_NAME, ONE_YEAR_MS, AXIOS_TIMEOUT_MS, APP_LOCALES, UNAUTHED_ERR_MSG, NOT_ADMIN_ERR_MSG, NOT_PLATFORM_ADMIN_ERR_MSG, NOT_SUPER_ADMIN_ERR_MSG, NOT_COMPANY_ADMIN_ERR_MSG, PLATFORM_ROLES, ROLE_LEVEL, MODULE_SLUGS, VIEW_ONLY, STANDARD, FULL, DEFAULT_ORG_ROLE_PERMISSIONS;
 var init_const = __esm({
   "shared/const.ts"() {
     "use strict";
@@ -478,6 +488,17 @@ var init_const = __esm({
     NOT_PLATFORM_ADMIN_ERR_MSG = "Platform administrator access required (10003)";
     NOT_SUPER_ADMIN_ERR_MSG = "Super administrator access required (10004)";
     NOT_COMPANY_ADMIN_ERR_MSG = "Company administrator access required (10005)";
+    PLATFORM_ROLES = [
+      "basic_user",
+      "professional_user",
+      "company_admin",
+      "platform_admin",
+      "yalla_hack_employee",
+      "super_admin",
+      // Legacy aliases kept for backward compat
+      "user",
+      "admin"
+    ];
     ROLE_LEVEL = {
       basic_user: 10,
       user: 10,
@@ -628,7 +649,8 @@ var init_const = __esm({
         law_library: VIEW_ONLY,
         framework_analysis: VIEW_ONLY,
         regulatory_changes: FULL,
-        billing: VIEW_ONLY
+        billing: VIEW_ONLY,
+        admin_control_center: FULL
       },
       owner: {
         asset_inventory: FULL,
@@ -659,7 +681,8 @@ var init_const = __esm({
         law_library: FULL,
         framework_analysis: FULL,
         regulatory_changes: FULL,
-        billing: FULL
+        billing: FULL,
+        admin_control_center: FULL
       }
     };
   }
@@ -811,6 +834,7 @@ __export(schema_exports, {
   yallaAdminAuditLogs: () => yallaAdminAuditLogs,
   yallaAdminSessions: () => yallaAdminSessions
 });
+import { sql } from "drizzle-orm";
 import {
   pgEnum,
   pgTable,
@@ -1414,46 +1438,59 @@ var init_schema = __esm({
       "completed",
       "waived"
     ]);
-    localUsers = pgTable("localUsers", {
-      id: serial("id").primaryKey(),
-      name: varchar("name", { length: 255 }).notNull(),
-      email: varchar("email", { length: 320 }).unique(),
-      phoneNumber: varchar("phoneNumber", { length: 20 }).unique(),
-      passwordHash: varchar("passwordHash", { length: 72 }),
-      userType: userTypeEnum("userType").default("visitor").notNull(),
-      companyName: varchar("companyName", { length: 255 }),
-      jobTitle: varchar("jobTitle", { length: 120 }),
-      industry: varchar("industry", { length: 120 }),
-      complianceResponsibility: text("complianceResponsibility"),
-      preferredLocale: localeEnum("preferredLocale").default("en").notNull(),
-      status: userStatusEnum("status").default("pending").notNull(),
-      lastSignedIn: timestamp("lastSignedIn"),
-      totpSecret: varchar("totpSecret", { length: 64 }),
-      mfaEnabled: integer("mfaEnabled").default(0).notNull(),
-      mfaBackupCodes: text("mfaBackupCodes"),
-      verifiedAt: timestamp("verifiedAt"),
-      lastMfaVerifiedAt: timestamp("lastMfaVerifiedAt"),
-      firstLoginEmailSent: integer("firstLoginEmailSent").default(0).notNull(),
-      createdAt: timestamp("createdAt").defaultNow().notNull(),
-      updatedAt: timestamp("updatedAt").defaultNow().notNull()
-    });
-    users = pgTable("users", {
-      id: serial("id").primaryKey(),
-      openId: varchar("openId", { length: 64 }).notNull().unique(),
-      name: text("name"),
-      email: varchar("email", { length: 320 }),
-      loginMethod: varchar("loginMethod", { length: 64 }),
-      organizationName: varchar("organizationName", { length: 255 }),
-      organizationType: varchar("organizationType", { length: 120 }),
-      jobTitle: varchar("jobTitle", { length: 120 }),
-      preferredLocale: localeEnum("preferredLocale").default("en").notNull(),
-      role: roleEnum("role").default("user").notNull(),
-      status: userOAuthStatusEnum("status").default("active").notNull(),
-      createdAt: timestamp("createdAt").defaultNow().notNull(),
-      updatedAt: timestamp("updatedAt").defaultNow().notNull(),
-      lastSignedIn: timestamp("lastSignedIn").defaultNow().notNull(),
-      lastActivityAt: timestamp("lastActivityAt").defaultNow().notNull()
-    });
+    localUsers = pgTable(
+      "localUsers",
+      {
+        id: serial("id").primaryKey(),
+        name: varchar("name", { length: 255 }).notNull(),
+        email: varchar("email", { length: 320 }).unique(),
+        phoneNumber: varchar("phoneNumber", { length: 20 }).unique(),
+        passwordHash: varchar("passwordHash", { length: 72 }),
+        userType: userTypeEnum("userType").default("visitor").notNull(),
+        companyName: varchar("companyName", { length: 255 }),
+        jobTitle: varchar("jobTitle", { length: 120 }),
+        industry: varchar("industry", { length: 120 }),
+        complianceResponsibility: text("complianceResponsibility"),
+        preferredLocale: localeEnum("preferredLocale").default("en").notNull(),
+        status: userStatusEnum("status").default("pending").notNull(),
+        lastSignedIn: timestamp("lastSignedIn"),
+        totpSecret: varchar("totpSecret", { length: 64 }),
+        mfaEnabled: integer("mfaEnabled").default(0).notNull(),
+        mfaBackupCodes: text("mfaBackupCodes"),
+        verifiedAt: timestamp("verifiedAt"),
+        lastMfaVerifiedAt: timestamp("lastMfaVerifiedAt"),
+        firstLoginEmailSent: integer("firstLoginEmailSent").default(0).notNull(),
+        createdAt: timestamp("createdAt").defaultNow().notNull(),
+        updatedAt: timestamp("updatedAt").defaultNow().notNull()
+      },
+      (t2) => ({
+        localUsersPhoneNumber: uniqueIndex("localUsers_phoneNumber_idx").on(t2.phoneNumber).where(sql`"phoneNumber" IS NOT NULL`)
+      })
+    );
+    users = pgTable(
+      "users",
+      {
+        id: serial("id").primaryKey(),
+        openId: varchar("openId", { length: 64 }).notNull().unique(),
+        name: text("name"),
+        email: varchar("email", { length: 320 }),
+        loginMethod: varchar("loginMethod", { length: 64 }),
+        organizationName: varchar("organizationName", { length: 255 }),
+        organizationType: varchar("organizationType", { length: 120 }),
+        jobTitle: varchar("jobTitle", { length: 120 }),
+        preferredLocale: localeEnum("preferredLocale").default("en").notNull(),
+        role: roleEnum("role").default("user").notNull(),
+        status: userOAuthStatusEnum("status").default("active").notNull(),
+        createdAt: timestamp("createdAt").defaultNow().notNull(),
+        updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+        lastSignedIn: timestamp("lastSignedIn").defaultNow().notNull(),
+        lastActivityAt: timestamp("lastActivityAt").defaultNow().notNull()
+      },
+      (t2) => ({
+        idxUsersOpenid: index("idx_users_openid").on(t2.openId),
+        idxUsersEmail: index("idx_users_email").on(t2.email)
+      })
+    );
     accessRequests = pgTable("accessRequests", {
       id: serial("id").primaryKey(),
       fullName: varchar("fullName", { length: 255 }).notNull(),
@@ -1487,44 +1524,66 @@ var init_schema = __esm({
       createdAt: timestamp("createdAt").defaultNow().notNull(),
       updatedAt: timestamp("updatedAt").defaultNow().notNull()
     });
-    activityEvents = pgTable("activityEvents", {
-      id: serial("id").primaryKey(),
-      userId: integer("userId").references(() => users.id),
-      localUserId: integer("localUserId").references(() => localUsers.id),
-      actorType: actorTypeEnum("actorType").notNull(),
-      actorRole: varchar("actorRole", { length: 64 }),
-      action: varchar("action", { length: 120 }).notNull(),
-      entityType: varchar("entityType", { length: 120 }).notNull(),
-      entityId: integer("entityId"),
-      targetEntity: varchar("targetEntity", { length: 255 }),
-      payload: text("payload"),
-      ipHash: varchar("ipHash", { length: 64 }),
-      metadata: text("metadata"),
-      createdAt: timestamp("createdAt").defaultNow().notNull()
-    });
-    adminNotifications = pgTable("adminNotifications", {
-      id: serial("id").primaryKey(),
-      category: notificationCategoryEnum("category").notNull(),
-      title: varchar("title", { length: 255 }).notNull(),
-      content: text("content"),
-      entityType: varchar("entityType", { length: 120 }),
-      entityId: integer("entityId"),
-      isRead: integer("isRead").default(0).notNull(),
-      readAt: timestamp("readAt"),
-      createdAt: timestamp("createdAt").defaultNow().notNull()
-    });
-    frameworks = pgTable("frameworks", {
-      id: serial("id").primaryKey(),
-      code: varchar("code", { length: 50 }).notNull().unique(),
-      name: text("name").notNull(),
-      country: varchar("country", { length: 50 }).notNull(),
-      description: text("description"),
-      scope: text("scope"),
-      enforcementAuthority: varchar("enforcementAuthority", { length: 255 }),
-      maxPenalty: varchar("maxPenalty", { length: 255 }),
-      createdAt: timestamp("createdAt").defaultNow().notNull(),
-      updatedAt: timestamp("updatedAt").defaultNow().notNull()
-    });
+    activityEvents = pgTable(
+      "activityEvents",
+      {
+        id: serial("id").primaryKey(),
+        userId: integer("userId").references(() => users.id),
+        localUserId: integer("localUserId").references(() => localUsers.id),
+        actorType: actorTypeEnum("actorType").notNull(),
+        actorRole: varchar("actorRole", { length: 64 }),
+        action: varchar("action", { length: 120 }).notNull(),
+        entityType: varchar("entityType", { length: 120 }).notNull(),
+        entityId: integer("entityId"),
+        targetEntity: varchar("targetEntity", { length: 255 }),
+        payload: text("payload"),
+        ipHash: varchar("ipHash", { length: 64 }),
+        metadata: text("metadata"),
+        createdAt: timestamp("createdAt").defaultNow().notNull()
+      },
+      (t2) => ({
+        activityEventsCreatedAt: index("activityEvents_createdAt_idx").on(
+          t2.createdAt
+        )
+      })
+    );
+    adminNotifications = pgTable(
+      "adminNotifications",
+      {
+        id: serial("id").primaryKey(),
+        category: notificationCategoryEnum("category").notNull(),
+        title: varchar("title", { length: 255 }).notNull(),
+        content: text("content"),
+        entityType: varchar("entityType", { length: 120 }),
+        entityId: integer("entityId"),
+        isRead: integer("isRead").default(0).notNull(),
+        readAt: timestamp("readAt"),
+        createdAt: timestamp("createdAt").defaultNow().notNull()
+      },
+      (t2) => ({
+        idxNotificationsCategory: index("idx_notifications_category").on(
+          t2.category
+        )
+      })
+    );
+    frameworks = pgTable(
+      "frameworks",
+      {
+        id: serial("id").primaryKey(),
+        code: varchar("code", { length: 50 }).notNull().unique(),
+        name: text("name").notNull(),
+        country: varchar("country", { length: 50 }).notNull(),
+        description: text("description"),
+        scope: text("scope"),
+        enforcementAuthority: varchar("enforcementAuthority", { length: 255 }),
+        maxPenalty: varchar("maxPenalty", { length: 255 }),
+        createdAt: timestamp("createdAt").defaultNow().notNull(),
+        updatedAt: timestamp("updatedAt").defaultNow().notNull()
+      },
+      (t2) => ({
+        idxFrameworksCode: index("idx_frameworks_code").on(t2.code)
+      })
+    );
     complianceControls = pgTable("complianceControls", {
       id: serial("id").primaryKey(),
       frameworkId: integer("frameworkId").notNull().references(() => frameworks.id),
@@ -1559,37 +1618,49 @@ var init_schema = __esm({
       createdAt: timestamp("createdAt").defaultNow().notNull(),
       updatedAt: timestamp("updatedAt").defaultNow().notNull()
     });
-    vendors = pgTable("vendors", {
-      id: serial("id").primaryKey(),
-      userId: integer("userId").notNull().references(() => users.id),
-      organizationId: integer("organizationId").references(() => organizations.id),
-      vendorName: varchar("vendorName", { length: 255 }).notNull(),
-      vendorDescription: text("vendorDescription"),
-      industry: varchar("industry", { length: 100 }),
-      businessRegistrationNumber: varchar("businessRegistrationNumber", {
-        length: 120
-      }),
-      headquartersLocation: varchar("headquartersLocation", { length: 120 }),
-      primaryContactName: varchar("primaryContactName", { length: 255 }),
-      primaryContactEmail: varchar("primaryContactEmail", { length: 320 }),
-      primaryContactRole: varchar("primaryContactRole", { length: 120 }),
-      primaryContactPhone: varchar("primaryContactPhone", { length: 64 }),
-      serviceType: varchar("serviceType", { length: 120 }),
-      serviceScope: text("serviceScope"),
-      hostingEnvironment: varchar("hostingEnvironment", { length: 120 }),
-      operatingCountries: text("operatingCountries"),
-      cloudProvider: varchar("cloudProvider", { length: 255 }),
-      dataLocations: text("dataLocations"),
-      regulatoryJurisdictions: text("regulatoryJurisdictions"),
-      certifications: text("certifications"),
-      dataProcessingActivities: text("dataProcessingActivities"),
-      criticalityLevel: varchar("criticalityLevel", { length: 64 }),
-      riskTier: varchar("riskTier", { length: 64 }),
-      thirdPartyDependencies: varchar("thirdPartyDependencies", { length: 64 }),
-      fourthPartyDependencies: varchar("fourthPartyDependencies", { length: 64 }),
-      createdAt: timestamp("createdAt").defaultNow().notNull(),
-      updatedAt: timestamp("updatedAt").defaultNow().notNull()
-    });
+    vendors = pgTable(
+      "vendors",
+      {
+        id: serial("id").primaryKey(),
+        userId: integer("userId").notNull().references(() => users.id),
+        organizationId: integer("organizationId").references(
+          () => organizations.id
+        ),
+        vendorName: varchar("vendorName", { length: 255 }).notNull(),
+        vendorDescription: text("vendorDescription"),
+        industry: varchar("industry", { length: 100 }),
+        businessRegistrationNumber: varchar("businessRegistrationNumber", {
+          length: 120
+        }),
+        headquartersLocation: varchar("headquartersLocation", { length: 120 }),
+        primaryContactName: varchar("primaryContactName", { length: 255 }),
+        primaryContactEmail: varchar("primaryContactEmail", { length: 320 }),
+        primaryContactRole: varchar("primaryContactRole", { length: 120 }),
+        primaryContactPhone: varchar("primaryContactPhone", { length: 64 }),
+        serviceType: varchar("serviceType", { length: 120 }),
+        serviceScope: text("serviceScope"),
+        hostingEnvironment: varchar("hostingEnvironment", { length: 120 }),
+        operatingCountries: text("operatingCountries"),
+        cloudProvider: varchar("cloudProvider", { length: 255 }),
+        dataLocations: text("dataLocations"),
+        regulatoryJurisdictions: text("regulatoryJurisdictions"),
+        certifications: text("certifications"),
+        dataProcessingActivities: text("dataProcessingActivities"),
+        criticalityLevel: varchar("criticalityLevel", { length: 64 }),
+        riskTier: varchar("riskTier", { length: 64 }),
+        thirdPartyDependencies: varchar("thirdPartyDependencies", { length: 64 }),
+        fourthPartyDependencies: varchar("fourthPartyDependencies", { length: 64 }),
+        createdAt: timestamp("createdAt").defaultNow().notNull(),
+        updatedAt: timestamp("updatedAt").defaultNow().notNull()
+      },
+      (t2) => ({
+        vendorsOrganizationId: index("vendors_organizationId_idx").on(
+          t2.organizationId
+        ),
+        idxVendorsOrg: index("idx_vendors_org").on(t2.organizationId),
+        idxVendorsUser: index("idx_vendors_user").on(t2.userId)
+      })
+    );
     techStackComponents = pgTable("techStackComponents", {
       id: serial("id").primaryKey(),
       vendorId: integer("vendorId").notNull().references(() => vendors.id),
@@ -1627,126 +1698,196 @@ var init_schema = __esm({
       createdAt: timestamp("createdAt").defaultNow().notNull(),
       updatedAt: timestamp("updatedAt").defaultNow().notNull()
     });
-    organizations = pgTable("organizations", {
-      id: serial("id").primaryKey(),
-      slug: varchar("slug", { length: 100 }).notNull().unique(),
-      name: varchar("name", { length: 255 }).notNull(),
-      billingEmail: varchar("billingEmail", { length: 320 }).notNull(),
-      industry: varchar("industry", { length: 120 }),
-      primaryJurisdiction: jurisdictionEnum("primaryJurisdiction").default("Both"),
-      parentOrganizationId: integer("parentOrganizationId"),
-      stripeCustomerId: varchar("stripeCustomerId", { length: 64 }),
-      plan: planEnum("plan").default("free_trial").notNull(),
-      trialStartedAt: timestamp("trialStartedAt"),
-      trialEndsAt: timestamp("trialEndsAt"),
-      trialReminderDay3Sent: integer("trialReminderDay3Sent").default(0).notNull(),
-      trialReminderDay6Sent: integer("trialReminderDay6Sent").default(0).notNull(),
-      trialExpiredNoticeSent: integer("trialExpiredNoticeSent").default(0).notNull(),
-      isActive: integer("isActive").default(1).notNull(),
-      maxSeats: integer("maxSeats").default(5).notNull(),
-      metadata: text("metadata"),
-      createdAt: timestamp("createdAt").defaultNow().notNull(),
-      updatedAt: timestamp("updatedAt").defaultNow().notNull()
-    });
-    organizationMembers = pgTable("organizationMembers", {
-      id: serial("id").primaryKey(),
-      organizationId: integer("organizationId").notNull().references(() => organizations.id),
-      userId: integer("userId").references(() => users.id),
-      localUserId: integer("localUserId").references(() => localUsers.id),
-      role: orgMemberRoleEnum("role").default("analyst").notNull(),
-      invitedByUserId: integer("invitedByUserId"),
-      inviteEmail: varchar("inviteEmail", { length: 320 }),
-      inviteToken: varchar("inviteToken", { length: 64 }),
-      inviteAcceptedAt: timestamp("inviteAcceptedAt"),
-      status: orgMemberStatusEnum("status").default("active").notNull(),
-      createdAt: timestamp("createdAt").defaultNow().notNull(),
-      updatedAt: timestamp("updatedAt").defaultNow().notNull()
-    });
-    subscriptions = pgTable("subscriptions", {
-      id: serial("id").primaryKey(),
-      organizationId: integer("organizationId").notNull().references(() => organizations.id),
-      stripeSubscriptionId: varchar("stripeSubscriptionId", {
-        length: 64
-      }).unique(),
-      stripePriceId: varchar("stripePriceId", { length: 64 }),
-      plan: paidPlanEnum("plan").notNull(),
-      billingInterval: billingIntervalEnum("billingInterval").notNull(),
-      amountCents: integer("amountCents").notNull(),
-      currency: varchar("currency", { length: 3 }).default("USD").notNull(),
-      status: subscriptionStatusEnum("status").default("trialing").notNull(),
-      currentPeriodStart: timestamp("currentPeriodStart"),
-      currentPeriodEnd: timestamp("currentPeriodEnd"),
-      cancelAtPeriodEnd: integer("cancelAtPeriodEnd").default(0).notNull(),
-      canceledAt: timestamp("canceledAt"),
-      lastInvoiceId: varchar("lastInvoiceId", { length: 64 }),
-      stripeMetadata: text("stripeMetadata"),
-      createdAt: timestamp("createdAt").defaultNow().notNull(),
-      updatedAt: timestamp("updatedAt").defaultNow().notNull()
-    });
-    billingEvents = pgTable("billingEvents", {
-      id: serial("id").primaryKey(),
-      organizationId: integer("organizationId").notNull().references(() => organizations.id),
-      subscriptionId: integer("subscriptionId").references(() => subscriptions.id),
-      stripeEventId: varchar("stripeEventId", { length: 64 }).unique(),
-      eventType: varchar("eventType", { length: 120 }).notNull(),
-      status: billingEventStatusEnum("status").default("pending").notNull(),
-      amountCents: integer("amountCents"),
-      currency: varchar("currency", { length: 3 }).default("USD"),
-      description: text("description"),
-      rawPayload: text("rawPayload"),
-      createdAt: timestamp("createdAt").defaultNow().notNull()
-    });
-    complianceReports = pgTable("complianceReports", {
-      id: serial("id").primaryKey(),
-      organizationId: integer("organizationId").notNull().references(() => organizations.id),
-      generatedByUserId: integer("generatedByUserId").references(() => users.id),
-      generatedByLocalUserId: integer("generatedByLocalUserId").references(
-        () => localUsers.id
-      ),
-      title: varchar("title", { length: 255 }).notNull(),
-      reportType: reportTypeEnum("reportType").notNull(),
-      frameworks: text("frameworks").notNull(),
-      aiJobId: varchar("aiJobId", { length: 64 }),
-      version: integer("version").default(1).notNull(),
-      overallScore: integer("overallScore"),
-      riskLevel: severityEnum("riskLevel"),
-      reportBody: text("reportBody").notNull(),
-      exportedAt: timestamp("exportedAt"),
-      exportedPdfUrl: varchar("exportedPdfUrl", { length: 512 }),
-      status: reportStatusEnum("status").default("generating").notNull(),
-      createdAt: timestamp("createdAt").defaultNow().notNull(),
-      updatedAt: timestamp("updatedAt").defaultNow().notNull()
-    });
-    apiKeys = pgTable("apiKeys", {
-      id: serial("id").primaryKey(),
-      organizationId: integer("organizationId").notNull().references(() => organizations.id, { onDelete: "cascade" }),
-      createdByUserId: integer("createdByUserId").references(() => users.id),
-      name: varchar("name", { length: 120 }).notNull(),
-      keyHash: varchar("keyHash", { length: 64 }).notNull().unique(),
-      keyPrefix: varchar("keyPrefix", { length: 16 }).notNull(),
-      scopes: text("scopes"),
-      lastUsedAt: timestamp("lastUsedAt"),
-      expiresAt: timestamp("expiresAt"),
-      revokedAt: timestamp("revokedAt"),
-      createdAt: timestamp("createdAt").defaultNow().notNull()
-    });
-    userInteractionLogs = pgTable("userInteractionLogs", {
-      id: serial("id").primaryKey(),
-      organizationId: integer("organizationId").references(() => organizations.id),
-      userId: integer("userId").references(() => users.id),
-      localUserId: integer("localUserId").references(() => localUsers.id),
-      sessionId: varchar("sessionId", { length: 64 }),
-      context: varchar("context", { length: 120 }).notNull(),
-      action: varchar("action", { length: 120 }).notNull(),
-      entityType: varchar("entityType", { length: 120 }),
-      entityId: integer("entityId"),
-      inputSnapshot: text("inputSnapshot"),
-      outputRef: text("outputRef"),
-      durationMs: integer("durationMs"),
-      ipHash: varchar("ipHash", { length: 64 }),
-      userAgent: varchar("userAgent", { length: 512 }),
-      createdAt: timestamp("createdAt").defaultNow().notNull()
-    });
+    organizations = pgTable(
+      "organizations",
+      {
+        id: serial("id").primaryKey(),
+        slug: varchar("slug", { length: 100 }).notNull().unique(),
+        name: varchar("name", { length: 255 }).notNull(),
+        billingEmail: varchar("billingEmail", { length: 320 }).notNull(),
+        industry: varchar("industry", { length: 120 }),
+        primaryJurisdiction: jurisdictionEnum("primaryJurisdiction").default(
+          "Both"
+        ),
+        parentOrganizationId: integer("parentOrganizationId"),
+        stripeCustomerId: varchar("stripeCustomerId", { length: 64 }),
+        plan: planEnum("plan").default("free_trial").notNull(),
+        trialStartedAt: timestamp("trialStartedAt"),
+        trialEndsAt: timestamp("trialEndsAt"),
+        trialReminderDay3Sent: integer("trialReminderDay3Sent").default(0).notNull(),
+        trialReminderDay6Sent: integer("trialReminderDay6Sent").default(0).notNull(),
+        trialExpiredNoticeSent: integer("trialExpiredNoticeSent").default(0).notNull(),
+        isActive: integer("isActive").default(1).notNull(),
+        maxSeats: integer("maxSeats").default(5).notNull(),
+        metadata: text("metadata"),
+        createdAt: timestamp("createdAt").defaultNow().notNull(),
+        updatedAt: timestamp("updatedAt").defaultNow().notNull()
+      },
+      (t2) => ({
+        organizationsPlan: index("organizations_plan_idx").on(t2.plan),
+        organizationsStripeCustomerId: index(
+          "organizations_stripeCustomerId_idx"
+        ).on(t2.stripeCustomerId)
+      })
+    );
+    organizationMembers = pgTable(
+      "organizationMembers",
+      {
+        id: serial("id").primaryKey(),
+        organizationId: integer("organizationId").notNull().references(() => organizations.id),
+        userId: integer("userId").references(() => users.id),
+        localUserId: integer("localUserId").references(() => localUsers.id),
+        role: orgMemberRoleEnum("role").default("analyst").notNull(),
+        invitedByUserId: integer("invitedByUserId"),
+        inviteEmail: varchar("inviteEmail", { length: 320 }),
+        inviteToken: varchar("inviteToken", { length: 64 }),
+        inviteAcceptedAt: timestamp("inviteAcceptedAt"),
+        status: orgMemberStatusEnum("status").default("active").notNull(),
+        createdAt: timestamp("createdAt").defaultNow().notNull(),
+        updatedAt: timestamp("updatedAt").defaultNow().notNull()
+      },
+      (t2) => ({
+        organizationMembersOrganizationId: index(
+          "organizationMembers_organizationId_idx"
+        ).on(t2.organizationId),
+        organizationMembersUserId: index("organizationMembers_userId_idx").on(
+          t2.userId
+        ),
+        idxOrgmembersOrgid: index("idx_orgmembers_orgid").on(t2.organizationId),
+        idxOrgmembersUserid: index("idx_orgmembers_userid").on(t2.userId)
+      })
+    );
+    subscriptions = pgTable(
+      "subscriptions",
+      {
+        id: serial("id").primaryKey(),
+        organizationId: integer("organizationId").notNull().references(() => organizations.id),
+        stripeSubscriptionId: varchar("stripeSubscriptionId", {
+          length: 64
+        }).unique(),
+        stripePriceId: varchar("stripePriceId", { length: 64 }),
+        plan: paidPlanEnum("plan").notNull(),
+        billingInterval: billingIntervalEnum("billingInterval").notNull(),
+        amountCents: integer("amountCents").notNull(),
+        currency: varchar("currency", { length: 3 }).default("USD").notNull(),
+        status: subscriptionStatusEnum("status").default("trialing").notNull(),
+        currentPeriodStart: timestamp("currentPeriodStart"),
+        currentPeriodEnd: timestamp("currentPeriodEnd"),
+        cancelAtPeriodEnd: integer("cancelAtPeriodEnd").default(0).notNull(),
+        canceledAt: timestamp("canceledAt"),
+        lastInvoiceId: varchar("lastInvoiceId", { length: 64 }),
+        stripeMetadata: text("stripeMetadata"),
+        createdAt: timestamp("createdAt").defaultNow().notNull(),
+        updatedAt: timestamp("updatedAt").defaultNow().notNull()
+      },
+      (t2) => ({
+        subscriptionsOrganizationId: index("subscriptions_organizationId_idx").on(
+          t2.organizationId
+        ),
+        idxSubscriptionsOrgid: index("idx_subscriptions_orgid").on(
+          t2.organizationId
+        )
+      })
+    );
+    billingEvents = pgTable(
+      "billingEvents",
+      {
+        id: serial("id").primaryKey(),
+        organizationId: integer("organizationId").notNull().references(() => organizations.id),
+        subscriptionId: integer("subscriptionId").references(
+          () => subscriptions.id
+        ),
+        stripeEventId: varchar("stripeEventId", { length: 64 }).unique(),
+        eventType: varchar("eventType", { length: 120 }).notNull(),
+        status: billingEventStatusEnum("status").default("pending").notNull(),
+        amountCents: integer("amountCents"),
+        currency: varchar("currency", { length: 3 }).default("USD"),
+        description: text("description"),
+        rawPayload: text("rawPayload"),
+        createdAt: timestamp("createdAt").defaultNow().notNull()
+      },
+      (t2) => ({
+        billingEventsOrganizationId: index("billingEvents_organizationId_idx").on(
+          t2.organizationId
+        )
+      })
+    );
+    complianceReports = pgTable(
+      "complianceReports",
+      {
+        id: serial("id").primaryKey(),
+        organizationId: integer("organizationId").notNull().references(() => organizations.id),
+        generatedByUserId: integer("generatedByUserId").references(() => users.id),
+        generatedByLocalUserId: integer("generatedByLocalUserId").references(
+          () => localUsers.id
+        ),
+        title: varchar("title", { length: 255 }).notNull(),
+        reportType: reportTypeEnum("reportType").notNull(),
+        frameworks: text("frameworks").notNull(),
+        aiJobId: varchar("aiJobId", { length: 64 }),
+        version: integer("version").default(1).notNull(),
+        overallScore: integer("overallScore"),
+        riskLevel: severityEnum("riskLevel"),
+        reportBody: text("reportBody").notNull(),
+        exportedAt: timestamp("exportedAt"),
+        exportedPdfUrl: varchar("exportedPdfUrl", { length: 512 }),
+        status: reportStatusEnum("status").default("generating").notNull(),
+        createdAt: timestamp("createdAt").defaultNow().notNull(),
+        updatedAt: timestamp("updatedAt").defaultNow().notNull()
+      },
+      (t2) => ({
+        idxReportsOrgid: index("idx_reports_orgid").on(t2.organizationId)
+      })
+    );
+    apiKeys = pgTable(
+      "apiKeys",
+      {
+        id: serial("id").primaryKey(),
+        organizationId: integer("organizationId").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+        createdByUserId: integer("createdByUserId").references(() => users.id),
+        name: varchar("name", { length: 120 }).notNull(),
+        keyHash: varchar("keyHash", { length: 64 }).notNull().unique(),
+        keyPrefix: varchar("keyPrefix", { length: 16 }).notNull(),
+        scopes: text("scopes"),
+        lastUsedAt: timestamp("lastUsedAt"),
+        expiresAt: timestamp("expiresAt"),
+        revokedAt: timestamp("revokedAt"),
+        createdAt: timestamp("createdAt").defaultNow().notNull()
+      },
+      (t2) => ({
+        idxApiKeysOrg: index("idx_api_keys_org").on(t2.organizationId)
+      })
+    );
+    userInteractionLogs = pgTable(
+      "userInteractionLogs",
+      {
+        id: serial("id").primaryKey(),
+        organizationId: integer("organizationId").references(
+          () => organizations.id
+        ),
+        userId: integer("userId").references(() => users.id),
+        localUserId: integer("localUserId").references(() => localUsers.id),
+        sessionId: varchar("sessionId", { length: 64 }),
+        context: varchar("context", { length: 120 }).notNull(),
+        action: varchar("action", { length: 120 }).notNull(),
+        entityType: varchar("entityType", { length: 120 }),
+        entityId: integer("entityId"),
+        inputSnapshot: text("inputSnapshot"),
+        outputRef: text("outputRef"),
+        durationMs: integer("durationMs"),
+        ipHash: varchar("ipHash", { length: 64 }),
+        userAgent: varchar("userAgent", { length: 512 }),
+        createdAt: timestamp("createdAt").defaultNow().notNull()
+      },
+      (t2) => ({
+        userInteractionLogsOrganizationId: index(
+          "userInteractionLogs_organizationId_idx"
+        ).on(t2.organizationId),
+        userInteractionLogsCreatedAt: index("userInteractionLogs_createdAt_idx").on(
+          t2.createdAt
+        )
+      })
+    );
     yallaAdminAccessLinkNonces = pgTable(
       "yallaAdminAccessLinkNonces",
       {
@@ -1759,42 +1900,66 @@ var init_schema = __esm({
         createdAt: timestamp("createdAt").defaultNow().notNull()
       }
     );
-    complianceDeadlines = pgTable("complianceDeadlines", {
-      id: serial("id").primaryKey(),
-      organizationId: integer("organizationId").references(() => organizations.id),
-      frameworkCode: varchar("frameworkCode", { length: 50 }).notNull(),
-      title: varchar("title", { length: 255 }).notNull(),
-      description: text("description"),
-      deadlineDate: timestamp("deadlineDate").notNull(),
-      jurisdiction: deadlineJurisdictionEnum("jurisdiction").notNull(),
-      priority: deadlinePriorityEnum("priority").default("medium").notNull(),
-      status: deadlineStatusEnum("status").default("upcoming").notNull(),
-      notificationsSent: text("notificationsSent"),
-      assignedToUserId: integer("assignedToUserId").references(() => users.id),
-      completedAt: timestamp("completedAt"),
-      createdAt: timestamp("createdAt").defaultNow().notNull(),
-      updatedAt: timestamp("updatedAt").defaultNow().notNull()
-    });
-    auditLogs = pgTable("auditLogs", {
-      id: serial("id").primaryKey(),
-      userId: integer("userId").references(() => users.id),
-      localUserId: integer("localUserId").references(() => localUsers.id),
-      organizationId: integer("organizationId").references(() => organizations.id),
-      actorRole: varchar("actorRole", { length: 64 }),
-      category: auditLogCategoryEnum("category").notNull(),
-      action: varchar("action", { length: 120 }).notNull(),
-      entityType: varchar("entityType", { length: 120 }),
-      entityId: integer("entityId"),
-      targetEntity: varchar("targetEntity", { length: 255 }),
-      outcome: auditLogOutcomeEnum("outcome").default("success").notNull(),
-      payload: text("payload"),
-      ipHash: varchar("ipHash", { length: 64 }),
-      userAgent: varchar("userAgent", { length: 512 }),
-      // SHA-256 hash chaining each entry to its predecessor — makes silent edits
-      // or deletions of individual rows detectable by verification scripts.
-      chainHash: text("chainHash"),
-      createdAt: timestamp("createdAt").defaultNow().notNull()
-    });
+    complianceDeadlines = pgTable(
+      "complianceDeadlines",
+      {
+        id: serial("id").primaryKey(),
+        organizationId: integer("organizationId").references(
+          () => organizations.id
+        ),
+        frameworkCode: varchar("frameworkCode", { length: 50 }).notNull(),
+        title: varchar("title", { length: 255 }).notNull(),
+        description: text("description"),
+        deadlineDate: timestamp("deadlineDate").notNull(),
+        jurisdiction: deadlineJurisdictionEnum("jurisdiction").notNull(),
+        priority: deadlinePriorityEnum("priority").default("medium").notNull(),
+        status: deadlineStatusEnum("status").default("upcoming").notNull(),
+        notificationsSent: text("notificationsSent"),
+        assignedToUserId: integer("assignedToUserId").references(() => users.id),
+        completedAt: timestamp("completedAt"),
+        createdAt: timestamp("createdAt").defaultNow().notNull(),
+        updatedAt: timestamp("updatedAt").defaultNow().notNull()
+      },
+      (t2) => ({
+        complianceDeadlinesOrganizationId: index(
+          "complianceDeadlines_organizationId_idx"
+        ).on(t2.organizationId),
+        idxDeadlinesOrg: index("idx_deadlines_org").on(t2.organizationId)
+      })
+    );
+    auditLogs = pgTable(
+      "auditLogs",
+      {
+        id: serial("id").primaryKey(),
+        userId: integer("userId").references(() => users.id),
+        localUserId: integer("localUserId").references(() => localUsers.id),
+        organizationId: integer("organizationId").references(
+          () => organizations.id
+        ),
+        actorRole: varchar("actorRole", { length: 64 }),
+        category: auditLogCategoryEnum("category").notNull(),
+        action: varchar("action", { length: 120 }).notNull(),
+        entityType: varchar("entityType", { length: 120 }),
+        entityId: integer("entityId"),
+        targetEntity: varchar("targetEntity", { length: 255 }),
+        outcome: auditLogOutcomeEnum("outcome").default("success").notNull(),
+        payload: text("payload"),
+        ipHash: varchar("ipHash", { length: 64 }),
+        userAgent: varchar("userAgent", { length: 512 }),
+        // SHA-256 hash chaining each entry to its predecessor — makes silent edits
+        // or deletions of individual rows detectable by verification scripts.
+        chainHash: text("chainHash"),
+        createdAt: timestamp("createdAt").defaultNow().notNull()
+      },
+      (t2) => ({
+        auditLogsOrganizationId: index("auditLogs_organizationId_idx").on(
+          t2.organizationId
+        ),
+        auditLogsCreatedAt: index("auditLogs_createdAt_idx").on(t2.createdAt),
+        idxAuditlogsOrgid: index("idx_auditlogs_orgid").on(t2.organizationId),
+        idxAuditlogsCreatedat: index("idx_auditlogs_createdat").on(t2.createdAt)
+      })
+    );
     reportShares = pgTable("reportShares", {
       id: serial("id").primaryKey(),
       token: varchar("token", { length: 64 }).notNull().unique(),
@@ -1806,87 +1971,117 @@ var init_schema = __esm({
       expiresAt: timestamp("expiresAt").notNull(),
       createdAt: timestamp("createdAt").defaultNow().notNull()
     });
-    remediationTasks = pgTable("remediationTasks", {
-      id: serial("id").primaryKey(),
-      organizationId: integer("organizationId").notNull().references(() => organizations.id, { onDelete: "cascade" }),
-      vendorId: integer("vendorId"),
-      gapCode: varchar("gapCode", { length: 64 }),
-      title: varchar("title", { length: 255 }).notNull(),
-      description: text("description"),
-      severity: taskSeverityEnum("severity").notNull().default("medium"),
-      status: taskStatusEnum("status").notNull().default("open"),
-      assignedToUserId: integer("assignedToUserId"),
-      dueDate: timestamp("dueDate"),
-      notes: text("notes"),
-      createdAt: timestamp("createdAt").defaultNow().notNull(),
-      updatedAt: timestamp("updatedAt").defaultNow().notNull()
-    });
-    riskRegister = pgTable("riskRegister", {
-      id: serial("id").primaryKey(),
-      organizationId: integer("organizationId").notNull().references(() => organizations.id, { onDelete: "cascade" }),
-      title: varchar("title", { length: 255 }).notNull(),
-      description: text("description"),
-      category: riskCategoryEnum("category").notNull().default("operational"),
-      likelihood: integer("likelihood").notNull().default(3),
-      impact: integer("impact").notNull().default(3),
-      treatment: treatmentEnum("treatment").notNull().default("mitigate"),
-      status: riskStatusEnum("status").notNull().default("open"),
-      ownerId: integer("ownerId"),
-      vendorId: integer("vendorId"),
-      gapCode: varchar("gapCode", { length: 64 }),
-      controlReference: varchar("controlReference", { length: 128 }),
-      reviewDate: timestamp("reviewDate"),
-      notes: text("notes"),
-      createdAt: timestamp("createdAt").defaultNow().notNull(),
-      updatedAt: timestamp("updatedAt").defaultNow().notNull()
-    });
-    compliancePolicies = pgTable("compliancePolicies", {
-      id: serial("id").primaryKey(),
-      organizationId: integer("organizationId").notNull().references(() => organizations.id, { onDelete: "cascade" }),
-      policyCode: varchar("policyCode", { length: 64 }),
-      title: varchar("title", { length: 255 }).notNull(),
-      description: text("description"),
-      policyType: policyTypeEnum("policyType").notNull().default("policy"),
-      frameworks: text("frameworks"),
-      controlReferences: text("controlReferences"),
-      status: policyStatusEnum("status").notNull().default("draft"),
-      ownerId: integer("ownerId"),
-      reviewCycleMonths: integer("reviewCycleMonths").default(12),
-      lastApprovedAt: timestamp("lastApprovedAt"),
-      nextReviewAt: timestamp("nextReviewAt"),
-      version: varchar("version", { length: 20 }).default("1.0"),
-      documentUrl: varchar("documentUrl", { length: 512 }),
-      notes: text("notes"),
-      createdAt: timestamp("createdAt").defaultNow().notNull(),
-      updatedAt: timestamp("updatedAt").defaultNow().notNull()
-    });
-    complianceIncidents = pgTable("complianceIncidents", {
-      id: serial("id").primaryKey(),
-      organizationId: integer("organizationId").notNull().references(() => organizations.id, { onDelete: "cascade" }),
-      incidentCode: varchar("incidentCode", { length: 64 }),
-      title: varchar("title", { length: 255 }).notNull(),
-      description: text("description"),
-      incidentType: incidentTypeEnum("incidentType").default("other").notNull(),
-      severity: taskSeverityEnum("severity").default("medium").notNull(),
-      status: incidentStatusEnum("status").default("open").notNull(),
-      affectedFrameworks: text("affectedFrameworks"),
-      affectedVendorId: integer("affectedVendorId"),
-      affectedDataTypes: text("affectedDataTypes"),
-      affectedDataSubjects: integer("affectedDataSubjects"),
-      reportedById: integer("reportedById"),
-      occurredAt: timestamp("occurredAt"),
-      detectedAt: timestamp("detectedAt"),
-      containedAt: timestamp("containedAt"),
-      resolvedAt: timestamp("resolvedAt"),
-      regulatoryNotificationRequired: integer("regulatoryNotificationRequired").default(0).notNull(),
-      regulatoryNotificationSentAt: timestamp("regulatoryNotificationSentAt"),
-      notificationDeadlineHours: integer("notificationDeadlineHours").default(72),
-      rootCause: text("rootCause"),
-      lessonsLearned: text("lessonsLearned"),
-      notes: text("notes"),
-      createdAt: timestamp("createdAt").defaultNow().notNull(),
-      updatedAt: timestamp("updatedAt").defaultNow().notNull()
-    });
+    remediationTasks = pgTable(
+      "remediationTasks",
+      {
+        id: serial("id").primaryKey(),
+        organizationId: integer("organizationId").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+        vendorId: integer("vendorId"),
+        gapCode: varchar("gapCode", { length: 64 }),
+        title: varchar("title", { length: 255 }).notNull(),
+        description: text("description"),
+        severity: taskSeverityEnum("severity").notNull().default("medium"),
+        status: taskStatusEnum("status").notNull().default("open"),
+        assignedToUserId: integer("assignedToUserId"),
+        dueDate: timestamp("dueDate"),
+        notes: text("notes"),
+        createdAt: timestamp("createdAt").defaultNow().notNull(),
+        updatedAt: timestamp("updatedAt").defaultNow().notNull()
+      },
+      (t2) => ({
+        remediationTasksOrganizationId: index(
+          "remediationTasks_organizationId_idx"
+        ).on(t2.organizationId),
+        idxRemediationOrg: index("idx_remediation_org").on(t2.organizationId)
+      })
+    );
+    riskRegister = pgTable(
+      "riskRegister",
+      {
+        id: serial("id").primaryKey(),
+        organizationId: integer("organizationId").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+        title: varchar("title", { length: 255 }).notNull(),
+        description: text("description"),
+        category: riskCategoryEnum("category").notNull().default("operational"),
+        likelihood: integer("likelihood").notNull().default(3),
+        impact: integer("impact").notNull().default(3),
+        treatment: treatmentEnum("treatment").notNull().default("mitigate"),
+        status: riskStatusEnum("status").notNull().default("open"),
+        ownerId: integer("ownerId"),
+        vendorId: integer("vendorId"),
+        gapCode: varchar("gapCode", { length: 64 }),
+        controlReference: varchar("controlReference", { length: 128 }),
+        reviewDate: timestamp("reviewDate"),
+        notes: text("notes"),
+        createdAt: timestamp("createdAt").defaultNow().notNull(),
+        updatedAt: timestamp("updatedAt").defaultNow().notNull()
+      },
+      (t2) => ({
+        riskRegisterOrganizationId: index("riskRegister_organizationId_idx").on(
+          t2.organizationId
+        ),
+        idxRiskOrg: index("idx_risk_org").on(t2.organizationId)
+      })
+    );
+    compliancePolicies = pgTable(
+      "compliancePolicies",
+      {
+        id: serial("id").primaryKey(),
+        organizationId: integer("organizationId").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+        policyCode: varchar("policyCode", { length: 64 }),
+        title: varchar("title", { length: 255 }).notNull(),
+        description: text("description"),
+        policyType: policyTypeEnum("policyType").notNull().default("policy"),
+        frameworks: text("frameworks"),
+        controlReferences: text("controlReferences"),
+        status: policyStatusEnum("status").notNull().default("draft"),
+        ownerId: integer("ownerId"),
+        reviewCycleMonths: integer("reviewCycleMonths").default(12),
+        lastApprovedAt: timestamp("lastApprovedAt"),
+        nextReviewAt: timestamp("nextReviewAt"),
+        version: varchar("version", { length: 20 }).default("1.0"),
+        documentUrl: varchar("documentUrl", { length: 512 }),
+        notes: text("notes"),
+        createdAt: timestamp("createdAt").defaultNow().notNull(),
+        updatedAt: timestamp("updatedAt").defaultNow().notNull()
+      },
+      (t2) => ({
+        idxPoliciesOrg: index("idx_policies_org").on(t2.organizationId)
+      })
+    );
+    complianceIncidents = pgTable(
+      "complianceIncidents",
+      {
+        id: serial("id").primaryKey(),
+        organizationId: integer("organizationId").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+        incidentCode: varchar("incidentCode", { length: 64 }),
+        title: varchar("title", { length: 255 }).notNull(),
+        description: text("description"),
+        incidentType: incidentTypeEnum("incidentType").default("other").notNull(),
+        severity: taskSeverityEnum("severity").default("medium").notNull(),
+        status: incidentStatusEnum("status").default("open").notNull(),
+        affectedFrameworks: text("affectedFrameworks"),
+        affectedVendorId: integer("affectedVendorId"),
+        affectedDataTypes: text("affectedDataTypes"),
+        affectedDataSubjects: integer("affectedDataSubjects"),
+        reportedById: integer("reportedById"),
+        occurredAt: timestamp("occurredAt"),
+        detectedAt: timestamp("detectedAt"),
+        containedAt: timestamp("containedAt"),
+        resolvedAt: timestamp("resolvedAt"),
+        regulatoryNotificationRequired: integer("regulatoryNotificationRequired").default(0).notNull(),
+        regulatoryNotificationSentAt: timestamp("regulatoryNotificationSentAt"),
+        notificationDeadlineHours: integer("notificationDeadlineHours").default(72),
+        rootCause: text("rootCause"),
+        lessonsLearned: text("lessonsLearned"),
+        notes: text("notes"),
+        createdAt: timestamp("createdAt").defaultNow().notNull(),
+        updatedAt: timestamp("updatedAt").defaultNow().notNull()
+      },
+      (t2) => ({
+        idxIncidentsOrg: index("idx_incidents_org").on(t2.organizationId)
+      })
+    );
     auditSchedules = pgTable("auditSchedules", {
       id: serial("id").primaryKey(),
       organizationId: integer("organizationId").notNull().references(() => organizations.id, { onDelete: "cascade" }),
@@ -1906,42 +2101,54 @@ var init_schema = __esm({
       createdAt: timestamp("createdAt").defaultNow().notNull(),
       updatedAt: timestamp("updatedAt").defaultNow().notNull()
     });
-    ctemAssets = pgTable("ctemAssets", {
-      id: serial("id").primaryKey(),
-      organizationId: integer("organizationId").notNull().references(() => organizations.id, { onDelete: "cascade" }),
-      vendorId: integer("vendorId").references(() => vendors.id, {
-        onDelete: "set null"
-      }),
-      assetName: varchar("assetName", { length: 255 }).notNull(),
-      assetType: ctemAssetTypeEnum("assetType").notNull().default("other"),
-      ipDomain: varchar("ipDomain", { length: 255 }),
-      region: regionEnum("region").notNull().default("Global"),
-      isInternetFacing: integer("isInternetFacing").default(0).notNull(),
-      handlesPersonalData: integer("handlesPersonalData").default(0).notNull(),
-      handlesCriticalData: integer("handlesCriticalData").default(0).notNull(),
-      criticalityScore: integer("criticalityScore").default(5).notNull(),
-      status: assetStatusEnum("status").default("active").notNull(),
-      notes: text("notes"),
-      createdAt: timestamp("createdAt").defaultNow().notNull(),
-      updatedAt: timestamp("updatedAt").defaultNow().notNull()
-    });
-    ctemVulnerabilities = pgTable("ctemVulnerabilities", {
-      id: serial("id").primaryKey(),
-      assetId: integer("assetId").notNull().references(() => ctemAssets.id, { onDelete: "cascade" }),
-      cveId: varchar("cveId", { length: 64 }),
-      title: varchar("title", { length: 255 }).notNull(),
-      description: text("description"),
-      severity: vulnSeverityEnum("severity").notNull().default("medium"),
-      cvssScore: integer("cvssScore").default(0).notNull(),
-      exploitAvailable: integer("exploitAvailable").default(0).notNull(),
-      isConfirmed: integer("isConfirmed").default(0).notNull(),
-      isPatched: integer("isPatched").default(0).notNull(),
-      discoveredAt: timestamp("discoveredAt").defaultNow().notNull(),
-      patchedAt: timestamp("patchedAt"),
-      notes: text("notes"),
-      createdAt: timestamp("createdAt").defaultNow().notNull(),
-      updatedAt: timestamp("updatedAt").defaultNow().notNull()
-    });
+    ctemAssets = pgTable(
+      "ctemAssets",
+      {
+        id: serial("id").primaryKey(),
+        organizationId: integer("organizationId").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+        vendorId: integer("vendorId").references(() => vendors.id, {
+          onDelete: "set null"
+        }),
+        assetName: varchar("assetName", { length: 255 }).notNull(),
+        assetType: ctemAssetTypeEnum("assetType").notNull().default("other"),
+        ipDomain: varchar("ipDomain", { length: 255 }),
+        region: regionEnum("region").notNull().default("Global"),
+        isInternetFacing: integer("isInternetFacing").default(0).notNull(),
+        handlesPersonalData: integer("handlesPersonalData").default(0).notNull(),
+        handlesCriticalData: integer("handlesCriticalData").default(0).notNull(),
+        criticalityScore: integer("criticalityScore").default(5).notNull(),
+        status: assetStatusEnum("status").default("active").notNull(),
+        notes: text("notes"),
+        createdAt: timestamp("createdAt").defaultNow().notNull(),
+        updatedAt: timestamp("updatedAt").defaultNow().notNull()
+      },
+      (t2) => ({
+        idxCtemAssetsOrg: index("idx_ctem_assets_org").on(t2.organizationId)
+      })
+    );
+    ctemVulnerabilities = pgTable(
+      "ctemVulnerabilities",
+      {
+        id: serial("id").primaryKey(),
+        assetId: integer("assetId").notNull().references(() => ctemAssets.id, { onDelete: "cascade" }),
+        cveId: varchar("cveId", { length: 64 }),
+        title: varchar("title", { length: 255 }).notNull(),
+        description: text("description"),
+        severity: vulnSeverityEnum("severity").notNull().default("medium"),
+        cvssScore: integer("cvssScore").default(0).notNull(),
+        exploitAvailable: integer("exploitAvailable").default(0).notNull(),
+        isConfirmed: integer("isConfirmed").default(0).notNull(),
+        isPatched: integer("isPatched").default(0).notNull(),
+        discoveredAt: timestamp("discoveredAt").defaultNow().notNull(),
+        patchedAt: timestamp("patchedAt"),
+        notes: text("notes"),
+        createdAt: timestamp("createdAt").defaultNow().notNull(),
+        updatedAt: timestamp("updatedAt").defaultNow().notNull()
+      },
+      (t2) => ({
+        idxCtemVulnsAsset: index("idx_ctem_vulns_asset").on(t2.assetId)
+      })
+    );
     ctemAttackSimulations = pgTable("ctemAttackSimulations", {
       id: serial("id").primaryKey(),
       assetId: integer("assetId").notNull().references(() => ctemAssets.id, { onDelete: "cascade" }),
@@ -2056,91 +2263,117 @@ var init_schema = __esm({
       createdAt: timestamp("createdAt").defaultNow().notNull(),
       updatedAt: timestamp("updatedAt").defaultNow().notNull()
     });
-    complianceEvidence = pgTable("complianceEvidence", {
-      id: serial("id").primaryKey(),
-      organizationId: integer("organizationId").notNull().references(() => organizations.id, { onDelete: "cascade" }),
-      sourceType: evidenceSourceTypeEnum("sourceType").notNull().default("general"),
-      sourceId: integer("sourceId"),
-      title: varchar("title", { length: 255 }).notNull(),
-      url: varchar("url", { length: 1024 }).notNull(),
-      description: text("description"),
-      addedByUserId: integer("addedByUserId").references(() => localUsers.id, {
-        onDelete: "set null"
-      }),
-      tags: varchar("tags", { length: 512 }),
-      createdAt: timestamp("createdAt").defaultNow().notNull(),
-      updatedAt: timestamp("updatedAt").defaultNow().notNull()
-    });
-    dsrRequests = pgTable("dsrRequests", {
-      id: serial("id").primaryKey(),
-      organizationId: integer("organizationId").notNull().references(() => organizations.id, { onDelete: "cascade" }),
-      requestType: dsrRequestTypeEnum("requestType").notNull(),
-      jurisdiction: dsrJurisdictionEnum("jurisdiction").notNull().default("Other"),
-      requesterName: varchar("requesterName", { length: 255 }).notNull(),
-      requesterEmail: varchar("requesterEmail", { length: 320 }).notNull(),
-      description: text("description"),
-      status: dsrStatusEnum("status").notNull().default("received"),
-      priority: dsrPriorityEnum("priority").notNull().default("normal"),
-      dueDate: timestamp("dueDate").notNull(),
-      completedAt: timestamp("completedAt"),
-      assignedToUserId: integer("assignedToUserId").references(
-        () => localUsers.id,
-        { onDelete: "set null" }
-      ),
-      notes: text("notes"),
-      createdAt: timestamp("createdAt").defaultNow().notNull(),
-      updatedAt: timestamp("updatedAt").defaultNow().notNull()
-    });
-    serviceRequests = pgTable("serviceRequests", {
-      id: serial("id").primaryKey(),
-      organizationId: integer("organizationId").notNull().references(() => organizations.id, { onDelete: "cascade" }),
-      requestedByUserId: integer("requestedByUserId").references(
-        () => localUsers.id,
-        { onDelete: "set null" }
-      ),
-      serviceType: serviceTypeEnum("serviceType").notNull(),
-      title: varchar("title", { length: 255 }).notNull(),
-      description: text("description").notNull(),
-      scopeDetails: text("scopeDetails"),
-      preferredStartDate: timestamp("preferredStartDate"),
-      budgetRange: varchar("budgetRange", { length: 120 }),
-      priority: servicePriorityEnum("priority").default("medium").notNull(),
-      status: serviceStatusEnum("status").default("submitted").notNull(),
-      assignedToUserId: integer("assignedToUserId").references(
-        () => localUsers.id,
-        { onDelete: "set null" }
-      ),
-      internalNotes: text("internalNotes"),
-      clientResponse: text("clientResponse"),
-      respondedAt: timestamp("respondedAt"),
-      completedAt: timestamp("completedAt"),
-      createdAt: timestamp("createdAt").defaultNow().notNull(),
-      updatedAt: timestamp("updatedAt").defaultNow().notNull()
-    });
-    assetInventory = pgTable("assetInventory", {
-      id: serial("id").primaryKey(),
-      organizationId: integer("organizationId").notNull().references(() => organizations.id, { onDelete: "cascade" }),
-      name: varchar("name", { length: 255 }).notNull(),
-      assetType: inventoryAssetTypeEnum("assetType").notNull(),
-      identifier: varchar("identifier", { length: 512 }),
-      owner: varchar("owner", { length: 255 }),
-      location: varchar("location", { length: 255 }),
-      criticality: criticalityEnum("criticality").default("medium").notNull(),
-      exposure: exposureEnum("exposure").default("internal").notNull(),
-      status: inventoryStatusEnum("status").default("active").notNull(),
-      riskScore: integer("riskScore").default(0).notNull(),
-      platform: varchar("platform", { length: 120 }),
-      version: varchar("version", { length: 120 }),
-      lastScannedAt: timestamp("lastScannedAt"),
-      openVulnCount: integer("openVulnCount").default(0).notNull(),
-      tags: varchar("tags", { length: 512 }),
-      notes: text("notes"),
-      addedByUserId: integer("addedByUserId").references(() => localUsers.id, {
-        onDelete: "set null"
-      }),
-      createdAt: timestamp("createdAt").defaultNow().notNull(),
-      updatedAt: timestamp("updatedAt").defaultNow().notNull()
-    });
+    complianceEvidence = pgTable(
+      "complianceEvidence",
+      {
+        id: serial("id").primaryKey(),
+        organizationId: integer("organizationId").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+        sourceType: evidenceSourceTypeEnum("sourceType").notNull().default("general"),
+        sourceId: integer("sourceId"),
+        title: varchar("title", { length: 255 }).notNull(),
+        url: varchar("url", { length: 1024 }).notNull(),
+        description: text("description"),
+        addedByUserId: integer("addedByUserId").references(() => localUsers.id, {
+          onDelete: "set null"
+        }),
+        tags: varchar("tags", { length: 512 }),
+        createdAt: timestamp("createdAt").defaultNow().notNull(),
+        updatedAt: timestamp("updatedAt").defaultNow().notNull()
+      },
+      (t2) => ({
+        idxEvidenceOrg: index("idx_evidence_org").on(t2.organizationId)
+      })
+    );
+    dsrRequests = pgTable(
+      "dsrRequests",
+      {
+        id: serial("id").primaryKey(),
+        organizationId: integer("organizationId").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+        requestType: dsrRequestTypeEnum("requestType").notNull(),
+        jurisdiction: dsrJurisdictionEnum("jurisdiction").notNull().default("Other"),
+        requesterName: varchar("requesterName", { length: 255 }).notNull(),
+        requesterEmail: varchar("requesterEmail", { length: 320 }).notNull(),
+        description: text("description"),
+        status: dsrStatusEnum("status").notNull().default("received"),
+        priority: dsrPriorityEnum("priority").notNull().default("normal"),
+        dueDate: timestamp("dueDate").notNull(),
+        completedAt: timestamp("completedAt"),
+        assignedToUserId: integer("assignedToUserId").references(
+          () => localUsers.id,
+          { onDelete: "set null" }
+        ),
+        notes: text("notes"),
+        createdAt: timestamp("createdAt").defaultNow().notNull(),
+        updatedAt: timestamp("updatedAt").defaultNow().notNull()
+      },
+      (t2) => ({
+        idxDsrOrg: index("idx_dsr_org").on(t2.organizationId)
+      })
+    );
+    serviceRequests = pgTable(
+      "serviceRequests",
+      {
+        id: serial("id").primaryKey(),
+        organizationId: integer("organizationId").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+        requestedByUserId: integer("requestedByUserId").references(
+          () => localUsers.id,
+          { onDelete: "set null" }
+        ),
+        serviceType: serviceTypeEnum("serviceType").notNull(),
+        title: varchar("title", { length: 255 }).notNull(),
+        description: text("description").notNull(),
+        scopeDetails: text("scopeDetails"),
+        preferredStartDate: timestamp("preferredStartDate"),
+        budgetRange: varchar("budgetRange", { length: 120 }),
+        priority: servicePriorityEnum("priority").default("medium").notNull(),
+        status: serviceStatusEnum("status").default("submitted").notNull(),
+        assignedToUserId: integer("assignedToUserId").references(
+          () => localUsers.id,
+          { onDelete: "set null" }
+        ),
+        internalNotes: text("internalNotes"),
+        clientResponse: text("clientResponse"),
+        respondedAt: timestamp("respondedAt"),
+        completedAt: timestamp("completedAt"),
+        createdAt: timestamp("createdAt").defaultNow().notNull(),
+        updatedAt: timestamp("updatedAt").defaultNow().notNull()
+      },
+      (t2) => ({
+        idxServiceRequestsOrg: index("idx_service_requests_org").on(
+          t2.organizationId
+        )
+      })
+    );
+    assetInventory = pgTable(
+      "assetInventory",
+      {
+        id: serial("id").primaryKey(),
+        organizationId: integer("organizationId").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+        name: varchar("name", { length: 255 }).notNull(),
+        assetType: inventoryAssetTypeEnum("assetType").notNull(),
+        identifier: varchar("identifier", { length: 512 }),
+        owner: varchar("owner", { length: 255 }),
+        location: varchar("location", { length: 255 }),
+        criticality: criticalityEnum("criticality").default("medium").notNull(),
+        exposure: exposureEnum("exposure").default("internal").notNull(),
+        status: inventoryStatusEnum("status").default("active").notNull(),
+        riskScore: integer("riskScore").default(0).notNull(),
+        platform: varchar("platform", { length: 120 }),
+        version: varchar("version", { length: 120 }),
+        lastScannedAt: timestamp("lastScannedAt"),
+        openVulnCount: integer("openVulnCount").default(0).notNull(),
+        tags: varchar("tags", { length: 512 }),
+        notes: text("notes"),
+        addedByUserId: integer("addedByUserId").references(() => localUsers.id, {
+          onDelete: "set null"
+        }),
+        createdAt: timestamp("createdAt").defaultNow().notNull(),
+        updatedAt: timestamp("updatedAt").defaultNow().notNull()
+      },
+      (t2) => ({
+        idxAssetInventoryOrg: index("idx_asset_inventory_org").on(t2.organizationId)
+      })
+    );
     securityMaturityAssessments = pgTable(
       "securityMaturityAssessments",
       {
@@ -2169,62 +2402,104 @@ var init_schema = __esm({
         updatedAt: timestamp("updatedAt").defaultNow().notNull()
       }
     );
-    threatIntelItems = pgTable("threatIntelItems", {
-      id: serial("id").primaryKey(),
-      organizationId: integer("organizationId").references(() => organizations.id, {
-        onDelete: "cascade"
-      }),
-      title: varchar("title", { length: 255 }).notNull(),
-      summary: text("summary").notNull(),
-      threatActor: varchar("threatActor", { length: 180 }),
-      category: threatCategoryEnum("category").notNull(),
-      severity: threatSeverityEnum("severity").default("medium").notNull(),
-      tlp: tlpEnum("tlp").default("white").notNull(),
-      affectedSectors: varchar("affectedSectors", { length: 512 }),
-      indicators: text("indicators"),
-      referenceUrl: varchar("referenceUrl", { length: 1024 }),
-      cveId: varchar("cveId", { length: 32 }),
-      cvssScore: varchar("cvssScore", { length: 8 }),
-      isActive: integer("isActive").default(1).notNull(),
-      createdByUserId: integer("createdByUserId").references(() => localUsers.id, {
-        onDelete: "set null"
-      }),
-      publishedAt: timestamp("publishedAt").defaultNow().notNull(),
-      createdAt: timestamp("createdAt").defaultNow().notNull(),
-      updatedAt: timestamp("updatedAt").defaultNow().notNull()
-    });
-    yallaAdminSessions = pgTable("yallaAdminSessions", {
-      id: varchar("id", { length: 64 }).primaryKey().notNull(),
-      adminUsername: varchar("adminUsername", { length: 120 }).notNull(),
-      ipAddress: varchar("ipAddress", { length: 64 }).notNull(),
-      userAgent: varchar("userAgent", { length: 512 }),
-      createdAt: timestamp("createdAt").defaultNow().notNull(),
-      expiresAt: timestamp("expiresAt").notNull(),
-      lastSeenAt: timestamp("lastSeenAt").defaultNow().notNull(),
-      isRevoked: integer("isRevoked").default(0).notNull()
-    });
-    yallaAdminAuditLogs = pgTable("yallaAdminAuditLogs", {
-      id: serial("id").primaryKey(),
-      sessionId: varchar("sessionId", { length: 64 }),
-      adminUsername: varchar("adminUsername", { length: 120 }).notNull(),
-      action: varchar("action", { length: 120 }).notNull(),
-      target: varchar("target", { length: 255 }),
-      ipAddress: varchar("ipAddress", { length: 64 }).notNull(),
-      payload: text("payload"),
-      createdAt: timestamp("createdAt").defaultNow().notNull()
-    });
-    otpCodes = pgTable("otpCodes", {
-      id: serial("id").primaryKey(),
-      identifier: varchar("identifier", { length: 320 }).notNull(),
-      // email or phone number
-      codeHash: varchar("codeHash", { length: 64 }).notNull(),
-      // SHA-256 of OTP
-      purpose: varchar("purpose", { length: 32 }).notNull().default("login"),
-      // login | register
-      expiresAt: timestamp("expiresAt").notNull(),
-      attempts: integer("attempts").default(0).notNull(),
-      createdAt: timestamp("createdAt").defaultNow().notNull()
-    });
+    threatIntelItems = pgTable(
+      "threatIntelItems",
+      {
+        id: serial("id").primaryKey(),
+        organizationId: integer("organizationId").references(
+          () => organizations.id,
+          {
+            onDelete: "cascade"
+          }
+        ),
+        title: varchar("title", { length: 255 }).notNull(),
+        summary: text("summary").notNull(),
+        threatActor: varchar("threatActor", { length: 180 }),
+        category: threatCategoryEnum("category").notNull(),
+        severity: threatSeverityEnum("severity").default("medium").notNull(),
+        tlp: tlpEnum("tlp").default("white").notNull(),
+        affectedSectors: varchar("affectedSectors", { length: 512 }),
+        indicators: text("indicators"),
+        referenceUrl: varchar("referenceUrl", { length: 1024 }),
+        cveId: varchar("cveId", { length: 32 }),
+        cvssScore: varchar("cvssScore", { length: 8 }),
+        isActive: integer("isActive").default(1).notNull(),
+        createdByUserId: integer("createdByUserId").references(
+          () => localUsers.id,
+          {
+            onDelete: "set null"
+          }
+        ),
+        publishedAt: timestamp("publishedAt").defaultNow().notNull(),
+        createdAt: timestamp("createdAt").defaultNow().notNull(),
+        updatedAt: timestamp("updatedAt").defaultNow().notNull()
+      },
+      (t2) => ({
+        idxThreatIntelOrg: index("idx_threat_intel_org").on(t2.organizationId)
+      })
+    );
+    yallaAdminSessions = pgTable(
+      "yallaAdminSessions",
+      {
+        id: varchar("id", { length: 64 }).primaryKey().notNull(),
+        adminUsername: varchar("adminUsername", { length: 120 }).notNull(),
+        ipAddress: varchar("ipAddress", { length: 64 }).notNull(),
+        userAgent: varchar("userAgent", { length: 512 }),
+        createdAt: timestamp("createdAt").defaultNow().notNull(),
+        expiresAt: timestamp("expiresAt").notNull(),
+        lastSeenAt: timestamp("lastSeenAt").defaultNow().notNull(),
+        isRevoked: integer("isRevoked").default(0).notNull()
+      },
+      (t2) => ({
+        yallaAdminSessionsAdminUsername: index(
+          "yallaAdminSessions_adminUsername_idx"
+        ).on(t2.adminUsername),
+        yallaAdminSessionsExpiresAt: index("yallaAdminSessions_expiresAt_idx").on(
+          t2.expiresAt
+        )
+      })
+    );
+    yallaAdminAuditLogs = pgTable(
+      "yallaAdminAuditLogs",
+      {
+        id: serial("id").primaryKey(),
+        sessionId: varchar("sessionId", { length: 64 }),
+        adminUsername: varchar("adminUsername", { length: 120 }).notNull(),
+        action: varchar("action", { length: 120 }).notNull(),
+        target: varchar("target", { length: 255 }),
+        ipAddress: varchar("ipAddress", { length: 64 }).notNull(),
+        payload: text("payload"),
+        createdAt: timestamp("createdAt").defaultNow().notNull()
+      },
+      (t2) => ({
+        yallaAdminAuditAdminUsername: index("yallaAdminAudit_adminUsername_idx").on(
+          t2.adminUsername
+        ),
+        yallaAdminAuditAction: index("yallaAdminAudit_action_idx").on(t2.action),
+        yallaAdminAuditCreatedAt: index("yallaAdminAudit_createdAt_idx").on(
+          t2.createdAt
+        )
+      })
+    );
+    otpCodes = pgTable(
+      "otpCodes",
+      {
+        id: serial("id").primaryKey(),
+        identifier: varchar("identifier", { length: 320 }).notNull(),
+        // email or phone number
+        codeHash: varchar("codeHash", { length: 64 }).notNull(),
+        // SHA-256 of OTP
+        purpose: varchar("purpose", { length: 32 }).notNull().default("login"),
+        // login | register
+        expiresAt: timestamp("expiresAt").notNull(),
+        attempts: integer("attempts").default(0).notNull(),
+        createdAt: timestamp("createdAt").defaultNow().notNull()
+      },
+      (t2) => ({
+        otpCodesIdentifier: index("otpCodes_identifier_idx").on(t2.identifier),
+        otpCodesExpiresAt: index("otpCodes_expiresAt_idx").on(t2.expiresAt)
+      })
+    );
     knowledgeGraphNodeKindEnum = pgEnum("knowledgeGraphNodeKind", [
       "region",
       "framework",
@@ -3311,7 +3586,7 @@ __export(rateLimiter_exports, {
   resetRateLimit: () => resetRateLimit
 });
 import Redis from "ioredis";
-import { sql } from "drizzle-orm";
+import { sql as sql2 } from "drizzle-orm";
 function getRedis() {
   if (_redisInitialised) return _redis;
   _redisInitialised = true;
@@ -3339,7 +3614,7 @@ function getRedis() {
 async function ensureRateLimitTable(db) {
   if (_pgTableEnsured) return;
   try {
-    await db.execute(sql`
+    await db.execute(sql2`
       CREATE TABLE IF NOT EXISTS "rateLimitWindows" (
         "key" text NOT NULL,
         "windowIndex" bigint NOT NULL,
@@ -3358,7 +3633,7 @@ async function tryPostgresIncrement(key, windowIndex) {
     const db = await getDb();
     if (!db) return null;
     await ensureRateLimitTable(db);
-    const result = await db.execute(sql`
+    const result = await db.execute(sql2`
       INSERT INTO "rateLimitWindows" ("key", "windowIndex", "count")
       VALUES (${key}, ${windowIndex}, 1)
       ON CONFLICT ("key", "windowIndex")
@@ -3371,7 +3646,7 @@ async function tryPostgresIncrement(key, windowIndex) {
     if (!Number.isFinite(count6)) return null;
     if (Math.random() < 0.01) {
       void db.execute(
-        sql`DELETE FROM "rateLimitWindows" WHERE "createdAt" < now() - interval '1 day'`
+        sql2`DELETE FROM "rateLimitWindows" WHERE "createdAt" < now() - interval '1 day'`
       ).catch(() => {
       });
     }
@@ -3385,7 +3660,7 @@ async function tryPostgresCount(key, windowIndex) {
   try {
     const db = await getDb();
     if (!db) return null;
-    const result = await db.execute(sql`
+    const result = await db.execute(sql2`
       SELECT "count" FROM "rateLimitWindows"
       WHERE "key" = ${key} AND "windowIndex" = ${windowIndex}
       LIMIT 1
@@ -3404,7 +3679,7 @@ async function tryPostgresReset(key, windowIndex) {
     const db = await getDb();
     if (!db) return;
     await db.execute(
-      sql`DELETE FROM "rateLimitWindows" WHERE "key" = ${key} AND "windowIndex" = ${windowIndex}`
+      sql2`DELETE FROM "rateLimitWindows" WHERE "key" = ${key} AND "windowIndex" = ${windowIndex}`
     );
   } catch {
   }
@@ -3525,6 +3800,128 @@ var init_rateLimiter = __esm({
     }, 5 * 6e4);
     _pruneInterval.unref();
     _pgTableEnsured = false;
+  }
+});
+
+// server/services/local-jwt.ts
+var local_jwt_exports = {};
+__export(local_jwt_exports, {
+  COOKIE_MAX_AGE_S: () => COOKIE_MAX_AGE_S,
+  LOCAL_AUTH_COOKIE: () => LOCAL_AUTH_COOKIE,
+  cookieOptions: () => cookieOptions,
+  createLocalMemoryUser: () => createLocalMemoryUser,
+  getSessionTokenFromRequest: () => getSessionTokenFromRequest,
+  isLocalMemoryFallbackEnabled: () => isLocalMemoryFallbackEnabled,
+  localMemoryUsers: () => localMemoryUsers,
+  parseJwtUserId: () => parseJwtUserId,
+  resolveLocalSession: () => resolveLocalSession,
+  signJwt: () => signJwt,
+  verifyJwt: () => verifyJwt
+});
+import * as jose from "jose";
+import { parse as parseCookieHeader3 } from "cookie";
+import { eq as eq4 } from "drizzle-orm";
+function cookieOptions() {
+  const isSecure = !ENV.isDevelopment;
+  return {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: isSecure,
+    maxAge: COOKIE_MAX_AGE_S * 1e3,
+    path: "/"
+  };
+}
+async function signJwt(payload, ttl) {
+  const secret = new TextEncoder().encode(ENV.cookieSecret);
+  return new jose.SignJWT(payload).setProtectedHeader({ alg: "HS256" }).setIssuedAt().setExpirationTime(ttl ?? `${COOKIE_MAX_AGE_S}s`).sign(secret);
+}
+async function verifyJwt(token) {
+  try {
+    const secret = new TextEncoder().encode(ENV.cookieSecret);
+    const { payload } = await jose.jwtVerify(token, secret);
+    return payload;
+  } catch {
+    return null;
+  }
+}
+function parseJwtUserId(sub) {
+  if (typeof sub === "number" && Number.isFinite(sub)) return sub;
+  if (typeof sub === "string" && sub.trim().length > 0) {
+    const parsed = Number.parseInt(sub, 10);
+    if (Number.isFinite(parsed)) return parsed;
+  }
+  return null;
+}
+function getSessionTokenFromRequest(req) {
+  const fromParsedCookie = req.cookies?.[LOCAL_AUTH_COOKIE];
+  if (fromParsedCookie) return fromParsedCookie;
+  const rawCookieHeader = req.headers?.cookie;
+  if (typeof rawCookieHeader !== "string" || rawCookieHeader.length === 0)
+    return null;
+  const parsed = parseCookieHeader3(rawCookieHeader);
+  return parsed[LOCAL_AUTH_COOKIE] ?? null;
+}
+function isLocalMemoryFallbackEnabled() {
+  return ENV.isDevelopment && ENV.allowInMemoryPersistenceFallback;
+}
+function createLocalMemoryUser(input) {
+  const now = /* @__PURE__ */ new Date();
+  const row = {
+    id: _localMemoryUserId++,
+    name: input.name,
+    email: input.email,
+    passwordHash: input.passwordHash,
+    userType: input.userType,
+    companyName: input.companyName ?? null,
+    jobTitle: input.jobTitle ?? null,
+    industry: input.industry ?? null,
+    complianceResponsibility: input.complianceResponsibility ?? null,
+    preferredLocale: input.preferredLocale,
+    status: input.status ?? "active",
+    lastSignedIn: now,
+    totpSecret: null,
+    mfaEnabled: 0,
+    mfaBackupCodes: null,
+    phoneNumber: null,
+    verifiedAt: null,
+    lastMfaVerifiedAt: null,
+    firstLoginEmailSent: 0,
+    createdAt: now,
+    updatedAt: now
+  };
+  localMemoryUsers.unshift(row);
+  return row;
+}
+async function resolveLocalSession(req) {
+  const token = getSessionTokenFromRequest(req);
+  if (!token) return null;
+  const payload = await verifyJwt(token);
+  if (!payload) return null;
+  if (payload.type !== "local" || payload.purpose != null) return null;
+  const userId = parseJwtUserId(payload.sub);
+  if (!userId) return null;
+  const db = await getDb();
+  if (db) {
+    const [row] = await db.select().from(localUsers).where(eq4(localUsers.id, userId)).limit(1);
+    return row && row.status !== "suspended" ? row : null;
+  }
+  if (isLocalMemoryFallbackEnabled()) {
+    const user = localMemoryUsers.find((u) => u.id === userId);
+    return user && user.status !== "suspended" ? user : null;
+  }
+  return null;
+}
+var LOCAL_AUTH_COOKIE, COOKIE_MAX_AGE_S, _localMemoryUserId, localMemoryUsers;
+var init_local_jwt = __esm({
+  "server/services/local-jwt.ts"() {
+    "use strict";
+    init_schema();
+    init_db();
+    init_env();
+    LOCAL_AUTH_COOKIE = "djac_local_session";
+    COOKIE_MAX_AGE_S = 60 * 60 * 24 * 7;
+    _localMemoryUserId = 1;
+    localMemoryUsers = [];
   }
 });
 
@@ -5138,7 +5535,7 @@ var init_pipeline = __esm({
 });
 
 // server/ai/persistence.ts
-import { and as and4, desc as desc4, eq as eq6 } from "drizzle-orm";
+import { and as and5, desc as desc5, eq as eq8 } from "drizzle-orm";
 async function persistAssessmentReport(report, shouldPersist) {
   if (!shouldPersist) {
     return {
@@ -5176,13 +5573,13 @@ async function persistAssessmentReport(report, shouldPersist) {
     const findingsJson = JSON.stringify(row.findings);
     const recommendationsJson = JSON.stringify(row.recommendations);
     const latestExisting = await db.select().from(vendorAssessments).where(
-      and4(
-        eq6(vendorAssessments.vendorId, report.assessment.vendorId),
-        eq6(vendorAssessments.frameworkId, frameworkId)
+      and5(
+        eq8(vendorAssessments.vendorId, report.assessment.vendorId),
+        eq8(vendorAssessments.frameworkId, frameworkId)
       )
     ).orderBy(
-      desc4(vendorAssessments.assessmentDate),
-      desc4(vendorAssessments.id)
+      desc5(vendorAssessments.assessmentDate),
+      desc5(vendorAssessments.id)
     ).limit(1);
     const existing = latestExisting[0];
     if (existing && existing.complianceScore === row.complianceScore && existing.riskLevel === row.riskLevel && existing.status === row.status && (existing.findings ?? "") === findingsJson && (existing.recommendations ?? "") === recommendationsJson) {
@@ -5219,7 +5616,7 @@ async function persistAssessmentReport(report, shouldPersist) {
       const rows = await db.select({
         id: complianceControls.id,
         controlCode: complianceControls.controlCode
-      }).from(complianceControls).where(eq6(complianceControls.frameworkId, frameworkId));
+      }).from(complianceControls).where(eq8(complianceControls.frameworkId, frameworkId));
       controls = rows;
       controlCache.set(frameworkId, controls);
     }
@@ -5421,7 +5818,7 @@ var init_agent_registry = __esm({
 // server/ai/queue.ts
 import { randomUUID } from "crypto";
 import { mkdir, readFile, rm, writeFile } from "fs/promises";
-import path2 from "path";
+import path from "path";
 function nowIso() {
   return (/* @__PURE__ */ new Date()).toISOString();
 }
@@ -5645,7 +6042,7 @@ var init_queue = __esm({
         if (!this.historyFilePath) {
           return "";
         }
-        return path2.isAbsolute(this.historyFilePath) ? this.historyFilePath : path2.resolve(process.cwd(), this.historyFilePath);
+        return path.isAbsolute(this.historyFilePath) ? this.historyFilePath : path.resolve(process.cwd(), this.historyFilePath);
       }
       async loadHistory() {
         const historyPath = this.resolveHistoryPath();
@@ -5719,7 +6116,7 @@ var init_queue = __esm({
           version: 1,
           snapshots
         };
-        await mkdir(path2.dirname(historyPath), { recursive: true });
+        await mkdir(path.dirname(historyPath), { recursive: true });
         await writeFile(historyPath, JSON.stringify(payload, null, 2), "utf-8");
         this.historyLastSavedAt = nowIso();
       }
@@ -6215,7 +6612,7 @@ __export(email_exports, {
   sendEmail: () => sendEmail
 });
 import nodemailer from "nodemailer";
-import { sql as sql3 } from "drizzle-orm";
+import { sql as sql4 } from "drizzle-orm";
 async function logEmailDelivery(payload, status, errorMessage) {
   await logDelivery(
     {
@@ -6232,10 +6629,10 @@ async function logDelivery(payload, status, errorMessage) {
   try {
     const db = await getDb();
     if (!db) return;
-    await db.execute(sql3`
+    await db.execute(sql4`
             INSERT INTO "email_log" ("template", "recipient", "subject", "status", "sent_at", "error_message")
             VALUES ('transactional', ${payload.to}, ${payload.subject}, ${status},
-                    ${status === "sent" ? sql3`NOW()` : sql3`NULL`},
+                    ${status === "sent" ? sql4`NOW()` : sql4`NULL`},
                     ${errorMessage ?? null})
         `);
   } catch {
@@ -6291,10 +6688,7 @@ ${payload.text ?? payload.html}
       subject: payload.subject
     });
     console.info(
-      `[EMAIL] Content (not delivered): ${payload.subject} \u2014 ${payload.text ?? ""}`.slice(
-        0,
-        300
-      )
+      `[EMAIL] Undelivered message: subject="${payload.subject}" (body redacted)`
     );
     await logDelivery(payload, "failed", err.message.slice(0, 500));
     return false;
@@ -6306,126 +6700,6 @@ var init_email = __esm({
     init_env();
     init_db();
     init_sentry();
-  }
-});
-
-// server/services/local-jwt.ts
-var local_jwt_exports = {};
-__export(local_jwt_exports, {
-  COOKIE_MAX_AGE_S: () => COOKIE_MAX_AGE_S,
-  LOCAL_AUTH_COOKIE: () => LOCAL_AUTH_COOKIE,
-  cookieOptions: () => cookieOptions,
-  createLocalMemoryUser: () => createLocalMemoryUser,
-  getSessionTokenFromRequest: () => getSessionTokenFromRequest,
-  isLocalMemoryFallbackEnabled: () => isLocalMemoryFallbackEnabled,
-  localMemoryUsers: () => localMemoryUsers,
-  parseJwtUserId: () => parseJwtUserId,
-  resolveLocalSession: () => resolveLocalSession,
-  signJwt: () => signJwt,
-  verifyJwt: () => verifyJwt
-});
-import * as jose from "jose";
-import { parse as parseCookieHeader2 } from "cookie";
-import { eq as eq10 } from "drizzle-orm";
-function cookieOptions() {
-  const isSecure = !ENV.isDevelopment;
-  return {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: isSecure,
-    maxAge: COOKIE_MAX_AGE_S * 1e3,
-    path: "/"
-  };
-}
-async function signJwt(payload, ttl) {
-  const secret = new TextEncoder().encode(ENV.cookieSecret);
-  return new jose.SignJWT(payload).setProtectedHeader({ alg: "HS256" }).setIssuedAt().setExpirationTime(ttl ?? `${COOKIE_MAX_AGE_S}s`).sign(secret);
-}
-async function verifyJwt(token) {
-  try {
-    const secret = new TextEncoder().encode(ENV.cookieSecret);
-    const { payload } = await jose.jwtVerify(token, secret);
-    return payload;
-  } catch {
-    return null;
-  }
-}
-function parseJwtUserId(sub) {
-  if (typeof sub === "number" && Number.isFinite(sub)) return sub;
-  if (typeof sub === "string" && sub.trim().length > 0) {
-    const parsed = Number.parseInt(sub, 10);
-    if (Number.isFinite(parsed)) return parsed;
-  }
-  return null;
-}
-function getSessionTokenFromRequest(req) {
-  const fromParsedCookie = req.cookies?.[LOCAL_AUTH_COOKIE];
-  if (fromParsedCookie) return fromParsedCookie;
-  const rawCookieHeader = req.headers?.cookie;
-  if (typeof rawCookieHeader !== "string" || rawCookieHeader.length === 0)
-    return null;
-  const parsed = parseCookieHeader2(rawCookieHeader);
-  return parsed[LOCAL_AUTH_COOKIE] ?? null;
-}
-function isLocalMemoryFallbackEnabled() {
-  return ENV.isDevelopment && ENV.allowInMemoryPersistenceFallback;
-}
-function createLocalMemoryUser(input) {
-  const now = /* @__PURE__ */ new Date();
-  const row = {
-    id: _localMemoryUserId++,
-    name: input.name,
-    email: input.email,
-    passwordHash: input.passwordHash,
-    userType: input.userType,
-    companyName: input.companyName ?? null,
-    jobTitle: input.jobTitle ?? null,
-    industry: input.industry ?? null,
-    complianceResponsibility: input.complianceResponsibility ?? null,
-    preferredLocale: input.preferredLocale,
-    status: input.status ?? "active",
-    lastSignedIn: now,
-    totpSecret: null,
-    mfaEnabled: 0,
-    mfaBackupCodes: null,
-    phoneNumber: null,
-    verifiedAt: null,
-    lastMfaVerifiedAt: null,
-    firstLoginEmailSent: 0,
-    createdAt: now,
-    updatedAt: now
-  };
-  localMemoryUsers.unshift(row);
-  return row;
-}
-async function resolveLocalSession(req) {
-  const token = getSessionTokenFromRequest(req);
-  if (!token) return null;
-  const payload = await verifyJwt(token);
-  if (!payload) return null;
-  const userId = parseJwtUserId(payload.sub);
-  if (!userId) return null;
-  const db = await getDb();
-  if (db) {
-    const [row] = await db.select().from(localUsers).where(eq10(localUsers.id, userId)).limit(1);
-    return row ?? null;
-  }
-  if (isLocalMemoryFallbackEnabled()) {
-    return localMemoryUsers.find((u) => u.id === userId) ?? null;
-  }
-  return null;
-}
-var LOCAL_AUTH_COOKIE, COOKIE_MAX_AGE_S, _localMemoryUserId, localMemoryUsers;
-var init_local_jwt = __esm({
-  "server/services/local-jwt.ts"() {
-    "use strict";
-    init_schema();
-    init_db();
-    init_env();
-    LOCAL_AUTH_COOKIE = "djac_local_session";
-    COOKIE_MAX_AGE_S = 60 * 60 * 24 * 7;
-    _localMemoryUserId = 1;
-    localMemoryUsers = [];
   }
 });
 
@@ -6455,7 +6729,7 @@ __export(compliance_db_exports, {
   getVendorById: () => getVendorById,
   getVendorsByUser: () => getVendorsByUser
 });
-import { and as and8, eq as eq14, or as or3 } from "drizzle-orm";
+import { and as and9, eq as eq15, or as or4 } from "drizzle-orm";
 function normalizeRelationshipType(rawType) {
   switch (rawType) {
     case "harmonization":
@@ -6623,7 +6897,7 @@ async function getFrameworkByCode(code) {
     const fallback2 = await loadFallbackData();
     return fallback2.frameworks.find((framework) => framework.code === code) ?? null;
   }
-  const result = await db.select().from(frameworks).where(eq14(frameworks.code, code)).limit(1);
+  const result = await db.select().from(frameworks).where(eq15(frameworks.code, code)).limit(1);
   if (result.length > 0) {
     return result[0];
   }
@@ -6641,7 +6915,7 @@ async function getFrameworksByCountry(country) {
           (framework) => framework.country === country
         );
       }
-      const rows = await db.select().from(frameworks).where(eq14(frameworks.country, country));
+      const rows = await db.select().from(frameworks).where(eq15(frameworks.country, country));
       if (rows.length > 0) {
         return rows;
       }
@@ -6661,7 +6935,7 @@ async function getControlsByFramework(frameworkId) {
         (control) => control.frameworkId === frameworkId
       );
     }
-    const rows = await db.select().from(complianceControls).where(eq14(complianceControls.frameworkId, frameworkId));
+    const rows = await db.select().from(complianceControls).where(eq15(complianceControls.frameworkId, frameworkId));
     if (rows.length > 0) {
       return rows;
     }
@@ -6674,12 +6948,12 @@ async function getControlsByFramework(frameworkId) {
 async function getControlsByCategory(category) {
   const db = await getDb();
   if (!db) return [];
-  return db.select().from(complianceControls).where(eq14(complianceControls.category, category));
+  return db.select().from(complianceControls).where(eq15(complianceControls.category, category));
 }
 async function getControlByCode(controlCode) {
   const db = await getDb();
   if (!db) return null;
-  const result = await db.select().from(complianceControls).where(eq14(complianceControls.controlCode, controlCode)).limit(1);
+  const result = await db.select().from(complianceControls).where(eq15(complianceControls.controlCode, controlCode)).limit(1);
   return result.length > 0 ? result[0] : null;
 }
 async function getFrameworkRelationships(sourceFrameworkId) {
@@ -6691,7 +6965,7 @@ async function getFrameworkRelationships(sourceFrameworkId) {
         const fallback2 = await loadFallbackData();
         return fallback2.relationships.filter((row) => row.sourceFrameworkId === sourceFrameworkId).map(enrichRelationship);
       }
-      const rows = await db.select().from(frameworkRelationships).where(eq14(frameworkRelationships.sourceFrameworkId, sourceFrameworkId));
+      const rows = await db.select().from(frameworkRelationships).where(eq15(frameworkRelationships.sourceFrameworkId, sourceFrameworkId));
       if (rows.length > 0) {
         return rows.map(enrichRelationship);
       }
@@ -6704,15 +6978,15 @@ async function getRelationshipsByType(relationshipType) {
   const db = await getDb();
   if (!db) return [];
   const rows = relationshipType === "coordination" || relationshipType === "harmonization" ? await db.select().from(frameworkRelationships).where(
-    or3(
-      eq14(
+    or4(
+      eq15(
         frameworkRelationships.relationshipType,
         "harmonization"
       ),
-      eq14(frameworkRelationships.relationshipType, "coordination")
+      eq15(frameworkRelationships.relationshipType, "coordination")
     )
   ) : await db.select().from(frameworkRelationships).where(
-    eq14(frameworkRelationships.relationshipType, relationshipType)
+    eq15(frameworkRelationships.relationshipType, relationshipType)
   );
   return rows.map(enrichRelationship);
 }
@@ -6720,9 +6994,9 @@ async function getConflictingFrameworks(frameworkId) {
   const db = await getDb();
   if (!db) return [];
   const rows = await db.select().from(frameworkRelationships).where(
-    and8(
-      eq14(frameworkRelationships.sourceFrameworkId, frameworkId),
-      eq14(frameworkRelationships.relationshipType, "conflict")
+    and9(
+      eq15(frameworkRelationships.sourceFrameworkId, frameworkId),
+      eq15(frameworkRelationships.relationshipType, "conflict")
     )
   );
   return rows.map(enrichRelationship);
@@ -6731,9 +7005,9 @@ async function getOverlappingFrameworks(frameworkId) {
   const db = await getDb();
   if (!db) return [];
   const rows = await db.select().from(frameworkRelationships).where(
-    and8(
-      eq14(frameworkRelationships.sourceFrameworkId, frameworkId),
-      eq14(frameworkRelationships.relationshipType, "overlap")
+    and9(
+      eq15(frameworkRelationships.sourceFrameworkId, frameworkId),
+      eq15(frameworkRelationships.relationshipType, "overlap")
     )
   );
   return rows.map(enrichRelationship);
@@ -6741,62 +7015,62 @@ async function getOverlappingFrameworks(frameworkId) {
 async function getControlMappings(sourceControlId) {
   const db = await getDb();
   if (!db) return [];
-  return db.select().from(controlMappings).where(eq14(controlMappings.sourceControlId, sourceControlId));
+  return db.select().from(controlMappings).where(eq15(controlMappings.sourceControlId, sourceControlId));
 }
 async function getEquivalentControls(sourceControlId) {
   const db = await getDb();
   if (!db) return [];
   return db.select().from(controlMappings).where(
-    and8(
-      eq14(controlMappings.sourceControlId, sourceControlId),
-      eq14(controlMappings.mappingType, "equivalent")
+    and9(
+      eq15(controlMappings.sourceControlId, sourceControlId),
+      eq15(controlMappings.mappingType, "equivalent")
     )
   );
 }
 async function getVendorsByUser(userId) {
   const db = await getDb();
   if (!db) return [];
-  return db.select().from(vendors).where(eq14(vendors.userId, userId));
+  return db.select().from(vendors).where(eq15(vendors.userId, userId));
 }
 async function getVendorById(vendorId) {
   const db = await getDb();
   if (!db) return null;
-  const result = await db.select().from(vendors).where(eq14(vendors.id, vendorId)).limit(1);
+  const result = await db.select().from(vendors).where(eq15(vendors.id, vendorId)).limit(1);
   return result.length > 0 ? result[0] : null;
 }
 async function getTechStackByVendor(vendorId) {
   const db = await getDb();
   if (!db) return [];
-  return db.select().from(techStackComponents).where(eq14(techStackComponents.vendorId, vendorId));
+  return db.select().from(techStackComponents).where(eq15(techStackComponents.vendorId, vendorId));
 }
 async function getAssessmentsByVendor(vendorId) {
   const db = await getDb();
   if (!db) return [];
-  return db.select().from(vendorAssessments).where(eq14(vendorAssessments.vendorId, vendorId));
+  return db.select().from(vendorAssessments).where(eq15(vendorAssessments.vendorId, vendorId));
 }
 async function getAssessmentsByFramework(frameworkId) {
   const db = await getDb();
   if (!db) return [];
-  return db.select().from(vendorAssessments).where(eq14(vendorAssessments.frameworkId, frameworkId));
+  return db.select().from(vendorAssessments).where(eq15(vendorAssessments.frameworkId, frameworkId));
 }
 async function getAssessmentById(assessmentId) {
   const db = await getDb();
   if (!db) return null;
-  const result = await db.select().from(vendorAssessments).where(eq14(vendorAssessments.id, assessmentId)).limit(1);
+  const result = await db.select().from(vendorAssessments).where(eq15(vendorAssessments.id, assessmentId)).limit(1);
   return result.length > 0 ? result[0] : null;
 }
 async function getGapsByAssessment(assessmentId) {
   const db = await getDb();
   if (!db) return [];
-  return db.select().from(assessmentGaps).where(eq14(assessmentGaps.assessmentId, assessmentId));
+  return db.select().from(assessmentGaps).where(eq15(assessmentGaps.assessmentId, assessmentId));
 }
 async function getCriticalGaps(assessmentId) {
   const db = await getDb();
   if (!db) return [];
   return db.select().from(assessmentGaps).where(
-    and8(
-      eq14(assessmentGaps.assessmentId, assessmentId),
-      eq14(assessmentGaps.severity, "critical")
+    and9(
+      eq15(assessmentGaps.assessmentId, assessmentId),
+      eq15(assessmentGaps.severity, "critical")
     )
   );
 }
@@ -8765,7 +9039,7 @@ __export(admin_insights_store_exports, {
   sendAlertDigest: () => sendAlertDigest
 });
 import { readFileSync } from "node:fs";
-import { and as and38, count as count5, desc as desc28, eq as eq53, gte as gte4, sql as sql16 } from "drizzle-orm";
+import { and as and39, count as count5, desc as desc29, eq as eq54, gte as gte4, sql as sql17 } from "drizzle-orm";
 async function getUserTimeline(userId, limit = 100) {
   const db = await getDb();
   if (!db) return [];
@@ -8779,14 +9053,14 @@ async function getUserTimeline(userId, limit = 100) {
       ipAddress: auditLogs.ipHash,
       userAgent: auditLogs.userAgent,
       createdAt: auditLogs.createdAt
-    }).from(auditLogs).where(eq53(auditLogs.localUserId, userId)).orderBy(desc28(auditLogs.createdAt)).limit(limit),
+    }).from(auditLogs).where(eq54(auditLogs.localUserId, userId)).orderBy(desc29(auditLogs.createdAt)).limit(limit),
     db.select({
       id: activityEvents.id,
       action: activityEvents.action,
       entityType: activityEvents.entityType,
       ipAddress: activityEvents.ipHash,
       createdAt: activityEvents.createdAt
-    }).from(activityEvents).where(eq53(activityEvents.localUserId, userId)).orderBy(desc28(activityEvents.createdAt)).limit(limit),
+    }).from(activityEvents).where(eq54(activityEvents.localUserId, userId)).orderBy(desc29(activityEvents.createdAt)).limit(limit),
     db.select({
       id: userInteractionLogs.id,
       action: userInteractionLogs.action,
@@ -8795,7 +9069,7 @@ async function getUserTimeline(userId, limit = 100) {
       ipAddress: userInteractionLogs.ipHash,
       userAgent: userInteractionLogs.userAgent,
       createdAt: userInteractionLogs.createdAt
-    }).from(userInteractionLogs).where(eq53(userInteractionLogs.localUserId, userId)).orderBy(desc28(userInteractionLogs.createdAt)).limit(limit)
+    }).from(userInteractionLogs).where(eq54(userInteractionLogs.localUserId, userId)).orderBy(desc29(userInteractionLogs.createdAt)).limit(limit)
   ]);
   const merged = [
     ...auditRows.map((r) => ({
@@ -8845,8 +9119,8 @@ async function getUserAuthHistory(userId, limit = 50) {
     userAgent: auditLogs.userAgent,
     createdAt: auditLogs.createdAt
   }).from(auditLogs).where(
-    and38(eq53(auditLogs.localUserId, userId), eq53(auditLogs.category, "auth"))
-  ).orderBy(desc28(auditLogs.createdAt)).limit(limit);
+    and39(eq54(auditLogs.localUserId, userId), eq54(auditLogs.category, "auth"))
+  ).orderBy(desc29(auditLogs.createdAt)).limit(limit);
   return rows.map((r) => ({
     id: r.id,
     action: r.action,
@@ -8880,7 +9154,7 @@ async function getEngagementMetrics(windowDays = 30) {
   const windowStart = new Date(
     now.getTime() - Math.max(windowDays, 1) * 24 * 3600 * 1e3
   );
-  const activeCounts = await db.execute(sql16`
+  const activeCounts = await db.execute(sql17`
     WITH actors AS (
       SELECT "localUserId" AS uid, MAX("createdAt") AS last_at
       FROM "auditLogs"
@@ -8905,13 +9179,13 @@ async function getEngagementMetrics(windowDays = 30) {
   const ac = activeCounts.rows[0] ?? {};
   const totals = await db.select({
     total: count5(),
-    newInWindow: sql16`COUNT(*) FILTER (WHERE "createdAt" >= ${windowStart})`,
-    dormant: sql16`COUNT(*) FILTER (WHERE "lastSignedIn" IS NULL OR "lastSignedIn" < ${monthAgo})`
+    newInWindow: sql17`COUNT(*) FILTER (WHERE "createdAt" >= ${windowStart})`,
+    dormant: sql17`COUNT(*) FILTER (WHERE "lastSignedIn" IS NULL OR "lastSignedIn" < ${monthAgo})`
   }).from(localUsers);
   const totalsRow = totals[0];
   const totalUsers = Number(totalsRow?.total ?? 0);
   const [newWindow] = await db.select({ c: count5() }).from(localUsers).where(gte4(localUsers.createdAt, windowStart));
-  const dailyRows = await db.execute(sql16`
+  const dailyRows = await db.execute(sql17`
     SELECT to_char(d, 'YYYY-MM-DD') AS date, COUNT(DISTINCT uid) AS count
     FROM (
       SELECT date_trunc('day', "createdAt") AS d, "localUserId" AS uid
@@ -8926,7 +9200,7 @@ async function getEngagementMetrics(windowDays = 30) {
     ORDER BY d
   `);
   const dailyActive = dailyRows.rows.map((r) => ({ date: r.date, count: Number(r.count) })).slice(-90);
-  const topUserRows = await db.execute(sql16`
+  const topUserRows = await db.execute(sql17`
     SELECT u.id, u.name, u.email,
            COUNT(*) AS "eventCount",
            MAX(a."createdAt") AS "lastActiveAt"
@@ -8944,7 +9218,7 @@ async function getEngagementMetrics(windowDays = 30) {
     eventCount: Number(r.eventCount),
     lastActiveAt: r.lastActiveAt instanceof Date ? r.lastActiveAt.toISOString() : r.lastActiveAt ?? null
   }));
-  const featureRows = await db.execute(sql16`
+  const featureRows = await db.execute(sql17`
     SELECT action, COUNT(*) AS count
     FROM "userInteractionLogs"
     WHERE "createdAt" >= ${windowStart}
@@ -8953,7 +9227,7 @@ async function getEngagementMetrics(windowDays = 30) {
     LIMIT 12
   `);
   const topFeatures = featureRows.rows.map((r) => ({ action: r.action, count: Number(r.count) }));
-  const orgRows = await db.execute(sql16`
+  const orgRows = await db.execute(sql17`
     SELECT o.id, o.name, COUNT(*) AS "eventCount"
     FROM "auditLogs" a
     JOIN "organizationMembers" m ON m."localUserId" = a."localUserId"
@@ -9035,15 +9309,15 @@ function titleFor(type) {
 async function buildGrowthReport(db, base, windowStart) {
   const [stats] = await db.select({
     total: count5(),
-    newInWindow: sql16`COUNT(*) FILTER (WHERE "createdAt" >= ${windowStart})`,
-    verified: sql16`COUNT(*) FILTER (WHERE "verifiedAt" IS NOT NULL)`,
-    mfa: sql16`COUNT(*) FILTER (WHERE "mfaEnabled" = 1)`,
-    active: sql16`COUNT(*) FILTER (WHERE "status" = 'active')`,
-    pending: sql16`COUNT(*) FILTER (WHERE "status" = 'pending')`,
-    suspended: sql16`COUNT(*) FILTER (WHERE "status" = 'suspended')`
+    newInWindow: sql17`COUNT(*) FILTER (WHERE "createdAt" >= ${windowStart})`,
+    verified: sql17`COUNT(*) FILTER (WHERE "verifiedAt" IS NOT NULL)`,
+    mfa: sql17`COUNT(*) FILTER (WHERE "mfaEnabled" = 1)`,
+    active: sql17`COUNT(*) FILTER (WHERE "status" = 'active')`,
+    pending: sql17`COUNT(*) FILTER (WHERE "status" = 'pending')`,
+    suspended: sql17`COUNT(*) FILTER (WHERE "status" = 'suspended')`
   }).from(localUsers);
   const byRole = await db.select({ role: localUsers.userType, c: count5() }).from(localUsers).groupBy(localUsers.userType);
-  const byDay = await db.execute(sql16`
+  const byDay = await db.execute(sql17`
     SELECT to_char("createdAt", 'YYYY-MM-DD') AS day, COUNT(*) AS count
     FROM "localUsers"
     WHERE "createdAt" >= ${windowStart}
@@ -9085,14 +9359,14 @@ async function buildGrowthReport(db, base, windowStart) {
 }
 async function buildEngagementReport(db, base, windowStart) {
   const eng = await getEngagementMetrics(base.windowDays);
-  const loginRows = await db.execute(sql16`
+  const loginRows = await db.execute(sql17`
     SELECT to_char(date_trunc('day', "createdAt"), 'YYYY-MM-DD') AS day,
            COUNT(*) AS logins
     FROM "auditLogs"
     WHERE action = 'user.login' AND "createdAt" >= ${windowStart}
     GROUP BY 1 ORDER BY 1
   `);
-  const featureRows = await db.execute(sql16`
+  const featureRows = await db.execute(sql17`
     SELECT action, COUNT(*) AS count
     FROM "userInteractionLogs"
     WHERE "createdAt" >= ${windowStart}
@@ -9147,8 +9421,8 @@ async function buildRevenueReport(db, base, windowStart) {
     periodEnd: subscriptions.currentPeriodEnd
   }).from(subscriptions).innerJoin(
     organizations,
-    eq53(subscriptions.organizationId, organizations.id)
-  ).orderBy(desc28(subscriptions.updatedAt)).limit(500);
+    eq54(subscriptions.organizationId, organizations.id)
+  ).orderBy(desc29(subscriptions.updatedAt)).limit(500);
   const active = subs.filter(
     (s) => s.status === "active" || s.status === "trialing"
   );
@@ -9211,7 +9485,7 @@ async function buildRevenueReport(db, base, windowStart) {
 }
 async function buildSecurityReport(db, base, windowStart) {
   const outcomeRows = await db.select({ outcome: auditLogs.outcome, c: count5() }).from(auditLogs).where(gte4(auditLogs.createdAt, windowStart)).groupBy(auditLogs.outcome);
-  const actionRows = await db.execute(sql16`
+  const actionRows = await db.execute(sql17`
     SELECT action, COUNT(*) AS count
     FROM "auditLogs"
     WHERE "createdAt" >= ${windowStart}
@@ -9219,19 +9493,19 @@ async function buildSecurityReport(db, base, windowStart) {
            OR action LIKE '%role%' OR action LIKE '%password%')
     GROUP BY action ORDER BY count DESC LIMIT 25
   `);
-  const dailyFailures = await db.execute(sql16`
+  const dailyFailures = await db.execute(sql17`
     SELECT to_char(date_trunc('day', "createdAt"), 'YYYY-MM-DD') AS day,
            COUNT(*) AS count
     FROM "auditLogs"
     WHERE outcome = 'failure' AND "createdAt" >= ${windowStart}
     GROUP BY 1 ORDER BY 1
   `);
-  const roleChanges = await db.execute(sql16`
+  const roleChanges = await db.execute(sql17`
     SELECT COUNT(*) AS c FROM "auditLogs"
     WHERE action LIKE '%role%' AND "createdAt" >= ${windowStart}
   `);
   const founderFails = await db.execute(
-    sql16`
+    sql17`
     SELECT COUNT(*) AS c FROM "yallaAdminAuditLogs"
     WHERE action IN ('login.failed','login.mfa_failed')
       AND "createdAt" >= ${windowStart}
@@ -9277,22 +9551,22 @@ async function buildSecurityReport(db, base, windowStart) {
 }
 async function buildOperationsReport(db, base, windowStart) {
   const srByStatus = await db.select({ status: serviceRequests.status, c: count5() }).from(serviceRequests).groupBy(serviceRequests.status);
-  const srOpen = await db.execute(sql16`
+  const srOpen = await db.execute(sql17`
     SELECT COUNT(*) AS c FROM "serviceRequests"
     WHERE status NOT IN ('completed','cancelled') AND "createdAt" >= ${windowStart}
   `);
-  const adminNotes = await db.execute(sql16`
+  const adminNotes = await db.execute(sql17`
     SELECT COUNT(*) AS c FROM "adminNotifications"
     WHERE "isRead" = 0
   `);
   const emails = await db.execute(
-    sql16`
+    sql17`
     SELECT status, COUNT(*) AS c FROM "email_log"
     WHERE "createdAt" >= ${windowStart}
     GROUP BY status
   `
   ).catch(() => ({ rows: [] }));
-  const dailyRegs = await db.execute(sql16`
+  const dailyRegs = await db.execute(sql17`
     SELECT to_char(date_trunc('day', "createdAt"), 'YYYY-MM-DD') AS day,
            COUNT(*) AS count
     FROM "localUsers"
@@ -9505,7 +9779,7 @@ async function getOperationalAlerts() {
   const dayAgo = new Date(now.getTime() - 24 * 3600 * 1e3);
   const weekAgo = new Date(now.getTime() - 7 * 24 * 3600 * 1e3);
   try {
-    const failRow = await db.execute(sql16`
+    const failRow = await db.execute(sql17`
       SELECT COUNT(*) AS c FROM "auditLogs"
       WHERE outcome = 'failure' AND "createdAt" >= ${dayAgo}
     `);
@@ -9524,7 +9798,7 @@ async function getOperationalAlerts() {
   } catch {
   }
   try {
-    const pastDue = await db.select({ c: count5() }).from(subscriptions).where(eq53(subscriptions.status, "past_due"));
+    const pastDue = await db.select({ c: count5() }).from(subscriptions).where(eq54(subscriptions.status, "past_due"));
     if ((pastDue[0]?.c ?? 0) > 0) {
       const pastDueCount = Number(pastDue[0].c);
       alerts.push({
@@ -9540,7 +9814,7 @@ async function getOperationalAlerts() {
   } catch {
   }
   try {
-    const openSr = await db.execute(sql16`
+    const openSr = await db.execute(sql17`
       SELECT COUNT(*) AS c FROM "serviceRequests"
       WHERE status NOT IN ('completed','cancelled')
     `);
@@ -9569,7 +9843,7 @@ async function getOperationalAlerts() {
   } catch {
   }
   try {
-    const dormant = await db.execute(sql16`
+    const dormant = await db.execute(sql17`
       SELECT COUNT(*) AS c FROM "localUsers"
       WHERE "status" = 'active'
         AND ("lastSignedIn" IS NULL OR "lastSignedIn" < ${weekAgo})
@@ -9589,7 +9863,7 @@ async function getOperationalAlerts() {
   } catch {
   }
   try {
-    const unread = await db.execute(sql16`
+    const unread = await db.execute(sql17`
       SELECT COUNT(*) AS c FROM "adminNotifications" WHERE "isRead" = 0
     `);
     const n = Number(unread.rows[0]?.c ?? 0);
@@ -9607,7 +9881,7 @@ async function getOperationalAlerts() {
   } catch {
   }
   try {
-    const canceling = await db.select({ c: count5() }).from(subscriptions).where(eq53(subscriptions.cancelAtPeriodEnd, 1));
+    const canceling = await db.select({ c: count5() }).from(subscriptions).where(eq54(subscriptions.cancelAtPeriodEnd, 1));
     if ((canceling[0]?.c ?? 0) > 0) {
       alerts.push({
         id: "canceling",
@@ -9649,24 +9923,24 @@ async function getLiveMetrics() {
   if (!db) return empty;
   try {
     const [online] = await db.select({ c: count5() }).from(localUsers).where(gte4(localUsers.lastSignedIn, fiveMinAgo));
-    const sessionsResult = await db.execute(sql16`
+    const sessionsResult = await db.execute(sql17`
       SELECT COUNT(*) AS c FROM "yallaAdminSessions"
       WHERE "isRevoked" = 0 AND "expiresAt" > NOW()
     `);
     const [signups] = await db.select({ c: count5() }).from(localUsers).where(gte4(localUsers.createdAt, dayStart));
-    const loginsResult = await db.execute(sql16`
+    const loginsResult = await db.execute(sql17`
       SELECT COUNT(*) AS c FROM "auditLogs"
       WHERE action = 'user.login' AND "createdAt" >= ${dayStart}
     `);
-    const failsResult = await db.execute(sql16`
+    const failsResult = await db.execute(sql17`
       SELECT COUNT(*) AS c FROM "auditLogs"
       WHERE outcome = 'failure' AND "createdAt" >= ${dayAgo}
     `);
-    const openSrResult = await db.execute(sql16`
+    const openSrResult = await db.execute(sql17`
       SELECT COUNT(*) AS c FROM "serviceRequests"
       WHERE status NOT IN ('completed','cancelled')
     `);
-    const unreadResult = await db.execute(sql16`
+    const unreadResult = await db.execute(sql17`
       SELECT COUNT(*) AS c FROM "adminNotifications" WHERE "isRead" = 0
     `);
     const recent = await db.select({
@@ -9676,7 +9950,7 @@ async function getLiveMetrics() {
       outcome: auditLogs.outcome,
       userName: localUsers.name,
       createdAt: auditLogs.createdAt
-    }).from(auditLogs).leftJoin(localUsers, eq53(auditLogs.localUserId, localUsers.id)).orderBy(desc28(auditLogs.createdAt)).limit(25);
+    }).from(auditLogs).leftJoin(localUsers, eq54(auditLogs.localUserId, localUsers.id)).orderBy(desc29(auditLogs.createdAt)).limit(25);
     return {
       generatedAt: now.toISOString(),
       sseClients: getSSEClientCount2(),
@@ -9800,6 +10074,7 @@ init_db();
 init_env();
 init_sdk();
 import crypto from "node:crypto";
+import { parse as parseCookieHeader2 } from "cookie";
 
 // server/audit-logger.ts
 init_schema();
@@ -10018,6 +10293,7 @@ var GOOGLE_TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token";
 var GOOGLE_USERINFO_ENDPOINT = "https://openidconnect.googleapis.com/v1/userinfo";
 var GOOGLE_TOKENINFO_ENDPOINT = "https://oauth2.googleapis.com/tokeninfo";
 var STATE_TTL_MS = 10 * 60 * 1e3;
+var GOOGLE_STATE_COOKIE = "djac_google_oauth_state";
 var SESSION_TTL_MS = 1e3 * 60 * 60 * 24 * 30;
 var CALLBACK_RATE_LIMIT_MAX = 20;
 var CALLBACK_RATE_LIMIT_WINDOW_MS = 5 * 60 * 1e3;
@@ -10032,14 +10308,17 @@ function googleOAuthConfigured() {
 function googleRedirectUri() {
   return `${ENV.appUrl}/`;
 }
-function signState(redirectTo) {
+function createGoogleStateNonce() {
+  return crypto.randomBytes(16).toString("base64url");
+}
+function signState(redirectTo, nonce) {
   const payload = Buffer.from(
-    JSON.stringify({ r: redirectTo, t: Date.now() })
+    JSON.stringify({ r: redirectTo, t: Date.now(), n: nonce })
   ).toString("base64url");
   const sig = crypto.createHmac("sha256", ENV.cookieSecret).update(payload).digest("base64url");
   return `${payload}.${sig}`;
 }
-function verifyGoogleState(state) {
+function verifyGoogleStateFull(state) {
   if (typeof state !== "string") return null;
   const [payload, sig] = state.split(".");
   if (!payload || !sig) return null;
@@ -10053,12 +10332,13 @@ function verifyGoogleState(state) {
     );
     if (typeof decoded.t !== "number") return null;
     if (Date.now() - decoded.t > STATE_TTL_MS) return null;
-    return safeRedirectTo(decoded.r);
+    if (typeof decoded.n !== "string" || !decoded.n) return null;
+    return { redirectTo: safeRedirectTo(decoded.r), nonce: decoded.n };
   } catch {
     return null;
   }
 }
-function buildGoogleAuthUrl(redirectTo) {
+function buildGoogleAuthUrl(redirectTo, nonce = createGoogleStateNonce()) {
   const params = new URLSearchParams({
     client_id: ENV.googleClientId,
     redirect_uri: googleRedirectUri(),
@@ -10067,9 +10347,27 @@ function buildGoogleAuthUrl(redirectTo) {
     access_type: "online",
     include_granted_scopes: "true",
     prompt: "select_account",
-    state: signState(safeRedirectTo(redirectTo))
+    state: signState(safeRedirectTo(redirectTo), nonce)
   });
   return `${GOOGLE_AUTH_ENDPOINT}?${params.toString()}`;
+}
+function setGoogleStateCookie(req, res, nonce) {
+  res.cookie(GOOGLE_STATE_COOKIE, nonce, {
+    ...getSessionCookieOptions(req),
+    maxAge: STATE_TTL_MS
+  });
+}
+function clearGoogleStateCookie(req, res) {
+  res.clearCookie(GOOGLE_STATE_COOKIE, getSessionCookieOptions(req));
+}
+function readGoogleStateCookie(req) {
+  const header = req.headers.cookie;
+  if (typeof header !== "string" || !header) return "";
+  try {
+    return parseCookieHeader2(header)[GOOGLE_STATE_COOKIE] ?? "";
+  } catch {
+    return "";
+  }
 }
 async function exchangeCodeForProfile(code) {
   const tokenRes = await fetch(GOOGLE_TOKEN_ENDPOINT, {
@@ -10110,14 +10408,16 @@ async function completeGoogleLogin(req, res, profile) {
   const openId = `google:${profile.sub}`;
   const email = profile.email ?? "";
   const name = profile.name ?? email ?? "User";
+  const emailVerified = profile.email_verified === true || profile.email_verified === "true";
+  if (email && !emailVerified) {
+    logger.warn({}, "Google login rejected: email not verified");
+    return null;
+  }
   await upsertUser({
     openId,
     name,
     email,
-    loginMethod: "google",
-    role: "basic_user",
-    status: "active",
-    preferredLocale: "en"
+    loginMethod: "google"
   });
   const user = await getUserByOpenId(openId);
   if (!user) return null;
@@ -10154,8 +10454,8 @@ function registerGoogleOAuthRoutes(app) {
     const code = typeof req.query.code === "string" ? req.query.code : void 0;
     const state = req.query.state;
     const oauthError = typeof req.query.error === "string" ? req.query.error : void 0;
-    const redirectTo = verifyGoogleState(state) ?? "/dashboard";
     const fail = (reason) => {
+      clearGoogleStateCookie(req, res);
       logger.warn({ reason }, "Google OAuth callback failed");
       void recordSystemAuditEvent({
         category: "auth",
@@ -10188,6 +10488,16 @@ function registerGoogleOAuthRoutes(app) {
       res.redirect(302, "/login?error=google_rate_limited");
       return;
     }
+    const stateResult = verifyGoogleStateFull(state);
+    const cookieNonce = readGoogleStateCookie(req);
+    if (!stateResult || !cookieNonce || stateResult.nonce.length !== cookieNonce.length || !crypto.timingSafeEqual(
+      Buffer.from(stateResult.nonce),
+      Buffer.from(cookieNonce)
+    )) {
+      fail("google_state_mismatch");
+      return;
+    }
+    const redirectTo = stateResult.redirectTo;
     try {
       const profile = await exchangeCodeForProfile(code);
       if (!profile) {
@@ -10199,6 +10509,7 @@ function registerGoogleOAuthRoutes(app) {
         fail("google_user_missing");
         return;
       }
+      clearGoogleStateCookie(req, res);
       res.redirect(302, redirectTo);
     } catch (err) {
       logger.error({ err }, "Google OAuth callback error");
@@ -10432,7 +10743,7 @@ init_const();
 init_schema();
 init_db();
 init_env();
-import { and as and2, desc as desc3, eq as eq3, inArray as inArray2, lt, sql as sql2 } from "drizzle-orm";
+import { and as and2, desc as desc3, eq as eq3, inArray as inArray2, lt, sql as sql3 } from "drizzle-orm";
 
 // server/vendor-store.ts
 import { and, count, eq as eq2, inArray } from "drizzle-orm";
@@ -11248,8 +11559,8 @@ async function getInteractionPrivacyStats(retentionDays = 90) {
       logsOlderThanRetention: 0
     };
   }
-  const [totals] = await db.select({ count: sql2`count(*)` }).from(userInteractionLogs);
-  const [expired] = await db.select({ count: sql2`count(*)` }).from(userInteractionLogs).where(lt(userInteractionLogs.createdAt, cutoff));
+  const [totals] = await db.select({ count: sql3`count(*)` }).from(userInteractionLogs);
+  const [expired] = await db.select({ count: sql3`count(*)` }).from(userInteractionLogs).where(lt(userInteractionLogs.createdAt, cutoff));
   return {
     retentionDays,
     cutoffIso: cutoff.toISOString(),
@@ -11309,7 +11620,7 @@ async function deleteInteractionLogsBySubject(input) {
     eq3(userInteractionLogs.userId, userId),
     eq3(userInteractionLogs.organizationId, organizationId)
   ) : userId ? eq3(userInteractionLogs.userId, userId) : eq3(userInteractionLogs.organizationId, organizationId);
-  const [countRow] = await db.select({ count: sql2`count(*)` }).from(userInteractionLogs).where(whereClause);
+  const [countRow] = await db.select({ count: sql3`count(*)` }).from(userInteractionLogs).where(whereClause);
   const deletedLogs = Number(countRow?.count ?? 0);
   if (deletedLogs > 0) {
     await db.delete(userInteractionLogs).where(whereClause);
@@ -11576,9 +11887,11 @@ init_db();
 init_const();
 init_schema();
 init_db();
+init_config_schema();
+init_local_jwt();
 import { initTRPC, TRPCError } from "@trpc/server";
 import superjson from "superjson";
-import { eq as eq4, or } from "drizzle-orm";
+import { eq as eq5, or } from "drizzle-orm";
 
 // server/services/billing-entitlements.ts
 var TRIAL_DAYS = 7;
@@ -11758,7 +12071,7 @@ var requireActiveAccess = t.middleware(async (opts) => {
       plan: organizations.plan,
       trialEndsAt: organizations.trialEndsAt,
       isActive: organizations.isActive
-    }).from(organizations).where(eq4(organizations.id, orgId));
+    }).from(organizations).where(eq5(organizations.id, orgId));
     if (org && isTrialExpired(org)) {
       throw new TRPCError({
         code: "FORBIDDEN",
@@ -11861,9 +12174,9 @@ var requireOnboardingComplete = t.middleware(async (opts) => {
   const db = await getDb();
   if (db) {
     const localUserId = ctx.user.localUserId ?? null;
-    const conditions = [eq4(userOnboarding.userId, ctx.user.id)];
+    const conditions = [eq5(userOnboarding.userId, ctx.user.id)];
     if (localUserId)
-      conditions.push(eq4(userOnboarding.localUserId, localUserId));
+      conditions.push(eq5(userOnboarding.localUserId, localUserId));
     const [row] = await db.select({ stage: userOnboarding.stage }).from(userOnboarding).where(or(...conditions)).limit(1);
     if (row && row.stage !== "completed") {
       throw new TRPCError({
@@ -11898,13 +12211,26 @@ var requireMfa = t.middleware(async (opts) => {
   }
   const db = await getDb();
   if (!db) {
-    return pass();
+    if (isLocalMemoryFallbackEnabled()) return pass();
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message: "mfa_unavailable"
+    });
   }
   const [lu] = await db.select({
     mfaEnabled: localUsers.mfaEnabled,
     lastMfaVerifiedAt: localUsers.lastMfaVerifiedAt
-  }).from(localUsers).where(eq4(localUsers.id, Number(localUserIdMatch[1]))).limit(1);
+  }).from(localUsers).where(eq5(localUsers.id, Number(localUserIdMatch[1]))).limit(1);
   if (!lu || !lu.mfaEnabled) {
+    const enforcement = parsedEnv.MFA_ENFORCEMENT;
+    const isPrivileged = hasMinRole(ctx.user.role, "company_admin");
+    const enforced = enforcement === "all" || enforcement === "privileged" && isPrivileged;
+    if (enforced) {
+      throw new TRPCError({
+        code: "FORBIDDEN",
+        message: "mfa_enrollment_required"
+      });
+    }
     return pass();
   }
   if (!lu.lastMfaVerifiedAt || Date.now() - lu.lastMfaVerifiedAt.getTime() > MFA_WINDOW_MS) {
@@ -13197,8 +13523,9 @@ function summariseProvenance(claimCodes, now = Date.now()) {
 }
 
 // server/admin-router.ts
-import fs from "fs";
-import path from "path";
+init_schema();
+init_db();
+import { and as and3, desc as desc4, eq as eq6, or as or2 } from "drizzle-orm";
 var limitSchema = z.object({
   limit: z.number().int().min(1).max(200).optional()
 });
@@ -13427,9 +13754,9 @@ var adminRouter = router({
     return updated;
   }),
   /**
-   * Read the audit event log file (admin-only).
-   * Returns the latest `limit` NDJSON entries parsed into objects,
-   * newest-first. Gracefully returns [] if the file doesn't exist yet.
+   * Read the persisted audit log (admin-only).
+   * Queries the DB-backed `auditLogs` table (the same table written by the
+   * audit logger) newest-first, with optional action/user filters.
    */
   auditLog: adminProcedure.input(
     z.object({
@@ -13439,37 +13766,41 @@ var adminRouter = router({
     }).optional()
   ).query(async ({ input }) => {
     const limit = input?.limit ?? 100;
-    const filterAction = input?.action;
-    const filterUserId = input?.userId;
-    const auditFile = path.resolve(
-      import.meta.dirname,
-      "../..",
-      "audit",
-      "assessment-events.log"
-    );
+    const db = await getDb();
+    if (!db) return [];
     try {
-      const raw = await fs.promises.readFile(auditFile, "utf8");
-      const lines = raw.split("\n").filter((l) => l.trim().length > 0);
-      const events = [];
-      for (const line of lines) {
-        try {
-          events.push(JSON.parse(line));
-        } catch {
+      const conditions = [];
+      if (input?.action) conditions.push(eq6(auditLogs.action, input.action));
+      if (input?.userId) {
+        conditions.push(
+          or2(
+            eq6(auditLogs.userId, input.userId),
+            eq6(auditLogs.localUserId, input.userId)
+          )
+        );
+      }
+      const rows = await db.select().from(auditLogs).where(conditions.length ? and3(...conditions) : void 0).orderBy(desc4(auditLogs.createdAt), desc4(auditLogs.id)).limit(limit);
+      return rows.map((r) => {
+        let payload = {};
+        if (r.payload) {
+          try {
+            const parsed = JSON.parse(r.payload);
+            payload = parsed && typeof parsed === "object" ? parsed : { value: parsed };
+          } catch {
+            payload = { value: r.payload };
+          }
         }
-      }
-      let filtered = events;
-      if (filterAction) {
-        filtered = filtered.filter((e) => e.action === filterAction);
-      }
-      if (filterUserId) {
-        filtered = filtered.filter((e) => e.userId === filterUserId);
-      }
-      return filtered.reverse().slice(0, limit);
-    } catch (err) {
-      if (err.code === "ENOENT") {
-        return [];
-      }
-      console.error("[admin.auditLog] Unreadable audit file");
+        return {
+          eventId: String(r.id),
+          timestamp: r.createdAt.toISOString(),
+          userId: r.userId ?? r.localUserId ?? null,
+          action: r.action,
+          targetId: r.entityId ?? r.targetEntity ?? null,
+          payload
+        };
+      });
+    } catch {
+      console.error("[admin.auditLog] Failed to read audit logs");
       return [];
     }
   }),
@@ -13497,7 +13828,7 @@ import { TRPCError as TRPCError3 } from "@trpc/server";
 init_schema();
 init_db();
 init_const();
-import { eq as eq5, and as and3, or as or2 } from "drizzle-orm";
+import { eq as eq7, and as and4, or as or3 } from "drizzle-orm";
 var FULL_DENY = {
   canView: false,
   canCreate: false,
@@ -13511,14 +13842,14 @@ async function getEffectivePermissions(userId, localUserId, orgId, orgRole, modu
   const db = await getDb();
   if (db && (userId || localUserId)) {
     const userConditions = [];
-    if (userId) userConditions.push(eq5(rolePermissions.userId, userId));
+    if (userId) userConditions.push(eq7(rolePermissions.userId, userId));
     if (localUserId)
-      userConditions.push(eq5(rolePermissions.localUserId, localUserId));
+      userConditions.push(eq7(rolePermissions.localUserId, localUserId));
     const [override] = await db.select().from(rolePermissions).where(
-      and3(
-        eq5(rolePermissions.organizationId, orgId),
-        eq5(rolePermissions.module, module),
-        or2(...userConditions)
+      and4(
+        eq7(rolePermissions.organizationId, orgId),
+        eq7(rolePermissions.module, module),
+        or3(...userConditions)
       )
     ).limit(1);
     if (override) {
@@ -13554,10 +13885,10 @@ async function checkOnboardingStatus(userId, localUserId) {
   const db = await getDb();
   if (!db || !userId && !localUserId) return "completed";
   const userConditions = [];
-  if (userId) userConditions.push(eq5(userOnboarding.userId, userId));
+  if (userId) userConditions.push(eq7(userOnboarding.userId, userId));
   if (localUserId)
-    userConditions.push(eq5(userOnboarding.localUserId, localUserId));
-  const [row] = await db.select({ stage: userOnboarding.stage }).from(userOnboarding).where(or2(...userConditions)).limit(1);
+    userConditions.push(eq7(userOnboarding.localUserId, localUserId));
+  const [row] = await db.select({ stage: userOnboarding.stage }).from(userOnboarding).where(or3(...userConditions)).limit(1);
   return row?.stage ?? "completed";
 }
 async function isOnboardingComplete(userId, localUserId) {
@@ -13977,13 +14308,13 @@ var DSR_JURISDICTIONS = [
 init_config_schema();
 init_db();
 init_schema();
-import { eq as eq8, desc as desc6 } from "drizzle-orm";
+import { eq as eq10, desc as desc7 } from "drizzle-orm";
 
 // server/services/entitlements.ts
 init_schema();
 init_db();
 import { TRPCError as TRPCError5 } from "@trpc/server";
-import { and as and5, count as count2, desc as desc5, eq as eq7, gte } from "drizzle-orm";
+import { and as and6, count as count2, desc as desc6, eq as eq9, gte } from "drizzle-orm";
 function trialEntitlements(organizationId) {
   return {
     organizationId,
@@ -13999,18 +14330,18 @@ async function getOrgEntitlements(organizationId) {
   const [org] = await db.select({
     plan: organizations.plan,
     parentOrganizationId: organizations.parentOrganizationId
-  }).from(organizations).where(eq7(organizations.id, organizationId)).limit(1);
+  }).from(organizations).where(eq9(organizations.id, organizationId)).limit(1);
   if (!org) return trialEntitlements(organizationId);
   let sourceOrgId = organizationId;
   let sourcePlan = org.plan;
   if (org.parentOrganizationId) {
-    const [parent] = await db.select({ plan: organizations.plan }).from(organizations).where(eq7(organizations.id, org.parentOrganizationId)).limit(1);
+    const [parent] = await db.select({ plan: organizations.plan }).from(organizations).where(eq9(organizations.id, org.parentOrganizationId)).limit(1);
     if (parent) {
       sourceOrgId = org.parentOrganizationId;
       sourcePlan = parent.plan;
     }
   }
-  const [sub] = await db.select({ status: subscriptions.status }).from(subscriptions).where(eq7(subscriptions.organizationId, sourceOrgId)).orderBy(desc5(subscriptions.createdAt)).limit(1);
+  const [sub] = await db.select({ status: subscriptions.status }).from(subscriptions).where(eq9(subscriptions.organizationId, sourceOrgId)).orderBy(desc6(subscriptions.createdAt)).limit(1);
   const plan = sourcePlan === "free_trial" ? "free_trial" : sourcePlan;
   return {
     organizationId,
@@ -14055,9 +14386,9 @@ async function countAiReportsToday(organizationId) {
   if (!db) return 0;
   const start = /* @__PURE__ */ new Date();
   start.setUTCHours(0, 0, 0, 0);
-  const [row] = await db.select({ value: count2() }).from(vendorAssessments).innerJoin(vendors, eq7(vendorAssessments.vendorId, vendors.id)).where(
-    and5(
-      eq7(vendors.organizationId, organizationId),
+  const [row] = await db.select({ value: count2() }).from(vendorAssessments).innerJoin(vendors, eq9(vendorAssessments.vendorId, vendors.id)).where(
+    and6(
+      eq9(vendors.organizationId, organizationId),
       gte(vendorAssessments.createdAt, start)
     )
   );
@@ -14085,11 +14416,11 @@ async function assertFrameworkCapacity(organizationId, selectedCount) {
 async function getOrgUsage(organizationId) {
   const db = await getDb();
   if (!db) return { vendors: 0, seats: 0, aiReportsToday: 0 };
-  const [v] = await db.select({ value: count2() }).from(vendors).where(eq7(vendors.organizationId, organizationId));
+  const [v] = await db.select({ value: count2() }).from(vendors).where(eq9(vendors.organizationId, organizationId));
   const [s] = await db.select({ value: count2() }).from(organizationMembers).where(
-    and5(
-      eq7(organizationMembers.organizationId, organizationId),
-      eq7(organizationMembers.status, "active")
+    and6(
+      eq9(organizationMembers.organizationId, organizationId),
+      eq9(organizationMembers.status, "active")
     )
   );
   const aiReportsToday = await countAiReportsToday(organizationId);
@@ -14247,7 +14578,7 @@ async function createOrganizationForUser(params) {
       role: "owner",
       status: "active"
     });
-    const [org] = await tx.select().from(organizations).where(eq8(organizations.id, orgId));
+    const [org] = await tx.select().from(organizations).where(eq10(organizations.id, orgId));
     return org;
   });
 }
@@ -14277,14 +14608,14 @@ var billingRouter = router({
         isActive: false
       };
     const orgId = ctx.organizationId;
-    const [org] = await db.select().from(organizations).where(eq8(organizations.id, orgId));
+    const [org] = await db.select().from(organizations).where(eq10(organizations.id, orgId));
     if (!org)
       return {
         plan: "free_trial",
         trialDaysRemaining: 0,
         isActive: false
       };
-    const [sub] = await db.select().from(subscriptions).where(eq8(subscriptions.organizationId, org.id)).orderBy(desc6(subscriptions.createdAt)).limit(1);
+    const [sub] = await db.select().from(subscriptions).where(eq10(subscriptions.organizationId, org.id)).orderBy(desc7(subscriptions.createdAt)).limit(1);
     return {
       plan: org.plan,
       trialDaysRemaining: daysRemainingInTrial(org),
@@ -14293,6 +14624,8 @@ var billingRouter = router({
       subscriptionStatus: sub?.status ?? null,
       billingInterval: sub?.billingInterval ?? null,
       currentPeriodEnd: sub?.currentPeriodEnd?.toISOString() ?? null,
+      cancelAtPeriodEnd: sub?.cancelAtPeriodEnd === 1,
+      canceledAt: sub?.canceledAt?.toISOString() ?? null,
       organizationId: org.id,
       organizationName: org.name
     };
@@ -14338,7 +14671,7 @@ var billingRouter = router({
         code: "INTERNAL_SERVER_ERROR",
         message: "Database unavailable"
       });
-    const [org] = await db.select().from(organizations).where(eq8(organizations.id, input.organizationId));
+    const [org] = await db.select().from(organizations).where(eq10(organizations.id, input.organizationId));
     if (!org)
       throw new TRPCError6({
         code: "NOT_FOUND",
@@ -14357,7 +14690,7 @@ var billingRouter = router({
         }
       });
       customerId = customer.id;
-      await db.update(organizations).set({ stripeCustomerId: customerId }).where(eq8(organizations.id, org.id));
+      await db.update(organizations).set({ stripeCustomerId: customerId }).where(eq10(organizations.id, org.id));
     }
     const session = await stripe.checkout.sessions.create({
       mode: "subscription",
@@ -14399,7 +14732,7 @@ var billingRouter = router({
         code: "INTERNAL_SERVER_ERROR",
         message: "Database unavailable"
       });
-    const [org] = await db.select().from(organizations).where(eq8(organizations.id, input.organizationId));
+    const [org] = await db.select().from(organizations).where(eq10(organizations.id, input.organizationId));
     if (!org?.stripeCustomerId) {
       throw new TRPCError6({
         code: "BAD_REQUEST",
@@ -14423,7 +14756,7 @@ var billingRouter = router({
     }
     const db = await getDb();
     if (!db) return [];
-    const events = await db.select().from(billingEvents).where(eq8(billingEvents.organizationId, input.organizationId)).orderBy(desc6(billingEvents.createdAt)).limit(50);
+    const events = await db.select().from(billingEvents).where(eq10(billingEvents.organizationId, input.organizationId)).orderBy(desc7(billingEvents.createdAt)).limit(50);
     return events.map((e) => ({
       id: e.id,
       eventType: e.eventType,
@@ -14646,19 +14979,18 @@ async function checkDatabaseReadiness() {
       details: "Database connection successful (PostgreSQL)."
     };
   } catch (error) {
+    console.error("[Readiness] Database check failed:", error);
     if (ENV.allowInMemoryPersistenceFallback) {
       return {
         enabled: true,
         ready: true,
-        details: `Database unavailable. In-memory fallback mode is active: ${String(
-          error
-        )}`
+        details: "Database unavailable. In-memory fallback mode is active."
       };
     }
     return {
       enabled: true,
       ready: false,
-      details: `Database connection failed: ${String(error)}`
+      details: "Database connection failed."
     };
   } finally {
     if (client) {
@@ -14687,10 +15019,11 @@ async function checkRedisReadiness() {
       details: pong === "PONG" ? "Redis connection successful." : `Unexpected Redis ping response: ${pong}`
     };
   } catch (error) {
+    console.error("[Readiness] Redis check failed:", error);
     return {
       enabled: true,
       ready: false,
-      details: `Redis connection failed: ${String(error)}`
+      details: "Redis connection failed."
     };
   } finally {
     client.quit().catch(() => void 0);
@@ -14884,6 +15217,7 @@ init_email();
 
 // server/_core/security.ts
 init_env();
+import { isIP } from "node:net";
 function sanitizeString(input, maxLen = 500) {
   return input.replace(/[<>"'`]/g, "").replace(/\s+/g, " ").trim().slice(0, maxLen);
 }
@@ -15028,21 +15362,31 @@ function parseCspReport(body) {
   if (!report || typeof report !== "object") return {};
   return report;
 }
+function pickValidIp(headerValue, takeLast) {
+  const raw = Array.isArray(headerValue) ? headerValue.join(",") : headerValue;
+  if (!raw) return null;
+  const parts = raw.split(",").map((p) => p.trim()).filter(Boolean);
+  const ordered = takeLast ? [...parts].reverse() : parts;
+  for (const part of ordered) {
+    const cleaned = part.replace(/^\[|\]$/g, "").split("%")[0];
+    if (isIP(cleaned)) return cleaned;
+  }
+  return null;
+}
 function getClientIp3(req) {
-  const cfConnectingIp = req.headers["cf-connecting-ip"];
-  if (typeof cfConnectingIp === "string" && cfConnectingIp.trim()) {
-    return cfConnectingIp.trim();
+  if (process.env.TRUST_PROXY_HEADERS !== "false") {
+    const cf = pickValidIp(req.headers["cf-connecting-ip"], false);
+    if (cf) return cf;
+    const real = pickValidIp(req.headers["x-real-ip"], false);
+    if (real) return real;
+    const forwarded = pickValidIp(req.headers["x-forwarded-for"], true);
+    if (forwarded) return forwarded;
   }
-  const realIp = req.headers["x-real-ip"];
-  if (typeof realIp === "string" && realIp.trim()) {
-    return realIp.trim();
-  }
-  const forwardedFor = req.headers["x-forwarded-for"];
-  const forwardedValue = Array.isArray(forwardedFor) ? forwardedFor[0] : forwardedFor;
-  if (forwardedValue && typeof forwardedValue === "string") {
-    return forwardedValue.trim().split(",").pop().trim();
-  }
-  return req.ip || req.socket.remoteAddress || "unknown";
+  const socketIp = (req.ip || req.socket?.remoteAddress || "").replace(
+    /^::ffff:/,
+    ""
+  );
+  return isIP(socketIp) ? socketIp : "unknown";
 }
 
 // server/services/submission-email.ts
@@ -15383,7 +15727,7 @@ var portalRouter = router({
 init_db();
 init_env();
 import bcrypt from "bcryptjs";
-import { createHash as createHash4 } from "node:crypto";
+import { createHash as createHash4, randomBytes } from "node:crypto";
 import { TRPCError as TRPCError8 } from "@trpc/server";
 import { z as z7 } from "zod";
 import {
@@ -15398,21 +15742,21 @@ init_sse_bus();
 // server/services/login-notification.ts
 init_db();
 init_schema();
-import { eq as eq9 } from "drizzle-orm";
+import { eq as eq11 } from "drizzle-orm";
 
 // server/email/service.ts
 init_sentry();
 init_db();
 import { createTransport } from "nodemailer";
-import { sql as sql4 } from "drizzle-orm";
+import { sql as sql5 } from "drizzle-orm";
 async function logEmailDelivery2(opts) {
   try {
     const db = await getDb();
     if (!db) return;
-    await db.execute(sql4`
+    await db.execute(sql5`
             INSERT INTO "email_log" ("template", "recipient", "subject", "status", "sent_at", "error_message")
             VALUES (${opts.template}, ${opts.recipient}, ${opts.subject}, ${opts.status},
-                    ${opts.status === "sent" ? sql4`NOW()` : sql4`NULL`},
+                    ${opts.status === "sent" ? sql5`NOW()` : sql5`NULL`},
                     ${opts.errorMessage ?? null})
         `);
   } catch {
@@ -15575,6 +15919,17 @@ var emailService = {
       "password-changed"
     );
   },
+  /** Sent when a subscription plan is changed (upgrade/downgrade). */
+  async sendPlanChanged(user, planName, orgName) {
+    const html = baseTemplate(`
+      <h2>Plan updated</h2>
+      <p>Your DJAC subscription${orgName ? ` for <strong>${orgName}</strong>` : ""} has been updated to the <strong>${planName}</strong> plan.</p>
+      <p>Your new entitlements are active immediately. You can manage your subscription at any time.</p>
+      <a href="${process.env.APP_URL || "https://app.yalla-hack.ae"}/billing" class="btn">Manage Billing \u2192</a>
+      <p style="margin-top:12px;font-size:11px;color:#94a3b8;">Questions? Contact hello@yalla-hack.com.</p>
+    `);
+    return send(user, "Your DJAC plan was updated", html, "plan-changed");
+  },
   /** Sent after a subscription becomes active (Stripe checkout completed). */
   async sendSubscriptionConfirmed(user, planName, orgName) {
     const html = baseTemplate(`
@@ -15613,6 +15968,38 @@ var emailService = {
       "DJAC owner console sign-in",
       html,
       "admin-login-alert"
+    );
+  },
+  /** Sent when a subscription invoice payment fails. */
+  async sendPaymentFailed(user, orgName) {
+    const html = baseTemplate(`
+      <h2>Payment failed</h2>
+      <p>We couldn&rsquo;t process the payment for your DJAC subscription${orgName ? ` for <strong>${orgName}</strong>` : ""}.</p>
+      <p>Your account remains active for now, but please update your payment method to avoid interruption to your compliance workflows.</p>
+      <a href="${process.env.APP_URL || "https://app.yalla-hack.ae"}/billing" class="btn" style="background:#dc2626;">Update Payment Method \u2192</a>
+      <p style="margin-top:12px;font-size:11px;color:#94a3b8;">If you believe this is an error, contact hello@yalla-hack.com.</p>
+    `);
+    return send(
+      user,
+      "DJAC payment failed \u2014 action required",
+      html,
+      "payment-failed"
+    );
+  },
+  /** Sent when a subscription is cancelled. */
+  async sendSubscriptionCancelled(user, orgName) {
+    const html = baseTemplate(`
+      <h2>Subscription cancelled</h2>
+      <p>Your DJAC subscription${orgName ? ` for <strong>${orgName}</strong>` : ""} has been cancelled and your account has been moved to the Free Trial plan.</p>
+      <p>You can resubscribe at any time to restore full access to DJAC&rsquo;s compliance, risk, vendor, audit and reporting modules.</p>
+      <a href="${process.env.APP_URL || "https://app.yalla-hack.ae"}/pricing" class="btn">View Plans \u2192</a>
+      <p style="margin-top:12px;font-size:11px;color:#94a3b8;">Questions? Contact hello@yalla-hack.com.</p>
+    `);
+    return send(
+      user,
+      "Your DJAC subscription was cancelled",
+      html,
+      "subscription-cancelled"
     );
   }
 };
@@ -15729,9 +16116,9 @@ async function markFirstLoginSent(table, pk) {
   if (!db) return;
   try {
     if (table === "localUsers") {
-      await db.update(localUsers).set({ firstLoginEmailSent: 1, updatedAt: /* @__PURE__ */ new Date() }).where(eq9(localUsers.id, pk));
+      await db.update(localUsers).set({ firstLoginEmailSent: 1, updatedAt: /* @__PURE__ */ new Date() }).where(eq11(localUsers.id, pk));
     } else {
-      await db.update(users).set({ updatedAt: /* @__PURE__ */ new Date() }).where(eq9(users.id, pk));
+      await db.update(users).set({ updatedAt: /* @__PURE__ */ new Date() }).where(eq11(users.id, pk));
     }
   } catch {
   }
@@ -15741,10 +16128,10 @@ async function hasFirstLoginBeenSent(table, pk) {
   if (!db) return false;
   try {
     if (table === "localUsers") {
-      const [row] = await db.select({ firstLoginEmailSent: localUsers.firstLoginEmailSent }).from(localUsers).where(eq9(localUsers.id, pk)).limit(1);
+      const [row] = await db.select({ firstLoginEmailSent: localUsers.firstLoginEmailSent }).from(localUsers).where(eq11(localUsers.id, pk)).limit(1);
       return row?.firstLoginEmailSent === 1;
     } else {
-      const [row] = await db.select({ lastActivityAt: users.lastActivityAt }).from(users).where(eq9(users.id, pk)).limit(1);
+      const [row] = await db.select({ lastActivityAt: users.lastActivityAt }).from(users).where(eq11(users.id, pk)).limit(1);
       if (!row) return false;
       return row.lastActivityAt != null;
     }
@@ -15797,14 +16184,14 @@ init_local_jwt();
 init_schema();
 init_db();
 init_local_jwt();
-import { eq as eq11 } from "drizzle-orm";
+import { eq as eq12 } from "drizzle-orm";
 async function findLocalUserByEmail(email) {
   const db = await getDb();
   if (!db) {
     if (!isLocalMemoryFallbackEnabled()) return null;
     return localMemoryUsers.find((u) => u.email === email) ?? null;
   }
-  const [row] = await db.select().from(localUsers).where(eq11(localUsers.email, email)).limit(1);
+  const [row] = await db.select().from(localUsers).where(eq12(localUsers.email, email)).limit(1);
   return row ?? null;
 }
 async function findLocalUserById(id) {
@@ -15813,7 +16200,7 @@ async function findLocalUserById(id) {
     if (!isLocalMemoryFallbackEnabled()) return null;
     return localMemoryUsers.find((u) => u.id === id) ?? null;
   }
-  const [row] = await db.select().from(localUsers).where(eq11(localUsers.id, id)).limit(1);
+  const [row] = await db.select().from(localUsers).where(eq12(localUsers.id, id)).limit(1);
   return row ?? null;
 }
 async function findLocalUserByPhone(phone) {
@@ -15822,21 +16209,21 @@ async function findLocalUserByPhone(phone) {
     if (!isLocalMemoryFallbackEnabled()) return null;
     return localMemoryUsers.find((u) => u.phoneNumber === phone) ?? null;
   }
-  const [row] = await db.select().from(localUsers).where(eq11(localUsers.phoneNumber, phone)).limit(1);
+  const [row] = await db.select().from(localUsers).where(eq12(localUsers.phoneNumber, phone)).limit(1);
   return row ?? null;
 }
 async function checkEmailExists(email) {
   const db = await getDb();
   if (!db)
     return isLocalMemoryFallbackEnabled() && localMemoryUsers.some((u) => u.email === email);
-  const rows = await db.select({ id: localUsers.id }).from(localUsers).where(eq11(localUsers.email, email)).limit(1);
+  const rows = await db.select({ id: localUsers.id }).from(localUsers).where(eq12(localUsers.email, email)).limit(1);
   return rows.length > 0;
 }
 async function checkPhoneExists(phone) {
   const db = await getDb();
   if (!db)
     return isLocalMemoryFallbackEnabled() && localMemoryUsers.some((u) => u.phoneNumber === phone);
-  const rows = await db.select({ id: localUsers.id }).from(localUsers).where(eq11(localUsers.phoneNumber, phone)).limit(1);
+  const rows = await db.select({ id: localUsers.id }).from(localUsers).where(eq12(localUsers.phoneNumber, phone)).limit(1);
   return rows.length > 0;
 }
 async function listLocalUsersForAdmin() {
@@ -15903,12 +16290,12 @@ async function updateLocalUserLastSignedIn(id) {
     }
     return;
   }
-  await db.update(localUsers).set({ lastSignedIn: /* @__PURE__ */ new Date() }).where(eq11(localUsers.id, id));
+  await db.update(localUsers).set({ lastSignedIn: /* @__PURE__ */ new Date() }).where(eq12(localUsers.id, id));
 }
 async function markLocalUserMfaVerified(id) {
   const db = await getDb();
   if (!db) return;
-  await db.update(localUsers).set({ lastMfaVerifiedAt: /* @__PURE__ */ new Date() }).where(eq11(localUsers.id, id));
+  await db.update(localUsers).set({ lastMfaVerifiedAt: /* @__PURE__ */ new Date() }).where(eq12(localUsers.id, id));
 }
 async function updateLocalUserStatus(id, status) {
   const db = await getDb();
@@ -15920,7 +16307,7 @@ async function updateLocalUserStatus(id, status) {
     }
     return;
   }
-  await db.update(localUsers).set({ status }).where(eq11(localUsers.id, id));
+  await db.update(localUsers).set({ status }).where(eq12(localUsers.id, id));
 }
 async function updateLocalUserPassword(id, passwordHash) {
   const db = await getDb();
@@ -15932,7 +16319,7 @@ async function updateLocalUserPassword(id, passwordHash) {
     }
     return;
   }
-  await db.update(localUsers).set({ passwordHash, updatedAt: /* @__PURE__ */ new Date() }).where(eq11(localUsers.id, id));
+  await db.update(localUsers).set({ passwordHash, updatedAt: /* @__PURE__ */ new Date() }).where(eq12(localUsers.id, id));
 }
 async function updateLocalUserProfile(id, fields) {
   const db = await getDb();
@@ -15944,7 +16331,7 @@ async function updateLocalUserProfile(id, fields) {
     }
     return;
   }
-  await db.update(localUsers).set({ ...fields, updatedAt: /* @__PURE__ */ new Date() }).where(eq11(localUsers.id, id));
+  await db.update(localUsers).set({ ...fields, updatedAt: /* @__PURE__ */ new Date() }).where(eq12(localUsers.id, id));
 }
 async function updateLocalUserTotpSecret(id, secret) {
   const db = await getDb();
@@ -15953,7 +16340,7 @@ async function updateLocalUserTotpSecret(id, secret) {
     if (mem) mem.totpSecret = secret;
     return;
   }
-  await db.update(localUsers).set({ totpSecret: secret }).where(eq11(localUsers.id, id));
+  await db.update(localUsers).set({ totpSecret: secret }).where(eq12(localUsers.id, id));
 }
 async function enableLocalUserMfa(id, hashedBackupCodes) {
   const db = await getDb();
@@ -15970,7 +16357,7 @@ async function enableLocalUserMfa(id, hashedBackupCodes) {
     mfaEnabled: 1,
     mfaBackupCodes: JSON.stringify(hashedBackupCodes),
     updatedAt: /* @__PURE__ */ new Date()
-  }).where(eq11(localUsers.id, id));
+  }).where(eq12(localUsers.id, id));
 }
 async function disableLocalUserMfa(id) {
   const db = await getDb();
@@ -15989,7 +16376,7 @@ async function disableLocalUserMfa(id) {
     totpSecret: null,
     mfaBackupCodes: null,
     updatedAt: /* @__PURE__ */ new Date()
-  }).where(eq11(localUsers.id, id));
+  }).where(eq12(localUsers.id, id));
 }
 async function consumeLocalUserBackupCode(id, remainingCodes) {
   const db = await getDb();
@@ -16004,7 +16391,7 @@ async function consumeLocalUserBackupCode(id, remainingCodes) {
   await db.update(localUsers).set({
     mfaBackupCodes: JSON.stringify(remainingCodes),
     lastSignedIn: /* @__PURE__ */ new Date()
-  }).where(eq11(localUsers.id, id));
+  }).where(eq12(localUsers.id, id));
 }
 async function verifyLocalUserEmail(id) {
   const db = await getDb();
@@ -16016,7 +16403,7 @@ async function verifyLocalUserEmail(id) {
     }
     return;
   }
-  await db.update(localUsers).set({ verifiedAt: /* @__PURE__ */ new Date(), updatedAt: /* @__PURE__ */ new Date() }).where(eq11(localUsers.id, id));
+  await db.update(localUsers).set({ verifiedAt: /* @__PURE__ */ new Date(), updatedAt: /* @__PURE__ */ new Date() }).where(eq12(localUsers.id, id));
 }
 
 // server/services/otp.ts
@@ -16024,7 +16411,7 @@ init_schema();
 init_db();
 init_email();
 import { createHash as createHash3, randomInt } from "node:crypto";
-import { eq as eq12, and as and6, lt as lt2 } from "drizzle-orm";
+import { eq as eq13, and as and7, lt as lt2 } from "drizzle-orm";
 var OTP_EXPIRY_MINUTES = 5;
 var OTP_MAX_ATTEMPTS = 5;
 var OTP_LENGTH = 6;
@@ -16056,7 +16443,7 @@ async function sendOtp(input) {
     };
   }
   const normalized = input.identifier.trim().toLowerCase();
-  const recentCount = await db.select().from(otpCodes).where(and6(eq12(otpCodes.identifier, normalized))).limit(10);
+  const recentCount = await db.select().from(otpCodes).where(and7(eq13(otpCodes.identifier, normalized))).limit(10);
   const inWindow = recentCount.filter(
     (r) => new Date(r.createdAt).getTime() > Date.now() - 5 * 60 * 1e3
   );
@@ -16155,9 +16542,9 @@ async function verifyOtp(input) {
   const normalized = input.identifier.trim().toLowerCase();
   const codeHash = hashCode(input.code);
   const rows = await db.select().from(otpCodes).where(
-    and6(
-      eq12(otpCodes.identifier, normalized),
-      eq12(otpCodes.purpose, input.purpose)
+    and7(
+      eq13(otpCodes.identifier, normalized),
+      eq13(otpCodes.purpose, input.purpose)
     )
   ).orderBy(otpCodes.createdAt).limit(5);
   if (rows.length === 0) {
@@ -16171,14 +16558,14 @@ async function verifyOtp(input) {
     if (row.attempts >= OTP_MAX_ATTEMPTS) continue;
     if (row.codeHash === codeHash) {
       await db.delete(otpCodes).where(
-        and6(
-          eq12(otpCodes.identifier, normalized),
-          eq12(otpCodes.purpose, input.purpose)
+        and7(
+          eq13(otpCodes.identifier, normalized),
+          eq13(otpCodes.purpose, input.purpose)
         )
       );
       return { success: true, message: "Code verified." };
     }
-    await db.update(otpCodes).set({ attempts: row.attempts + 1 }).where(eq12(otpCodes.id, row.id));
+    await db.update(otpCodes).set({ attempts: row.attempts + 1 }).where(eq13(otpCodes.id, row.id));
   }
   return { success: false, message: "Invalid or expired verification code." };
 }
@@ -16507,12 +16894,12 @@ var localAuthRouter = router({
         localUserId: eligible.id,
         payload: { method: "otp" }
       });
-      return {
-        success: true,
-        otpMessage: otpResult.message
-      };
+      void otpResult;
     }
-    return { success: true };
+    return {
+      success: true,
+      message: "If an account exists for that email, a reset code has been sent."
+    };
   }),
   /** Complete a password reset using OTP code + new password. */
   resetPassword: publicProcedure.input(
@@ -17078,7 +17465,7 @@ If you did not create this account, ignore this email.`
       return { user: safeUser(existing) };
     }
     const normalizedEmail = isPhone2 ? input.identifier : input.identifier.toLowerCase();
-    const tempPassword = Math.random().toString(36).slice(-12) + "!Temp";
+    const tempPassword = randomBytes(18).toString("base64url");
     const tempHash = await bcrypt.hash(tempPassword, BCRYPT_ROUNDS);
     const newUser = await insertLocalUser({
       name: input.name ?? "User",
@@ -21225,9 +21612,9 @@ ${L("disclaimer")}
 // server/report-delivery.ts
 init_env();
 init_config_schema();
-import fs2 from "node:fs/promises";
+import fs from "node:fs/promises";
 import os from "node:os";
-import path3 from "node:path";
+import path2 from "node:path";
 import { execFile } from "node:child_process";
 import { randomUUID as randomUUID2 } from "node:crypto";
 import { promisify } from "node:util";
@@ -21571,7 +21958,7 @@ function buildDocxBodyXml(report, options, originalDocumentXml) {
 }
 async function tryReadFile(filePath) {
   try {
-    return await fs2.readFile(filePath);
+    return await fs.readFile(filePath);
   } catch {
     return null;
   }
@@ -21632,20 +22019,20 @@ function wrapText(text2, font, fontSize, maxWidth) {
   return lines;
 }
 async function loadLogoBytes() {
-  const logoPath = path3.resolve(
+  const logoPath = path2.resolve(
     process.cwd(),
     "client",
     "public",
     "yalla-hack-logo.png"
   );
   try {
-    return await fs2.readFile(logoPath);
+    return await fs.readFile(logoPath);
   } catch {
     return null;
   }
 }
 async function buildDocxBuffer(options, report) {
-  const templatePath = path3.resolve(
+  const templatePath = path2.resolve(
     process.cwd(),
     "audit",
     "templates",
@@ -21653,7 +22040,7 @@ async function buildDocxBuffer(options, report) {
   );
   let templateBytes;
   try {
-    templateBytes = await fs2.readFile(templatePath);
+    templateBytes = await fs.readFile(templatePath);
   } catch {
     return buildMinimalDocxBuffer(report);
   }
@@ -21761,17 +22148,17 @@ function buildMinimalDocxBuffer(report) {
 }
 async function tryReadPdfFrom(pathToPdf) {
   try {
-    return await fs2.readFile(pathToPdf);
+    return await fs.readFile(pathToPdf);
   } catch {
     return null;
   }
 }
 async function tryConvertDocxToPdfViaSoffice(docxBuffer) {
-  const tempDir = path3.join(os.tmpdir(), `djac-report-${randomUUID2()}`);
-  await fs2.mkdir(tempDir, { recursive: true });
-  const inputPath = path3.join(tempDir, "report.docx");
-  const outputPath = path3.join(tempDir, "report.pdf");
-  await fs2.writeFile(inputPath, docxBuffer);
+  const tempDir = path2.join(os.tmpdir(), `djac-report-${randomUUID2()}`);
+  await fs.mkdir(tempDir, { recursive: true });
+  const inputPath = path2.join(tempDir, "report.docx");
+  const outputPath = path2.join(tempDir, "report.pdf");
+  await fs.writeFile(inputPath, docxBuffer);
   const candidates = process.platform === "win32" ? ["soffice.exe", "soffice", "libreoffice"] : ["soffice", "libreoffice"];
   try {
     for (const command of candidates) {
@@ -21790,18 +22177,18 @@ async function tryConvertDocxToPdfViaSoffice(docxBuffer) {
     }
     return null;
   } finally {
-    await fs2.rm(tempDir, { recursive: true, force: true }).catch(() => void 0);
+    await fs.rm(tempDir, { recursive: true, force: true }).catch(() => void 0);
   }
 }
 async function tryConvertDocxToPdfViaWordCom(docxBuffer) {
   if (process.platform !== "win32") {
     return null;
   }
-  const tempDir = path3.join(os.tmpdir(), `djac-report-${randomUUID2()}`);
-  await fs2.mkdir(tempDir, { recursive: true });
-  const inputPath = path3.join(tempDir, "report.docx");
-  const outputPath = path3.join(tempDir, "report.pdf");
-  await fs2.writeFile(inputPath, docxBuffer);
+  const tempDir = path2.join(os.tmpdir(), `djac-report-${randomUUID2()}`);
+  await fs.mkdir(tempDir, { recursive: true });
+  const inputPath = path2.join(tempDir, "report.docx");
+  const outputPath = path2.join(tempDir, "report.pdf");
+  await fs.writeFile(inputPath, docxBuffer);
   const inEscaped = inputPath.replace(/'/g, "''");
   const outEscaped = outputPath.replace(/'/g, "''");
   const script = [
@@ -21833,7 +22220,7 @@ async function tryConvertDocxToPdfViaWordCom(docxBuffer) {
   } catch {
     return null;
   } finally {
-    await fs2.rm(tempDir, { recursive: true, force: true }).catch(() => void 0);
+    await fs.rm(tempDir, { recursive: true, force: true }).catch(() => void 0);
   }
 }
 async function tryConvertDocxToNativePdf(docxBuffer) {
@@ -21848,7 +22235,7 @@ async function tryConvertDocxToNativePdf(docxBuffer) {
 }
 async function buildPdfBuffer(options, report) {
   const pdf = await PDFDocument.create();
-  const watermarkPath = path3.resolve(
+  const watermarkPath = path2.resolve(
     process.cwd(),
     "audit",
     "templates",
@@ -21858,7 +22245,7 @@ async function buildPdfBuffer(options, report) {
   let watermarkPage;
   let wm = null;
   try {
-    const watermarkBytes = await fs2.readFile(watermarkPath);
+    const watermarkBytes = await fs.readFile(watermarkPath);
     watermarkPdfDoc = await PDFDocument.load(watermarkBytes);
     if (watermarkPdfDoc.getPageCount() === 0)
       throw new Error("Watermark PDF has no pages");
@@ -22325,7 +22712,7 @@ Generated at: ${report.generatedAt}
 init_db();
 init_schema();
 import crypto2 from "node:crypto";
-import { and as and7, eq as eq13, gt, lt as lt3 } from "drizzle-orm";
+import { and as and8, eq as eq14, gt, lt as lt3 } from "drizzle-orm";
 var memShares = /* @__PURE__ */ new Map();
 function generateToken() {
   return crypto2.randomBytes(24).toString("hex");
@@ -22360,7 +22747,7 @@ async function createReportShare(params) {
     viewCount: 0,
     expiresAt
   });
-  const [row] = await db.select().from(reportShares).where(eq13(reportShares.token, token)).limit(1);
+  const [row] = await db.select().from(reportShares).where(eq14(reportShares.token, token)).limit(1);
   return row;
 }
 async function getReportShareByToken(token) {
@@ -22373,9 +22760,9 @@ async function getReportShareByToken(token) {
     entry.share = { ...entry.share, viewCount: entry.share.viewCount + 1 };
     return entry.share;
   }
-  const [row] = await db.select().from(reportShares).where(and7(eq13(reportShares.token, token), gt(reportShares.expiresAt, now))).limit(1);
+  const [row] = await db.select().from(reportShares).where(and8(eq14(reportShares.token, token), gt(reportShares.expiresAt, now))).limit(1);
   if (!row) return null;
-  void db.update(reportShares).set({ viewCount: row.viewCount + 1 }).where(eq13(reportShares.id, row.id)).catch(() => {
+  void db.update(reportShares).set({ viewCount: row.viewCount + 1 }).where(eq14(reportShares.id, row.id)).catch(() => {
   });
   return row;
 }
@@ -24826,7 +25213,7 @@ import { z as z10 } from "zod";
 // server/deadline-store.ts
 init_db();
 init_schema();
-import { and as and9, eq as eq15, isNull, desc as desc7, or as or4 } from "drizzle-orm";
+import { and as and10, eq as eq16, isNull, desc as desc8, or as or5 } from "drizzle-orm";
 var NOW = /* @__PURE__ */ new Date("2026-03-23T00:00:00Z");
 var d = (offsetDays) => new Date(NOW.getTime() + offsetDays * 864e5);
 var GLOBAL_DEADLINES = [
@@ -25606,22 +25993,22 @@ async function listDeadlines(filters = {}) {
   }
   const conditions = [];
   if (filters.status)
-    conditions.push(eq15(complianceDeadlines.status, filters.status));
+    conditions.push(eq16(complianceDeadlines.status, filters.status));
   if (filters.jurisdiction)
-    conditions.push(eq15(complianceDeadlines.jurisdiction, filters.jurisdiction));
+    conditions.push(eq16(complianceDeadlines.jurisdiction, filters.jurisdiction));
   if (filters.frameworkCode)
     conditions.push(
-      eq15(complianceDeadlines.frameworkCode, filters.frameworkCode)
+      eq16(complianceDeadlines.frameworkCode, filters.frameworkCode)
     );
   if (filters.organizationId != null) {
     conditions.push(
-      or4(
-        eq15(complianceDeadlines.organizationId, filters.organizationId),
+      or5(
+        eq16(complianceDeadlines.organizationId, filters.organizationId),
         isNull(complianceDeadlines.organizationId)
       )
     );
   }
-  const rows = await db.select().from(complianceDeadlines).where(conditions.length > 0 ? and9(...conditions) : void 0).orderBy(desc7(complianceDeadlines.deadlineDate)).limit(limit);
+  const rows = await db.select().from(complianceDeadlines).where(conditions.length > 0 ? and10(...conditions) : void 0).orderBy(desc8(complianceDeadlines.deadlineDate)).limit(limit);
   return rows;
 }
 async function createDeadline(input) {
@@ -25661,7 +26048,7 @@ async function createDeadline(input) {
   };
   const [inserted] = await db.insert(complianceDeadlines).values(values).returning({ id: complianceDeadlines.id });
   const id = inserted?.id ?? 0;
-  const [row] = await db.select().from(complianceDeadlines).where(eq15(complianceDeadlines.id, id)).limit(1);
+  const [row] = await db.select().from(complianceDeadlines).where(eq16(complianceDeadlines.id, id)).limit(1);
   return row;
 }
 async function completeDeadline(id, organizationId) {
@@ -25680,12 +26067,12 @@ async function completeDeadline(id, organizationId) {
     };
     return memoryDeadlines[idx];
   }
-  const whereClause = and9(
-    eq15(complianceDeadlines.id, id),
-    eq15(complianceDeadlines.organizationId, organizationId)
+  const whereClause = and10(
+    eq16(complianceDeadlines.id, id),
+    eq16(complianceDeadlines.organizationId, organizationId)
   );
   await db.update(complianceDeadlines).set({ status: "completed", completedAt: now }).where(whereClause);
-  const [row] = await db.select().from(complianceDeadlines).where(eq15(complianceDeadlines.id, id)).limit(1);
+  const [row] = await db.select().from(complianceDeadlines).where(whereClause).limit(1);
   return row ?? null;
 }
 async function getDeadlineSummary(organizationId) {
@@ -25709,10 +26096,10 @@ async function listOrgMembersForDeadlines(organizationId) {
     role: organizationMembers.role,
     userName: users.name,
     userEmail: users.email
-  }).from(organizationMembers).leftJoin(users, eq15(organizationMembers.userId, users.id)).where(
-    and9(
-      eq15(organizationMembers.organizationId, organizationId),
-      eq15(organizationMembers.status, "active")
+  }).from(organizationMembers).leftJoin(users, eq16(organizationMembers.userId, users.id)).where(
+    and10(
+      eq16(organizationMembers.organizationId, organizationId),
+      eq16(organizationMembers.status, "active")
     )
   );
   return rows.filter((r) => r.userId !== null).map((r) => ({
@@ -25839,7 +26226,7 @@ init_const();
 // server/role-store.ts
 init_schema();
 init_db();
-import { and as and10, desc as desc8, eq as eq16 } from "drizzle-orm";
+import { and as and11, desc as desc9, eq as eq17 } from "drizzle-orm";
 async function listUsersWithRoles(limit, offset) {
   const db = await getDb();
   if (!db) return [];
@@ -25861,9 +26248,9 @@ async function assignUserRole(targetUserId, newRole) {
     name: users.name,
     email: users.email,
     role: users.role
-  }).from(users).where(eq16(users.id, targetUserId)).limit(1);
+  }).from(users).where(eq17(users.id, targetUserId)).limit(1);
   if (!target) return null;
-  await db.update(users).set({ role: newRole, updatedAt: /* @__PURE__ */ new Date() }).where(eq16(users.id, targetUserId));
+  await db.update(users).set({ role: newRole, updatedAt: /* @__PURE__ */ new Date() }).where(eq17(users.id, targetUserId));
   return target;
 }
 async function assignLocalUserRole(targetLocalUserId, newUserType) {
@@ -25874,18 +26261,18 @@ async function assignLocalUserRole(targetLocalUserId, newUserType) {
     name: localUsers.name,
     email: localUsers.email,
     userType: localUsers.userType
-  }).from(localUsers).where(eq16(localUsers.id, targetLocalUserId)).limit(1);
+  }).from(localUsers).where(eq17(localUsers.id, targetLocalUserId)).limit(1);
   if (!target) return null;
-  await db.update(localUsers).set({ userType: newUserType, updatedAt: /* @__PURE__ */ new Date() }).where(eq16(localUsers.id, targetLocalUserId));
+  await db.update(localUsers).set({ userType: newUserType, updatedAt: /* @__PURE__ */ new Date() }).where(eq17(localUsers.id, targetLocalUserId));
   return target;
 }
 async function listAuditLogs(limit, offset, category, outcome) {
   const db = await getDb();
   if (!db) return [];
   const conditions = [];
-  if (category) conditions.push(eq16(auditLogs.category, category));
-  if (outcome) conditions.push(eq16(auditLogs.outcome, outcome));
-  return db.select().from(auditLogs).where(conditions.length > 0 ? and10(...conditions) : void 0).orderBy(desc8(auditLogs.createdAt)).limit(limit).offset(offset);
+  if (category) conditions.push(eq17(auditLogs.category, category));
+  if (outcome) conditions.push(eq17(auditLogs.outcome, outcome));
+  return db.select().from(auditLogs).where(conditions.length > 0 ? and11(...conditions) : void 0).orderBy(desc9(auditLogs.createdAt)).limit(limit).offset(offset);
 }
 
 // server/role-router.ts
@@ -26134,13 +26521,13 @@ import { z as z14 } from "zod";
 import { TRPCError as TRPCError11 } from "@trpc/server";
 init_env();
 init_email();
-import { randomBytes } from "crypto";
+import { randomBytes as randomBytes2 } from "crypto";
 
 // server/org-members-store.ts
 init_schema();
 init_db();
 init_env();
-import { eq as eq17, and as and11 } from "drizzle-orm";
+import { eq as eq18, and as and12 } from "drizzle-orm";
 async function getMyOrg(orgId, role) {
   const db = await getDb();
   if (!db) {
@@ -26184,7 +26571,7 @@ async function getMyOrg(orgId, role) {
     industry: organizations.industry,
     trialEndsAt: organizations.trialEndsAt,
     createdAt: organizations.createdAt
-  }).from(organizations).where(eq17(organizations.id, orgId)).limit(1);
+  }).from(organizations).where(eq18(organizations.id, orgId)).limit(1);
   if (!org) return null;
   return { ...org, currentUserRole: role };
 }
@@ -26206,7 +26593,7 @@ async function listOrgMembers(orgId, currentUserId) {
     oauthName: users.name,
     oauthEmail: users.email,
     oauthJobTitle: users.jobTitle
-  }).from(organizationMembers).leftJoin(localUsers, eq17(organizationMembers.localUserId, localUsers.id)).leftJoin(users, eq17(organizationMembers.userId, users.id)).where(eq17(organizationMembers.organizationId, orgId)).orderBy(organizationMembers.createdAt);
+  }).from(organizationMembers).leftJoin(localUsers, eq18(organizationMembers.localUserId, localUsers.id)).leftJoin(users, eq18(organizationMembers.userId, users.id)).where(eq18(organizationMembers.organizationId, orgId)).orderBy(organizationMembers.createdAt);
   return rows.map((r) => ({
     id: r.id,
     role: r.role,
@@ -26223,9 +26610,9 @@ async function getOrgMember(orgId, memberId) {
   const db = await getDb();
   if (!db) return null;
   const [row] = await db.select({ id: organizationMembers.id, role: organizationMembers.role }).from(organizationMembers).where(
-    and11(
-      eq17(organizationMembers.id, memberId),
-      eq17(organizationMembers.organizationId, orgId)
+    and12(
+      eq18(organizationMembers.id, memberId),
+      eq18(organizationMembers.organizationId, orgId)
     )
   ).limit(1);
   return row ?? null;
@@ -26233,26 +26620,26 @@ async function getOrgMember(orgId, memberId) {
 async function updateMemberRole(memberId, newRole) {
   const db = await getDb();
   if (!db) return;
-  await db.update(organizationMembers).set({ role: newRole, updatedAt: /* @__PURE__ */ new Date() }).where(eq17(organizationMembers.id, memberId));
+  await db.update(organizationMembers).set({ role: newRole, updatedAt: /* @__PURE__ */ new Date() }).where(eq18(organizationMembers.id, memberId));
 }
 async function deleteMember(memberId) {
   const db = await getDb();
   if (!db) return;
-  await db.delete(organizationMembers).where(eq17(organizationMembers.id, memberId));
+  await db.delete(organizationMembers).where(eq18(organizationMembers.id, memberId));
 }
 async function getOrgForInvite(orgId) {
   const db = await getDb();
   if (!db) return null;
-  const [org] = await db.select({ maxSeats: organizations.maxSeats, name: organizations.name }).from(organizations).where(eq17(organizations.id, orgId)).limit(1);
+  const [org] = await db.select({ maxSeats: organizations.maxSeats, name: organizations.name }).from(organizations).where(eq18(organizations.id, orgId)).limit(1);
   return org ?? null;
 }
 async function countActiveMembers(orgId) {
   const db = await getDb();
   if (!db) return 0;
   const rows = await db.select({ id: organizationMembers.id }).from(organizationMembers).where(
-    and11(
-      eq17(organizationMembers.organizationId, orgId),
-      eq17(organizationMembers.status, "active")
+    and12(
+      eq18(organizationMembers.organizationId, orgId),
+      eq18(organizationMembers.status, "active")
     )
   );
   return rows.length;
@@ -26265,7 +26652,7 @@ async function checkDuplicateInvite(orgId, email) {
     inviteEmail: organizationMembers.inviteEmail,
     oauthEmail: users.email,
     localEmail: localUsers.email
-  }).from(organizationMembers).leftJoin(users, eq17(organizationMembers.userId, users.id)).leftJoin(localUsers, eq17(organizationMembers.localUserId, localUsers.id)).where(eq17(organizationMembers.organizationId, orgId));
+  }).from(organizationMembers).leftJoin(users, eq18(organizationMembers.userId, users.id)).leftJoin(localUsers, eq18(organizationMembers.localUserId, localUsers.id)).where(eq18(organizationMembers.organizationId, orgId));
   return rows.some((row) => {
     const candidates = [row.inviteEmail, row.oauthEmail, row.localEmail];
     return candidates.some(
@@ -26299,8 +26686,8 @@ async function lookupInviteToken(token) {
     orgSlug: organizations.slug
   }).from(organizationMembers).innerJoin(
     organizations,
-    eq17(organizationMembers.organizationId, organizations.id)
-  ).where(eq17(organizationMembers.inviteToken, token)).limit(1);
+    eq18(organizationMembers.organizationId, organizations.id)
+  ).where(eq18(organizationMembers.inviteToken, token)).limit(1);
   return row ?? null;
 }
 async function getInviteByToken(token) {
@@ -26312,7 +26699,7 @@ async function getInviteByToken(token) {
     createdAt: organizationMembers.createdAt,
     organizationId: organizationMembers.organizationId,
     inviteEmail: organizationMembers.inviteEmail
-  }).from(organizationMembers).where(eq17(organizationMembers.inviteToken, token)).limit(1);
+  }).from(organizationMembers).where(eq18(organizationMembers.inviteToken, token)).limit(1);
   return row ?? null;
 }
 async function activateInvite(memberId, userId) {
@@ -26324,7 +26711,7 @@ async function activateInvite(memberId, userId) {
     inviteAcceptedAt: /* @__PURE__ */ new Date(),
     inviteToken: null,
     updatedAt: /* @__PURE__ */ new Date()
-  }).where(eq17(organizationMembers.id, memberId));
+  }).where(eq18(organizationMembers.id, memberId));
 }
 
 // server/org-members-router.ts
@@ -26427,7 +26814,7 @@ var orgMembersRouter = router({
         message: "This email already has a membership or pending invite in your organization."
       });
     }
-    const inviteToken = randomBytes(32).toString("hex");
+    const inviteToken = randomBytes2(32).toString("hex");
     const inviteLink = `${ENV.appUrl}/invite-accept?token=${inviteToken}`;
     const inviterName = ctx.user.name ?? "A team admin";
     const rolePretty = input.role.replace(/_/g, " ");
@@ -26544,7 +26931,7 @@ import { TRPCError as TRPCError12 } from "@trpc/server";
 init_db();
 init_env();
 init_schema();
-import { eq as eq18 } from "drizzle-orm";
+import { eq as eq19 } from "drizzle-orm";
 async function getOrgSettings(orgId, role) {
   const db = await getDb();
   if (!db) {
@@ -26583,7 +26970,7 @@ async function getOrgSettings(orgId, role) {
       currentUserRole: "owner"
     };
   }
-  const [org] = await db.select().from(organizations).where(eq18(organizations.id, orgId)).limit(1);
+  const [org] = await db.select().from(organizations).where(eq19(organizations.id, orgId)).limit(1);
   if (!org) return null;
   return { ...org, currentUserRole: role ?? "analyst" };
 }
@@ -26596,13 +26983,13 @@ async function updateOrgSettings(orgId, input) {
   if (input.industry !== void 0) patch.industry = input.industry;
   if (input.primaryJurisdiction !== void 0)
     patch.primaryJurisdiction = input.primaryJurisdiction;
-  await db.update(organizations).set(patch).where(eq18(organizations.id, orgId));
+  await db.update(organizations).set(patch).where(eq19(organizations.id, orgId));
 }
 
 // server/org-settings-router.ts
 init_db();
 init_schema();
-import { eq as eq19 } from "drizzle-orm";
+import { eq as eq20 } from "drizzle-orm";
 var JURISDICTION_VALUES = GLOBAL_JURISDICTIONS;
 var updateOrgSchema = z15.object({
   name: z15.string().trim().min(2, "Organization name must be at least 2 characters").max(255).optional(),
@@ -26647,7 +27034,7 @@ var orgSettingsRouter = router({
       primaryJurisdiction: organizations.primaryJurisdiction,
       plan: organizations.plan,
       createdAt: organizations.createdAt
-    }).from(organizations).where(eq19(organizations.id, orgId)).limit(1);
+    }).from(organizations).where(eq20(organizations.id, orgId)).limit(1);
     const vendorRows = await db.select({
       id: vendors.id,
       vendorName: vendors.vendorName,
@@ -26658,13 +27045,13 @@ var orgSettingsRouter = router({
       regulatoryJurisdictions: vendors.regulatoryJurisdictions,
       certifications: vendors.certifications,
       createdAt: vendors.createdAt
-    }).from(vendors).where(eq19(vendors.organizationId, orgId));
+    }).from(vendors).where(eq20(vendors.organizationId, orgId));
     const memberRows = await db.select({
       role: organizationMembers.role,
       status: organizationMembers.status,
       inviteEmail: organizationMembers.inviteEmail,
       createdAt: organizationMembers.createdAt
-    }).from(organizationMembers).where(eq19(organizationMembers.organizationId, orgId));
+    }).from(organizationMembers).where(eq20(organizationMembers.organizationId, orgId));
     const safeRows = async (query) => {
       try {
         return await query;
@@ -26673,28 +27060,28 @@ var orgSettingsRouter = router({
       }
     };
     const deadlines = await safeRows(
-      db.select().from(complianceDeadlines).where(eq19(complianceDeadlines.organizationId, orgId))
+      db.select().from(complianceDeadlines).where(eq20(complianceDeadlines.organizationId, orgId))
     );
     const risks = await safeRows(
-      db.select().from(riskRegister).where(eq19(riskRegister.organizationId, orgId))
+      db.select().from(riskRegister).where(eq20(riskRegister.organizationId, orgId))
     );
     const policies = await safeRows(
-      db.select().from(compliancePolicies).where(eq19(compliancePolicies.organizationId, orgId))
+      db.select().from(compliancePolicies).where(eq20(compliancePolicies.organizationId, orgId))
     );
     const incidents = await safeRows(
-      db.select().from(complianceIncidents).where(eq19(complianceIncidents.organizationId, orgId))
+      db.select().from(complianceIncidents).where(eq20(complianceIncidents.organizationId, orgId))
     );
     const dsrs = await safeRows(
-      db.select().from(dsrRequests).where(eq19(dsrRequests.organizationId, orgId))
+      db.select().from(dsrRequests).where(eq20(dsrRequests.organizationId, orgId))
     );
     const remediation = await safeRows(
-      db.select().from(remediationTasks).where(eq19(remediationTasks.organizationId, orgId))
+      db.select().from(remediationTasks).where(eq20(remediationTasks.organizationId, orgId))
     );
     const evidenceRows = await safeRows(
-      db.select().from(complianceEvidence).where(eq19(complianceEvidence.organizationId, orgId))
+      db.select().from(complianceEvidence).where(eq20(complianceEvidence.organizationId, orgId))
     );
     const schedules = await safeRows(
-      db.select().from(auditSchedules).where(eq19(auditSchedules.organizationId, orgId))
+      db.select().from(auditSchedules).where(eq20(auditSchedules.organizationId, orgId))
     );
     return {
       exportedAt: (/* @__PURE__ */ new Date()).toISOString(),
@@ -26759,14 +27146,14 @@ var orgSettingsRouter = router({
 // server/org-entities-router.ts
 import { z as z16 } from "zod";
 import { TRPCError as TRPCError13 } from "@trpc/server";
-import { and as and13, count as count3, eq as eq21 } from "drizzle-orm";
+import { and as and14, count as count3, eq as eq22 } from "drizzle-orm";
 init_db();
 init_schema();
 
 // server/services/org-context.ts
 init_schema();
 init_db();
-import { and as and12, eq as eq20, sql as sql5 } from "drizzle-orm";
+import { and as and13, eq as eq21, sql as sql6 } from "drizzle-orm";
 async function createDefaultOrganizationForUser(user, localUserId) {
   if (user.id <= 0 && !localUserId) return null;
   const db = await getDb();
@@ -26778,10 +27165,10 @@ async function createDefaultOrganizationForUser(user, localUserId) {
   const safeSlug = `org-${ownerKey}-${orgName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "default"}`;
   return db.transaction(async (tx) => {
     await tx.execute(
-      sql5`SELECT pg_advisory_xact_lock(hashtext(${`org-owner:${ownerKey}`}))`
+      sql6`SELECT pg_advisory_xact_lock(hashtext(${`org-owner:${ownerKey}`}))`
     );
     const existingMembership = await tx.select({ organizationId: organizationMembers.organizationId }).from(organizationMembers).where(
-      localUserId != null ? eq20(organizationMembers.localUserId, localUserId) : eq20(organizationMembers.userId, user.id)
+      localUserId != null ? eq21(organizationMembers.localUserId, localUserId) : eq21(organizationMembers.userId, user.id)
     ).limit(1);
     if (existingMembership.length > 0) return null;
     const [inserted] = await tx.insert(organizations).values({
@@ -26817,9 +27204,9 @@ async function resolveOrganizationForUser(user) {
     organizationId: organizationMembers.organizationId,
     role: organizationMembers.role
   }).from(organizationMembers).where(
-    and12(
-      eq20(organizationMembers.userId, user.id),
-      eq20(organizationMembers.status, "active")
+    and13(
+      eq21(organizationMembers.userId, user.id),
+      eq21(organizationMembers.status, "active")
     )
   ).limit(1);
   if (!membership) {
@@ -26845,9 +27232,9 @@ async function resolveOrganizationForLocalUser(user) {
     organizationId: organizationMembers.organizationId,
     role: organizationMembers.role
   }).from(organizationMembers).where(
-    and12(
-      eq20(organizationMembers.localUserId, localUserId),
-      eq20(organizationMembers.status, "active")
+    and13(
+      eq21(organizationMembers.localUserId, localUserId),
+      eq21(organizationMembers.status, "active")
     )
   ).limit(1);
   if (!membership) {
@@ -26869,11 +27256,11 @@ async function resolveOrganizationForLocalUser(user) {
 async function statsForOrg(orgId) {
   const db = await getDb();
   if (!db) return { vendors: 0, members: 0 };
-  const [v] = await db.select({ value: count3() }).from(vendors).where(eq21(vendors.organizationId, orgId));
+  const [v] = await db.select({ value: count3() }).from(vendors).where(eq22(vendors.organizationId, orgId));
   const [m] = await db.select({ value: count3() }).from(organizationMembers).where(
-    and13(
-      eq21(organizationMembers.organizationId, orgId),
-      eq21(organizationMembers.status, "active")
+    and14(
+      eq22(organizationMembers.organizationId, orgId),
+      eq22(organizationMembers.status, "active")
     )
   );
   return {
@@ -26903,14 +27290,14 @@ var orgEntitiesRouter = router({
       plan: organizations.plan,
       parentOrganizationId: organizations.parentOrganizationId,
       primaryJurisdiction: organizations.primaryJurisdiction
-    }).from(organizations).where(eq21(organizations.id, orgId)).limit(1);
+    }).from(organizations).where(eq22(organizations.id, orgId)).limit(1);
     let parent = null;
     if (current?.parentOrganizationId) {
       const [p] = await db.select({
         id: organizations.id,
         name: organizations.name,
         plan: organizations.plan
-      }).from(organizations).where(eq21(organizations.id, current.parentOrganizationId)).limit(1);
+      }).from(organizations).where(eq22(organizations.id, current.parentOrganizationId)).limit(1);
       parent = p ?? null;
     }
     const children = await db.select({
@@ -26919,7 +27306,7 @@ var orgEntitiesRouter = router({
       slug: organizations.slug,
       plan: organizations.plan,
       createdAt: organizations.createdAt
-    }).from(organizations).where(eq21(organizations.parentOrganizationId, orgId));
+    }).from(organizations).where(eq22(organizations.parentOrganizationId, orgId));
     const entities = [];
     for (const c of children) {
       const s = await statsForOrg(c.id);
@@ -26951,7 +27338,7 @@ var orgEntitiesRouter = router({
         message: "Cannot manage entities in dev-bypass mode."
       });
     }
-    const [parent] = await db.select().from(organizations).where(eq21(organizations.id, orgId)).limit(1);
+    const [parent] = await db.select().from(organizations).where(eq22(organizations.id, orgId)).limit(1);
     if (!parent) {
       throw new TRPCError13({
         code: "NOT_FOUND",
@@ -26996,7 +27383,7 @@ var orgEntitiesRouter = router({
 // server/scorecard-store.ts
 init_schema();
 init_db();
-import { and as and14, desc as desc9, eq as eq22 } from "drizzle-orm";
+import { and as and15, desc as desc10, eq as eq23 } from "drizzle-orm";
 function makeEmptyScorecard(totalVendors) {
   return {
     totalVendors,
@@ -27024,7 +27411,7 @@ async function getOrgScorecard(orgId, userId) {
     return makeEmptyScorecard(inMemVendors.length);
   }
   if (orgId < 0) return makeEmptyScorecard(0);
-  const vendorRows = await db.select({ id: vendors.id, vendorName: vendors.vendorName }).from(vendors).where(eq22(vendors.organizationId, orgId));
+  const vendorRows = await db.select({ id: vendors.id, vendorName: vendors.vendorName }).from(vendors).where(eq23(vendors.organizationId, orgId));
   const totalVendors = vendorRows.length;
   if (totalVendors === 0) return makeEmptyScorecard(0);
   const assessmentRows = await db.select({
@@ -27038,7 +27425,7 @@ async function getOrgScorecard(orgId, userId) {
     riskLevel: vendorAssessments.riskLevel,
     status: vendorAssessments.status,
     assessmentDate: vendorAssessments.assessmentDate
-  }).from(vendorAssessments).innerJoin(vendors, eq22(vendorAssessments.vendorId, vendors.id)).innerJoin(frameworks, eq22(vendorAssessments.frameworkId, frameworks.id)).where(eq22(vendors.organizationId, orgId)).orderBy(desc9(vendorAssessments.assessmentDate));
+  }).from(vendorAssessments).innerJoin(vendors, eq23(vendorAssessments.vendorId, vendors.id)).innerJoin(frameworks, eq23(vendorAssessments.frameworkId, frameworks.id)).where(eq23(vendors.organizationId, orgId)).orderBy(desc10(vendorAssessments.assessmentDate));
   const latestMap = /* @__PURE__ */ new Map();
   for (const row of assessmentRows) {
     const key = `${row.vendorId}:${row.frameworkId}`;
@@ -27091,8 +27478,8 @@ async function getOrgScorecard(orgId, userId) {
   const gapsBySeverity = { low: 0, medium: 0, high: 0, critical: 0 };
   const gapRows = await db.select({ severity: assessmentGaps.severity }).from(assessmentGaps).innerJoin(
     vendorAssessments,
-    eq22(assessmentGaps.assessmentId, vendorAssessments.id)
-  ).innerJoin(vendors, eq22(vendorAssessments.vendorId, vendors.id)).where(eq22(vendors.organizationId, orgId));
+    eq23(assessmentGaps.assessmentId, vendorAssessments.id)
+  ).innerJoin(vendors, eq23(vendorAssessments.vendorId, vendors.id)).where(eq23(vendors.organizationId, orgId));
   for (const g of gapRows) {
     if (g.severity && g.severity in gapsBySeverity) {
       gapsBySeverity[g.severity]++;
@@ -27106,11 +27493,11 @@ async function getOrgScorecard(orgId, userId) {
     status: complianceReports.status,
     createdAt: complianceReports.createdAt
   }).from(complianceReports).where(
-    and14(
-      eq22(complianceReports.organizationId, orgId),
-      eq22(complianceReports.status, "ready")
+    and15(
+      eq23(complianceReports.organizationId, orgId),
+      eq23(complianceReports.status, "ready")
     )
-  ).orderBy(desc9(complianceReports.createdAt)).limit(5);
+  ).orderBy(desc10(complianceReports.createdAt)).limit(5);
   return {
     totalVendors,
     assessedVendors,
@@ -27148,7 +27535,7 @@ import { TRPCError as TRPCError14 } from "@trpc/server";
 init_schema();
 init_db();
 import crypto3 from "crypto";
-import { and as and15, eq as eq23, isNull as isNull2 } from "drizzle-orm";
+import { and as and16, eq as eq24, isNull as isNull2 } from "drizzle-orm";
 var MEM_KEYS = [];
 var memIdSeq = 1;
 function genApiKey() {
@@ -27172,7 +27559,7 @@ async function listApiKeys(orgId) {
     lastUsedAt: apiKeys.lastUsedAt,
     expiresAt: apiKeys.expiresAt,
     createdAt: apiKeys.createdAt
-  }).from(apiKeys).where(and15(eq23(apiKeys.organizationId, orgId), isNull2(apiKeys.revokedAt)));
+  }).from(apiKeys).where(and16(eq24(apiKeys.organizationId, orgId), isNull2(apiKeys.revokedAt)));
 }
 async function createApiKey(orgId, createdByUserId, name, scopesJson, expiresAt) {
   const db = await getDb();
@@ -27215,9 +27602,9 @@ async function revokeApiKey(orgId, keyId) {
     MEM_KEYS[idx].revokedAt = /* @__PURE__ */ new Date();
     return true;
   }
-  const [existing] = await db.select({ id: apiKeys.id }).from(apiKeys).where(and15(eq23(apiKeys.id, keyId), eq23(apiKeys.organizationId, orgId)));
+  const [existing] = await db.select({ id: apiKeys.id }).from(apiKeys).where(and16(eq24(apiKeys.id, keyId), eq24(apiKeys.organizationId, orgId)));
   if (!existing) return false;
-  await db.update(apiKeys).set({ revokedAt: /* @__PURE__ */ new Date() }).where(eq23(apiKeys.id, keyId));
+  await db.update(apiKeys).set({ revokedAt: /* @__PURE__ */ new Date() }).where(eq24(apiKeys.id, keyId));
   return true;
 }
 
@@ -27332,7 +27719,7 @@ import { TRPCError as TRPCError15 } from "@trpc/server";
 // server/remediation-store.ts
 init_schema();
 init_db();
-import { and as and16, desc as desc10, eq as eq24 } from "drizzle-orm";
+import { and as and17, desc as desc11, eq as eq25 } from "drizzle-orm";
 var MEM_TASKS = [];
 var memSeq = 1;
 async function listTasks(orgId) {
@@ -27342,7 +27729,7 @@ async function listTasks(orgId) {
       (a, b) => b.createdAt.getTime() - a.createdAt.getTime()
     );
   }
-  return db.select().from(remediationTasks).where(eq24(remediationTasks.organizationId, orgId)).orderBy(desc10(remediationTasks.createdAt));
+  return db.select().from(remediationTasks).where(eq25(remediationTasks.organizationId, orgId)).orderBy(desc11(remediationTasks.createdAt));
 }
 async function createTask(orgId, input) {
   const db = await getDb();
@@ -27406,9 +27793,9 @@ async function updateTaskStatus(orgId, id, status) {
     return { id: task.id, status: task.status };
   }
   await db.update(remediationTasks).set({ status, updatedAt: /* @__PURE__ */ new Date() }).where(
-    and16(
-      eq24(remediationTasks.id, id),
-      eq24(remediationTasks.organizationId, orgId)
+    and17(
+      eq25(remediationTasks.id, id),
+      eq25(remediationTasks.organizationId, orgId)
     )
   );
   return { id, status };
@@ -27426,9 +27813,9 @@ async function patchTask(orgId, id, fields, dueDate) {
   const updates = { ...fields, updatedAt: /* @__PURE__ */ new Date() };
   if (dueDate !== void 0) updates.dueDate = dueDate;
   await db.update(remediationTasks).set(updates).where(
-    and16(
-      eq24(remediationTasks.id, id),
-      eq24(remediationTasks.organizationId, orgId)
+    and17(
+      eq25(remediationTasks.id, id),
+      eq25(remediationTasks.organizationId, orgId)
     )
   );
   return { id };
@@ -27444,9 +27831,9 @@ async function removeTask(orgId, id) {
     return true;
   }
   await db.delete(remediationTasks).where(
-    and16(
-      eq24(remediationTasks.id, id),
-      eq24(remediationTasks.organizationId, orgId)
+    and17(
+      eq25(remediationTasks.id, id),
+      eq25(remediationTasks.organizationId, orgId)
     )
   );
   return true;
@@ -27568,7 +27955,7 @@ import { TRPCError as TRPCError16 } from "@trpc/server";
 // server/risk-register-store.ts
 init_schema();
 init_db();
-import { and as and17, desc as desc11, eq as eq25 } from "drizzle-orm";
+import { and as and18, desc as desc12, eq as eq26 } from "drizzle-orm";
 var MEM_RISKS = [];
 var memSeq2 = 1;
 async function listRisks(orgId) {
@@ -27578,7 +27965,7 @@ async function listRisks(orgId) {
       (a, b) => b.createdAt.getTime() - a.createdAt.getTime()
     );
   }
-  return db.select().from(riskRegister).where(eq25(riskRegister.organizationId, orgId)).orderBy(desc11(riskRegister.createdAt));
+  return db.select().from(riskRegister).where(eq26(riskRegister.organizationId, orgId)).orderBy(desc12(riskRegister.createdAt));
 }
 async function createRisk(orgId, input) {
   const db = await getDb();
@@ -27657,7 +28044,7 @@ async function patchRisk(orgId, id, fields, reviewDate) {
   const updates = { ...fields, updatedAt: /* @__PURE__ */ new Date() };
   if (reviewDate !== void 0) updates.reviewDate = reviewDate;
   await db.update(riskRegister).set(updates).where(
-    and17(eq25(riskRegister.id, id), eq25(riskRegister.organizationId, orgId))
+    and18(eq26(riskRegister.id, id), eq26(riskRegister.organizationId, orgId))
   );
   return { id };
 }
@@ -27672,11 +28059,11 @@ async function removeRisk(orgId, id) {
     return true;
   }
   const rows = await db.select({ id: riskRegister.id }).from(riskRegister).where(
-    and17(eq25(riskRegister.id, id), eq25(riskRegister.organizationId, orgId))
+    and18(eq26(riskRegister.id, id), eq26(riskRegister.organizationId, orgId))
   );
   if (!rows.length) return false;
   await db.delete(riskRegister).where(
-    and17(eq25(riskRegister.id, id), eq25(riskRegister.organizationId, orgId))
+    and18(eq26(riskRegister.id, id), eq26(riskRegister.organizationId, orgId))
   );
   return true;
 }
@@ -27789,7 +28176,7 @@ import { TRPCError as TRPCError17 } from "@trpc/server";
 // server/policy-store.ts
 init_schema();
 init_db();
-import { and as and18, desc as desc12, eq as eq26 } from "drizzle-orm";
+import { and as and19, desc as desc13, eq as eq27 } from "drizzle-orm";
 var MEM_POLICIES = [];
 var memSeq3 = 1;
 async function listPolicies(orgId) {
@@ -27799,7 +28186,7 @@ async function listPolicies(orgId) {
       (a, b) => b.createdAt.getTime() - a.createdAt.getTime()
     );
   }
-  return db.select().from(compliancePolicies).where(eq26(compliancePolicies.organizationId, orgId)).orderBy(desc12(compliancePolicies.createdAt));
+  return db.select().from(compliancePolicies).where(eq27(compliancePolicies.organizationId, orgId)).orderBy(desc13(compliancePolicies.createdAt));
 }
 async function createPolicy(orgId, input) {
   const db = await getDb();
@@ -27880,16 +28267,16 @@ async function patchPolicy(orgId, id, updates) {
     return policy;
   }
   const existing = await db.select({ id: compliancePolicies.id }).from(compliancePolicies).where(
-    and18(
-      eq26(compliancePolicies.id, id),
-      eq26(compliancePolicies.organizationId, orgId)
+    and19(
+      eq27(compliancePolicies.id, id),
+      eq27(compliancePolicies.organizationId, orgId)
     )
   );
   if (!existing.length) return null;
   await db.update(compliancePolicies).set(updates).where(
-    and18(
-      eq26(compliancePolicies.id, id),
-      eq26(compliancePolicies.organizationId, orgId)
+    and19(
+      eq27(compliancePolicies.id, id),
+      eq27(compliancePolicies.organizationId, orgId)
     )
   );
   return { id };
@@ -27900,9 +28287,9 @@ async function getPolicyStatus(orgId, id) {
     return MEM_POLICIES.find((p) => p.id === id && p.organizationId === orgId)?.status ?? null;
   }
   const rows = await db.select({ status: compliancePolicies.status }).from(compliancePolicies).where(
-    and18(
-      eq26(compliancePolicies.id, id),
-      eq26(compliancePolicies.organizationId, orgId)
+    and19(
+      eq27(compliancePolicies.id, id),
+      eq27(compliancePolicies.organizationId, orgId)
     )
   );
   return rows[0]?.status ?? null;
@@ -27928,9 +28315,9 @@ async function applyPolicyStatusTransition(orgId, id, newStatus) {
   if (newStatus === "approved" || newStatus === "active")
     setPatch.lastApprovedAt = now;
   await db.update(compliancePolicies).set(setPatch).where(
-    and18(
-      eq26(compliancePolicies.id, id),
-      eq26(compliancePolicies.organizationId, orgId)
+    and19(
+      eq27(compliancePolicies.id, id),
+      eq27(compliancePolicies.organizationId, orgId)
     )
   );
   return { id, status: newStatus };
@@ -27946,16 +28333,16 @@ async function deletePolicy(orgId, id) {
     return true;
   }
   const rows = await db.select({ id: compliancePolicies.id }).from(compliancePolicies).where(
-    and18(
-      eq26(compliancePolicies.id, id),
-      eq26(compliancePolicies.organizationId, orgId)
+    and19(
+      eq27(compliancePolicies.id, id),
+      eq27(compliancePolicies.organizationId, orgId)
     )
   );
   if (!rows.length) return false;
   await db.delete(compliancePolicies).where(
-    and18(
-      eq26(compliancePolicies.id, id),
-      eq26(compliancePolicies.organizationId, orgId)
+    and19(
+      eq27(compliancePolicies.id, id),
+      eq27(compliancePolicies.organizationId, orgId)
     )
   );
   return true;
@@ -28079,7 +28466,7 @@ import { TRPCError as TRPCError18 } from "@trpc/server";
 // server/incident-store.ts
 init_schema();
 init_db();
-import { and as and19, desc as desc13, eq as eq27 } from "drizzle-orm";
+import { and as and20, desc as desc14, eq as eq28 } from "drizzle-orm";
 var MEM_INCIDENTS = [];
 var memSeq4 = 1;
 async function listIncidents(orgId) {
@@ -28089,7 +28476,7 @@ async function listIncidents(orgId) {
       (a, b) => b.createdAt.getTime() - a.createdAt.getTime()
     );
   }
-  return db.select().from(complianceIncidents).where(eq27(complianceIncidents.organizationId, orgId)).orderBy(desc13(complianceIncidents.createdAt));
+  return db.select().from(complianceIncidents).where(eq28(complianceIncidents.organizationId, orgId)).orderBy(desc14(complianceIncidents.createdAt));
 }
 async function createIncident(orgId, input) {
   const db = await getDb();
@@ -28164,16 +28551,16 @@ async function patchIncident(orgId, id, updates) {
     return incident;
   }
   const existing = await db.select({ id: complianceIncidents.id }).from(complianceIncidents).where(
-    and19(
-      eq27(complianceIncidents.id, id),
-      eq27(complianceIncidents.organizationId, orgId)
+    and20(
+      eq28(complianceIncidents.id, id),
+      eq28(complianceIncidents.organizationId, orgId)
     )
   );
   if (!existing.length) return null;
   await db.update(complianceIncidents).set(updates).where(
-    and19(
-      eq27(complianceIncidents.id, id),
-      eq27(complianceIncidents.organizationId, orgId)
+    and20(
+      eq28(complianceIncidents.id, id),
+      eq28(complianceIncidents.organizationId, orgId)
     )
   );
   return { id };
@@ -28184,9 +28571,9 @@ async function getIncidentStatus(orgId, id) {
     return MEM_INCIDENTS.find((i) => i.id === id && i.organizationId === orgId)?.status ?? null;
   }
   const rows = await db.select({ status: complianceIncidents.status }).from(complianceIncidents).where(
-    and19(
-      eq27(complianceIncidents.id, id),
-      eq27(complianceIncidents.organizationId, orgId)
+    and20(
+      eq28(complianceIncidents.id, id),
+      eq28(complianceIncidents.organizationId, orgId)
     )
   );
   return rows[0]?.status ?? null;
@@ -28214,9 +28601,9 @@ async function applyIncidentStatusTransition(orgId, id, newStatus) {
   if (newStatus === "resolved" || newStatus === "closed")
     setPatch.resolvedAt = now;
   await db.update(complianceIncidents).set(setPatch).where(
-    and19(
-      eq27(complianceIncidents.id, id),
-      eq27(complianceIncidents.organizationId, orgId)
+    and20(
+      eq28(complianceIncidents.id, id),
+      eq28(complianceIncidents.organizationId, orgId)
     )
   );
   return { id, status: newStatus };
@@ -28234,16 +28621,16 @@ async function markIncidentNotified(orgId, id) {
     return { id, notifiedAt: now };
   }
   const rows = await db.select({ id: complianceIncidents.id }).from(complianceIncidents).where(
-    and19(
-      eq27(complianceIncidents.id, id),
-      eq27(complianceIncidents.organizationId, orgId)
+    and20(
+      eq28(complianceIncidents.id, id),
+      eq28(complianceIncidents.organizationId, orgId)
     )
   );
   if (!rows.length) return null;
   await db.update(complianceIncidents).set({ regulatoryNotificationSentAt: now, updatedAt: now }).where(
-    and19(
-      eq27(complianceIncidents.id, id),
-      eq27(complianceIncidents.organizationId, orgId)
+    and20(
+      eq28(complianceIncidents.id, id),
+      eq28(complianceIncidents.organizationId, orgId)
     )
   );
   return { id, notifiedAt: now };
@@ -28259,16 +28646,16 @@ async function deleteIncident(orgId, id) {
     return true;
   }
   const rows = await db.select({ id: complianceIncidents.id }).from(complianceIncidents).where(
-    and19(
-      eq27(complianceIncidents.id, id),
-      eq27(complianceIncidents.organizationId, orgId)
+    and20(
+      eq28(complianceIncidents.id, id),
+      eq28(complianceIncidents.organizationId, orgId)
     )
   );
   if (!rows.length) return false;
   await db.delete(complianceIncidents).where(
-    and19(
-      eq27(complianceIncidents.id, id),
-      eq27(complianceIncidents.organizationId, orgId)
+    and20(
+      eq28(complianceIncidents.id, id),
+      eq28(complianceIncidents.organizationId, orgId)
     )
   );
   return true;
@@ -28418,7 +28805,7 @@ import { TRPCError as TRPCError19 } from "@trpc/server";
 // server/audit-schedule-store.ts
 init_schema();
 init_db();
-import { and as and20, asc, eq as eq28 } from "drizzle-orm";
+import { and as and21, asc, eq as eq29 } from "drizzle-orm";
 var MEM_AUDITS = [];
 var memSeq5 = 1;
 function addMonths(d2, n) {
@@ -28447,7 +28834,7 @@ async function listAudits(orgId) {
       (a, b) => a.scheduledDate.getTime() - b.scheduledDate.getTime()
     );
   }
-  return db.select().from(auditSchedules).where(eq28(auditSchedules.organizationId, orgId)).orderBy(asc(auditSchedules.scheduledDate));
+  return db.select().from(auditSchedules).where(eq29(auditSchedules.organizationId, orgId)).orderBy(asc(auditSchedules.scheduledDate));
 }
 async function createAudit(orgId, input) {
   const db = await getDb();
@@ -28504,7 +28891,7 @@ async function patchAudit(orgId, id, updates) {
     return;
   }
   await db.update(auditSchedules).set({ ...updates, updatedAt: /* @__PURE__ */ new Date() }).where(
-    and20(eq28(auditSchedules.id, id), eq28(auditSchedules.organizationId, orgId))
+    and21(eq29(auditSchedules.id, id), eq29(auditSchedules.organizationId, orgId))
   );
 }
 async function completeAudit(orgId, id, findings) {
@@ -28528,7 +28915,7 @@ async function completeAudit(orgId, id, findings) {
     return { nextOccurrence: null, found: false };
   }
   const rows = await db.select().from(auditSchedules).where(
-    and20(eq28(auditSchedules.id, id), eq28(auditSchedules.organizationId, orgId))
+    and21(eq29(auditSchedules.id, id), eq29(auditSchedules.organizationId, orgId))
   );
   if (!rows.length) return { nextOccurrence: null, found: false };
   const audit = rows[0];
@@ -28540,7 +28927,7 @@ async function completeAudit(orgId, id, findings) {
     findings: findings ?? audit.findings ?? null,
     nextOccurrence: nextOcc ?? null,
     updatedAt: /* @__PURE__ */ new Date()
-  }).where(eq28(auditSchedules.id, id));
+  }).where(eq29(auditSchedules.id, id));
   return { nextOccurrence: nextOcc?.toISOString() ?? null, found: true };
 }
 async function removeAudit(orgId, id) {
@@ -28553,7 +28940,7 @@ async function removeAudit(orgId, id) {
     return;
   }
   await db.delete(auditSchedules).where(
-    and20(eq28(auditSchedules.id, id), eq28(auditSchedules.organizationId, orgId))
+    and21(eq29(auditSchedules.id, id), eq29(auditSchedules.organizationId, orgId))
   );
 }
 
@@ -28674,7 +29061,7 @@ import { TRPCError as TRPCError20 } from "@trpc/server";
 // server/vendor-compliance-store.ts
 init_schema();
 init_db();
-import { and as and21, eq as eq29, inArray as inArray3 } from "drizzle-orm";
+import { and as and22, eq as eq30, inArray as inArray3 } from "drizzle-orm";
 function calcRiskLevel(score) {
   if (score < 40) return "critical";
   if (score < 60) return "high";
@@ -28695,7 +29082,7 @@ async function getVendorComplianceList(orgId) {
     industry: vendors.industry,
     headquartersLocation: vendors.headquartersLocation,
     riskTier: vendors.riskTier
-  }).from(vendors).where(eq29(vendors.organizationId, orgId));
+  }).from(vendors).where(eq30(vendors.organizationId, orgId));
   if (!vendorRows.length) return [];
   const vendorIds = vendorRows.map((v) => v.id);
   const assessRows = await db.select({
@@ -28714,16 +29101,16 @@ async function getVendorComplianceList(orgId) {
       status: riskRegister.status,
       likelihood: riskRegister.likelihood,
       impact: riskRegister.impact
-    }).from(riskRegister).where(eq29(riskRegister.organizationId, orgId)),
+    }).from(riskRegister).where(eq30(riskRegister.organizationId, orgId)),
     db.select({
       vendorId: remediationTasks.vendorId,
       status: remediationTasks.status
-    }).from(remediationTasks).where(eq29(remediationTasks.organizationId, orgId)),
+    }).from(remediationTasks).where(eq30(remediationTasks.organizationId, orgId)),
     db.select({
       affectedVendorId: complianceIncidents.affectedVendorId,
       severity: complianceIncidents.severity,
       status: complianceIncidents.status
-    }).from(complianceIncidents).where(eq29(complianceIncidents.organizationId, orgId))
+    }).from(complianceIncidents).where(eq30(complianceIncidents.organizationId, orgId))
   ]);
   return vendorRows.map((v) => {
     const vAssess = assessRows.filter((a) => a.vendorId === v.id);
@@ -28785,26 +29172,26 @@ async function getVendorComplianceList(orgId) {
 async function getVendorComplianceProfile(orgId, vendorId) {
   const db = await getDb();
   if (!db || orgId < 0) return null;
-  const [vendor] = await db.select().from(vendors).where(and21(eq29(vendors.id, vendorId), eq29(vendors.organizationId, orgId)));
+  const [vendor] = await db.select().from(vendors).where(and22(eq30(vendors.id, vendorId), eq30(vendors.organizationId, orgId)));
   if (!vendor) return null;
   const [assessRows, riskRows, remRows, incRows] = await Promise.all([
-    db.select().from(vendorAssessments).where(eq29(vendorAssessments.vendorId, vendorId)),
+    db.select().from(vendorAssessments).where(eq30(vendorAssessments.vendorId, vendorId)),
     db.select().from(riskRegister).where(
-      and21(
-        eq29(riskRegister.organizationId, orgId),
-        eq29(riskRegister.vendorId, vendorId)
+      and22(
+        eq30(riskRegister.organizationId, orgId),
+        eq30(riskRegister.vendorId, vendorId)
       )
     ),
     db.select().from(remediationTasks).where(
-      and21(
-        eq29(remediationTasks.organizationId, orgId),
-        eq29(remediationTasks.vendorId, vendorId)
+      and22(
+        eq30(remediationTasks.organizationId, orgId),
+        eq30(remediationTasks.vendorId, vendorId)
       )
     ),
     db.select().from(complianceIncidents).where(
-      and21(
-        eq29(complianceIncidents.organizationId, orgId),
-        eq29(complianceIncidents.affectedVendorId, vendorId)
+      and22(
+        eq30(complianceIncidents.organizationId, orgId),
+        eq30(complianceIncidents.affectedVendorId, vendorId)
       )
     )
   ]);
@@ -28854,7 +29241,7 @@ import { z as z24 } from "zod";
 // server/compliance-report-store.ts
 init_schema();
 init_db();
-import { eq as eq30, inArray as inArray4 } from "drizzle-orm";
+import { eq as eq31, inArray as inArray4 } from "drizzle-orm";
 function toIso2(d2) {
   if (!d2) return null;
   return d2 instanceof Date ? d2.toISOString() : String(d2);
@@ -28874,7 +29261,7 @@ async function getComplianceSummary(orgId) {
   if (!db || orgId < 0)
     return { ...EMPTY_SUMMARY, generatedAt: (/* @__PURE__ */ new Date()).toISOString() };
   const now = /* @__PURE__ */ new Date();
-  const vRows = await db.select({ id: vendors.id }).from(vendors).where(eq30(vendors.organizationId, orgId));
+  const vRows = await db.select({ id: vendors.id }).from(vendors).where(eq31(vendors.organizationId, orgId));
   const vendorIds = vRows.map((v) => v.id);
   let gapRows = [];
   if (vendorIds.length) {
@@ -28889,17 +29276,17 @@ async function getComplianceSummary(orgId) {
       status: riskRegister.status,
       likelihood: riskRegister.likelihood,
       impact: riskRegister.impact
-    }).from(riskRegister).where(eq30(riskRegister.organizationId, orgId)),
-    db.select({ status: remediationTasks.status }).from(remediationTasks).where(eq30(remediationTasks.organizationId, orgId)),
-    db.select({ status: compliancePolicies.status }).from(compliancePolicies).where(eq30(compliancePolicies.organizationId, orgId)),
+    }).from(riskRegister).where(eq31(riskRegister.organizationId, orgId)),
+    db.select({ status: remediationTasks.status }).from(remediationTasks).where(eq31(remediationTasks.organizationId, orgId)),
+    db.select({ status: compliancePolicies.status }).from(compliancePolicies).where(eq31(compliancePolicies.organizationId, orgId)),
     db.select({
       status: complianceIncidents.status,
       severity: complianceIncidents.severity
-    }).from(complianceIncidents).where(eq30(complianceIncidents.organizationId, orgId)),
+    }).from(complianceIncidents).where(eq31(complianceIncidents.organizationId, orgId)),
     db.select({
       status: auditSchedules.status,
       scheduledDate: auditSchedules.scheduledDate
-    }).from(auditSchedules).where(eq30(auditSchedules.organizationId, orgId))
+    }).from(auditSchedules).where(eq31(auditSchedules.organizationId, orgId))
   ]);
   return {
     generatedAt: now.toISOString(),
@@ -28950,7 +29337,7 @@ async function getComplianceModuleData(orgId, module) {
   if (!db || orgId < 0) return [];
   switch (module) {
     case "gaps": {
-      const vRows = await db.select({ id: vendors.id, vendorName: vendors.vendorName }).from(vendors).where(eq30(vendors.organizationId, orgId));
+      const vRows = await db.select({ id: vendors.id, vendorName: vendors.vendorName }).from(vendors).where(eq31(vendors.organizationId, orgId));
       if (!vRows.length) return [];
       const vendorIds = vRows.map((v) => v.id);
       const aRows = await db.select({
@@ -28978,7 +29365,7 @@ async function getComplianceModuleData(orgId, module) {
       }));
     }
     case "risks": {
-      const rows = await db.select().from(riskRegister).where(eq30(riskRegister.organizationId, orgId));
+      const rows = await db.select().from(riskRegister).where(eq31(riskRegister.organizationId, orgId));
       return rows.map((r) => ({
         ...r,
         score: (r.likelihood ?? 1) * (r.impact ?? 1),
@@ -28988,7 +29375,7 @@ async function getComplianceModuleData(orgId, module) {
       }));
     }
     case "remediation": {
-      const rows = await db.select().from(remediationTasks).where(eq30(remediationTasks.organizationId, orgId));
+      const rows = await db.select().from(remediationTasks).where(eq31(remediationTasks.organizationId, orgId));
       return rows.map((r) => ({
         ...r,
         dueDate: toIso2(r.dueDate),
@@ -28997,7 +29384,7 @@ async function getComplianceModuleData(orgId, module) {
       }));
     }
     case "policies": {
-      const rows = await db.select().from(compliancePolicies).where(eq30(compliancePolicies.organizationId, orgId));
+      const rows = await db.select().from(compliancePolicies).where(eq31(compliancePolicies.organizationId, orgId));
       return rows.map((r) => ({
         ...r,
         lastApprovedAt: toIso2(r.lastApprovedAt),
@@ -29007,7 +29394,7 @@ async function getComplianceModuleData(orgId, module) {
       }));
     }
     case "incidents": {
-      const rows = await db.select().from(complianceIncidents).where(eq30(complianceIncidents.organizationId, orgId));
+      const rows = await db.select().from(complianceIncidents).where(eq31(complianceIncidents.organizationId, orgId));
       return rows.map((r) => ({
         ...r,
         occurredAt: toIso2(r.occurredAt),
@@ -29019,7 +29406,7 @@ async function getComplianceModuleData(orgId, module) {
       }));
     }
     case "audit_schedule": {
-      const rows = await db.select().from(auditSchedules).where(eq30(auditSchedules.organizationId, orgId));
+      const rows = await db.select().from(auditSchedules).where(eq31(auditSchedules.organizationId, orgId));
       return rows.map((r) => ({
         ...r,
         scheduledDate: toIso2(r.scheduledDate),
@@ -29064,7 +29451,7 @@ import { TRPCError as TRPCError21 } from "@trpc/server";
 // server/ctem-scoring.ts
 init_schema();
 init_db();
-import { and as and22, desc as desc14, eq as eq31, inArray as inArray5 } from "drizzle-orm";
+import { and as and23, desc as desc15, eq as eq32, inArray as inArray5 } from "drizzle-orm";
 var SEVERITY_WEIGHT = {
   critical: 100,
   high: 75,
@@ -29305,14 +29692,14 @@ async function executeContinuousComplianceRun(params) {
     }).returning({ id: continuousComplianceRuns.id });
     runId = insertedRun.id;
   } else {
-    await db.update(continuousComplianceRuns).set({ runStatus: "running" }).where(eq31(continuousComplianceRuns.id, runId));
+    await db.update(continuousComplianceRuns).set({ runStatus: "running" }).where(eq32(continuousComplianceRuns.id, runId));
   }
   try {
     const assetQuery = db.select().from(ctemAssets).where(
-      and22(
-        eq31(ctemAssets.organizationId, organizationId),
-        eq31(ctemAssets.status, "active"),
-        ...vendorId ? [eq31(ctemAssets.vendorId, vendorId)] : []
+      and23(
+        eq32(ctemAssets.organizationId, organizationId),
+        eq32(ctemAssets.status, "active"),
+        ...vendorId ? [eq32(ctemAssets.vendorId, vendorId)] : []
       )
     );
     const assets = await assetQuery;
@@ -29321,7 +29708,7 @@ async function executeContinuousComplianceRun(params) {
         runStatus: "completed",
         completedAt: /* @__PURE__ */ new Date(),
         summary: "No active assets found."
-      }).where(eq31(continuousComplianceRuns.id, runId));
+      }).where(eq32(continuousComplianceRuns.id, runId));
       return {
         runId,
         assetsScanned: 0,
@@ -29369,7 +29756,7 @@ async function executeContinuousComplianceRun(params) {
           ...scored,
           previousFinalScore: prev,
           updatedAt: /* @__PURE__ */ new Date()
-        }).where(eq31(ctemRiskScores.assetId, asset.id));
+        }).where(eq32(ctemRiskScores.assetId, asset.id));
       } else {
         await db.insert(ctemRiskScores).values({
           assetId: asset.id,
@@ -29390,10 +29777,10 @@ async function executeContinuousComplianceRun(params) {
         });
         for (const m of maps) {
           const already = await db.select({ id: complianceExposureMappings.id }).from(complianceExposureMappings).where(
-            and22(
-              eq31(complianceExposureMappings.vulnerabilityId, vuln.id),
+            and23(
+              eq32(complianceExposureMappings.vulnerabilityId, vuln.id),
               ...m.frameworkCode ? [
-                eq31(
+                eq32(
                   complianceExposureMappings.frameworkCode,
                   m.frameworkCode
                 )
@@ -29416,11 +29803,11 @@ async function executeContinuousComplianceRun(params) {
     }
     const avgScore = assets.length > 0 ? Math.round(totalScore / assets.length) : 0;
     const [prevRun] = await db.select({ avgPriorityScore: continuousComplianceRuns.avgPriorityScore }).from(continuousComplianceRuns).where(
-      and22(
-        eq31(continuousComplianceRuns.organizationId, organizationId),
-        eq31(continuousComplianceRuns.runStatus, "completed")
+      and23(
+        eq32(continuousComplianceRuns.organizationId, organizationId),
+        eq32(continuousComplianceRuns.runStatus, "completed")
       )
-    ).orderBy(desc14(continuousComplianceRuns.startedAt)).limit(1);
+    ).orderBy(desc15(continuousComplianceRuns.startedAt)).limit(1);
     const runDelta = prevRun ? avgScore - prevRun.avgPriorityScore : null;
     await db.update(continuousComplianceRuns).set({
       runStatus: "completed",
@@ -29432,7 +29819,7 @@ async function executeContinuousComplianceRun(params) {
       alertRaised: alertRaised ? 1 : 0,
       completedAt: /* @__PURE__ */ new Date(),
       summary: `Scanned ${assets.length} asset(s). Found ${totalVulns} vulnerability/ies, ${exploitable} exploitable. Average risk score: ${avgScore}/100.`
-    }).where(eq31(continuousComplianceRuns.id, runId));
+    }).where(eq32(continuousComplianceRuns.id, runId));
     if (alertRaised) {
       await db.insert(adminNotifications).values({
         category: "system",
@@ -29458,7 +29845,7 @@ async function executeContinuousComplianceRun(params) {
       runStatus: "failed",
       completedAt: /* @__PURE__ */ new Date(),
       summary: String(err)
-    }).where(eq31(continuousComplianceRuns.id, runId));
+    }).where(eq32(continuousComplianceRuns.id, runId));
     throw err;
   }
 }
@@ -29507,7 +29894,7 @@ function simulateInMemoryRun(params) {
 // server/ctem-store.ts
 init_schema();
 init_db();
-import { and as and23, desc as desc15, eq as eq32, inArray as inArray6 } from "drizzle-orm";
+import { and as and24, desc as desc16, eq as eq33, inArray as inArray6 } from "drizzle-orm";
 function inMemoryDemoData(orgId) {
   const seed = Math.abs(orgId) % 8;
   const demoAssets = [
@@ -29665,23 +30052,23 @@ function inMemoryDemoData(orgId) {
 async function listCtemAssets(orgId, filters) {
   const db = await getDb();
   if (!db) return inMemoryDemoData(orgId).assets;
-  const where = [eq32(ctemAssets.organizationId, orgId)];
+  const where = [eq33(ctemAssets.organizationId, orgId)];
   if (filters?.region)
     where.push(
-      eq32(
+      eq33(
         ctemAssets.region,
         filters.region
       )
     );
-  if (filters?.vendorId) where.push(eq32(ctemAssets.vendorId, filters.vendorId));
+  if (filters?.vendorId) where.push(eq33(ctemAssets.vendorId, filters.vendorId));
   if (filters?.status)
     where.push(
-      eq32(
+      eq33(
         ctemAssets.status,
         filters.status
       )
     );
-  return db.select().from(ctemAssets).where(and23(...where)).orderBy(desc15(ctemAssets.createdAt));
+  return db.select().from(ctemAssets).where(and24(...where)).orderBy(desc16(ctemAssets.createdAt));
 }
 async function createCtemAsset(orgId, input) {
   const db = await getDb();
@@ -29701,7 +30088,7 @@ async function createCtemAsset(orgId, input) {
     notes: input.notes ?? void 0
   }).returning({ id: ctemAssets.id });
   const id = inserted.id;
-  const [row] = await db.select().from(ctemAssets).where(eq32(ctemAssets.id, id));
+  const [row] = await db.select().from(ctemAssets).where(eq33(ctemAssets.id, id));
   return row;
 }
 async function updateCtemAsset(id, patch) {
@@ -29732,14 +30119,14 @@ async function updateCtemAsset(id, patch) {
       status: patch.status
     },
     ...patch.notes !== void 0 && { notes: patch.notes }
-  }).where(eq32(ctemAssets.id, id));
-  const [row] = await db.select().from(ctemAssets).where(eq32(ctemAssets.id, id));
+  }).where(eq33(ctemAssets.id, id));
+  const [row] = await db.select().from(ctemAssets).where(eq33(ctemAssets.id, id));
   return row;
 }
 async function deleteCtemAsset(id) {
   const db = await getDb();
   if (!db) throw new Error("Database unavailable");
-  await db.delete(ctemAssets).where(eq32(ctemAssets.id, id));
+  await db.delete(ctemAssets).where(eq33(ctemAssets.id, id));
 }
 async function listCtemVulnerabilities(orgId, filters) {
   const db = await getDb();
@@ -29752,25 +30139,25 @@ async function listCtemVulnerabilities(orgId, filters) {
       result = result.filter((v) => v.severity === filters.severity);
     return result;
   }
-  const orgAssets = await db.select({ id: ctemAssets.id }).from(ctemAssets).where(eq32(ctemAssets.organizationId, orgId));
+  const orgAssets = await db.select({ id: ctemAssets.id }).from(ctemAssets).where(eq33(ctemAssets.organizationId, orgId));
   const orgAssetIds = orgAssets.map((a) => a.id);
   if (orgAssetIds.length === 0) return [];
   const vulnFilters = [];
   if (filters?.assetId) {
-    vulnFilters.push(eq32(ctemVulnerabilities.assetId, filters.assetId));
+    vulnFilters.push(eq33(ctemVulnerabilities.assetId, filters.assetId));
   } else {
     vulnFilters.push(inArray6(ctemVulnerabilities.assetId, orgAssetIds));
   }
   if (filters?.severity)
     vulnFilters.push(
-      eq32(
+      eq33(
         ctemVulnerabilities.severity,
         filters.severity
       )
     );
   if (filters?.exploitableOnly)
-    vulnFilters.push(eq32(ctemVulnerabilities.exploitAvailable, 1));
-  const rows = await db.select().from(ctemVulnerabilities).where(and23(...vulnFilters)).orderBy(desc15(ctemVulnerabilities.cvssScore));
+    vulnFilters.push(eq33(ctemVulnerabilities.exploitAvailable, 1));
+  const rows = await db.select().from(ctemVulnerabilities).where(and24(...vulnFilters)).orderBy(desc16(ctemVulnerabilities.cvssScore));
   if (!filters?.includeMappings) return rows;
   const vulnIds = rows.map((r) => r.id);
   const mappings = vulnIds.length > 0 ? await db.select().from(complianceExposureMappings).where(inArray6(complianceExposureMappings.vulnerabilityId, vulnIds)) : [];
@@ -29782,7 +30169,7 @@ async function listCtemVulnerabilities(orgId, filters) {
 async function getCtemVulnAssetOwner(vulnId) {
   const db = await getDb();
   if (!db) return null;
-  const [row] = await db.select({ assetId: ctemVulnerabilities.assetId }).from(ctemVulnerabilities).where(eq32(ctemVulnerabilities.id, vulnId));
+  const [row] = await db.select({ assetId: ctemVulnerabilities.assetId }).from(ctemVulnerabilities).where(eq33(ctemVulnerabilities.id, vulnId));
   return row ?? null;
 }
 async function createCtemVulnerability(input) {
@@ -29801,7 +30188,7 @@ async function createCtemVulnerability(input) {
     discoveredAt: /* @__PURE__ */ new Date()
   }).returning({ id: ctemVulnerabilities.id });
   const id = inserted.id;
-  const [row] = await db.select().from(ctemVulnerabilities).where(eq32(ctemVulnerabilities.id, id));
+  const [row] = await db.select().from(ctemVulnerabilities).where(eq33(ctemVulnerabilities.id, id));
   return row;
 }
 async function patchCtemVulnerability(id, patch) {
@@ -29819,8 +30206,8 @@ async function patchCtemVulnerability(id, patch) {
   if (patch.severity !== void 0) update.severity = patch.severity;
   if (patch.notes !== void 0) update.notes = patch.notes;
   if (Object.keys(update).length > 0)
-    await db.update(ctemVulnerabilities).set(update).where(eq32(ctemVulnerabilities.id, id));
-  const [row] = await db.select().from(ctemVulnerabilities).where(eq32(ctemVulnerabilities.id, id));
+    await db.update(ctemVulnerabilities).set(update).where(eq33(ctemVulnerabilities.id, id));
+  const [row] = await db.select().from(ctemVulnerabilities).where(eq33(ctemVulnerabilities.id, id));
   return row;
 }
 async function listCtemRiskScores(orgId, filters) {
@@ -29832,17 +30219,17 @@ async function listCtemRiskScores(orgId, filters) {
       return { ...s, asset: a ?? null };
     });
   }
-  const assetFilters = [eq32(ctemAssets.organizationId, orgId)];
+  const assetFilters = [eq33(ctemAssets.organizationId, orgId)];
   if (filters?.region)
     assetFilters.push(
-      eq32(
+      eq33(
         ctemAssets.region,
         filters.region
       )
     );
   if (filters?.vendorId)
-    assetFilters.push(eq32(ctemAssets.vendorId, filters.vendorId));
-  const orgAssets = await db.select().from(ctemAssets).where(and23(...assetFilters));
+    assetFilters.push(eq33(ctemAssets.vendorId, filters.vendorId));
+  const orgAssets = await db.select().from(ctemAssets).where(and24(...assetFilters));
   if (orgAssets.length === 0) return [];
   const assetIds = orgAssets.map((a) => a.id);
   const scoreFilters = [
@@ -29850,12 +30237,12 @@ async function listCtemRiskScores(orgId, filters) {
   ];
   if (filters?.tier)
     scoreFilters.push(
-      eq32(
+      eq33(
         ctemRiskScores.priorityTier,
         filters.tier
       )
     );
-  const scores = await db.select().from(ctemRiskScores).where(and23(...scoreFilters)).orderBy(desc15(ctemRiskScores.finalPriorityScore));
+  const scores = await db.select().from(ctemRiskScores).where(and24(...scoreFilters)).orderBy(desc16(ctemRiskScores.finalPriorityScore));
   return scores.map((s) => ({
     ...s,
     asset: orgAssets.find((a) => a.id === s.assetId) ?? null
@@ -29895,11 +30282,11 @@ async function getCtemRiskSummary(orgId) {
       ]
     };
   }
-  const orgAssets = await db.select().from(ctemAssets).where(eq32(ctemAssets.organizationId, orgId));
+  const orgAssets = await db.select().from(ctemAssets).where(eq33(ctemAssets.organizationId, orgId));
   const assetIds = orgAssets.map((a) => a.id);
   const vulnCounts = assetIds.length > 0 ? await db.select().from(ctemVulnerabilities).where(inArray6(ctemVulnerabilities.assetId, assetIds)) : [];
   const scores = assetIds.length > 0 ? await db.select().from(ctemRiskScores).where(inArray6(ctemRiskScores.assetId, assetIds)) : [];
-  const [lastRun] = await db.select().from(continuousComplianceRuns).where(eq32(continuousComplianceRuns.organizationId, orgId)).orderBy(desc15(continuousComplianceRuns.startedAt)).limit(1);
+  const [lastRun] = await db.select().from(continuousComplianceRuns).where(eq33(continuousComplianceRuns.organizationId, orgId)).orderBy(desc16(continuousComplianceRuns.startedAt)).limit(1);
   const vulnIds = vulnCounts.map((v) => v.id);
   const mappings = vulnIds.length > 0 ? await db.select().from(complianceExposureMappings).where(inArray6(complianceExposureMappings.vulnerabilityId, vulnIds)) : [];
   const fwMap = /* @__PURE__ */ new Map();
@@ -29964,7 +30351,7 @@ async function listCtemRuns(orgId, limit = 20) {
       }
     ];
   }
-  return db.select().from(continuousComplianceRuns).where(eq32(continuousComplianceRuns.organizationId, orgId)).orderBy(desc15(continuousComplianceRuns.startedAt)).limit(limit);
+  return db.select().from(continuousComplianceRuns).where(eq33(continuousComplianceRuns.organizationId, orgId)).orderBy(desc16(continuousComplianceRuns.startedAt)).limit(limit);
 }
 async function getCtemFrameworkExposure(orgId) {
   const db = await getDb();
@@ -30012,7 +30399,7 @@ async function getCtemFrameworkExposure(orgId) {
       }
     ];
   }
-  const orgAssets = await db.select({ id: ctemAssets.id }).from(ctemAssets).where(eq32(ctemAssets.organizationId, orgId));
+  const orgAssets = await db.select({ id: ctemAssets.id }).from(ctemAssets).where(eq33(ctemAssets.organizationId, orgId));
   if (orgAssets.length === 0) return [];
   const assetIds = orgAssets.map((a) => a.id);
   const vulnIds = assetIds.length > 0 ? (await db.select({ id: ctemVulnerabilities.id }).from(ctemVulnerabilities).where(inArray6(ctemVulnerabilities.assetId, assetIds))).map((v) => v.id) : [];
@@ -30041,12 +30428,12 @@ async function getCtemFrameworkExposure(orgId) {
 async function listVendorsForCtemAssets(orgId) {
   const db = await getDb();
   if (!db) return [{ id: 1, vendorName: "Demo Vendor" }];
-  return db.select({ id: vendors.id, vendorName: vendors.vendorName }).from(vendors).where(eq32(vendors.organizationId, orgId));
+  return db.select({ id: vendors.id, vendorName: vendors.vendorName }).from(vendors).where(eq33(vendors.organizationId, orgId));
 }
 async function getCtemAssetOrgId(assetId) {
   const db = await getDb();
   if (!db) return null;
-  const [row] = await db.select({ orgId: ctemAssets.organizationId }).from(ctemAssets).where(eq32(ctemAssets.id, assetId));
+  const [row] = await db.select({ orgId: ctemAssets.organizationId }).from(ctemAssets).where(eq33(ctemAssets.id, assetId));
   return row?.orgId ?? null;
 }
 
@@ -30265,7 +30652,7 @@ import { TRPCError as TRPCError22 } from "@trpc/server";
 // server/evidence-store.ts
 init_schema();
 init_db();
-import { and as and24, desc as desc16, eq as eq33 } from "drizzle-orm";
+import { and as and25, desc as desc17, eq as eq34 } from "drizzle-orm";
 var SOURCE_TYPES = [
   "audit_schedule",
   "policy",
@@ -30341,11 +30728,11 @@ async function listEvidence(orgId, sourceType, sourceId) {
     if (sourceId) items = items.filter((e) => e.sourceId === sourceId);
     return items.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
   }
-  const conditions = [eq33(complianceEvidence.organizationId, orgId)];
+  const conditions = [eq34(complianceEvidence.organizationId, orgId)];
   if (sourceType)
-    conditions.push(eq33(complianceEvidence.sourceType, sourceType));
-  if (sourceId) conditions.push(eq33(complianceEvidence.sourceId, sourceId));
-  return db.select().from(complianceEvidence).where(and24(...conditions)).orderBy(desc16(complianceEvidence.createdAt));
+    conditions.push(eq34(complianceEvidence.sourceType, sourceType));
+  if (sourceId) conditions.push(eq34(complianceEvidence.sourceId, sourceId));
+  return db.select().from(complianceEvidence).where(and25(...conditions)).orderBy(desc17(complianceEvidence.createdAt));
 }
 async function addEvidence(orgId, input, addedByUserId) {
   const db = await getDb();
@@ -30393,7 +30780,12 @@ async function getEvidenceForRemoval(orgId, evidenceId) {
   const [row] = await db.select({
     id: complianceEvidence.id,
     organizationId: complianceEvidence.organizationId
-  }).from(complianceEvidence).where(eq33(complianceEvidence.id, evidenceId));
+  }).from(complianceEvidence).where(
+    and25(
+      eq34(complianceEvidence.id, evidenceId),
+      eq34(complianceEvidence.organizationId, orgId)
+    )
+  );
   return row ?? null;
 }
 async function removeEvidence(orgId, evidenceId) {
@@ -30406,9 +30798,9 @@ async function removeEvidence(orgId, evidenceId) {
     return;
   }
   await db.delete(complianceEvidence).where(
-    and24(
-      eq33(complianceEvidence.id, evidenceId),
-      eq33(complianceEvidence.organizationId, orgId)
+    and25(
+      eq34(complianceEvidence.id, evidenceId),
+      eq34(complianceEvidence.organizationId, orgId)
     )
   );
 }
@@ -30494,7 +30886,7 @@ import { TRPCError as TRPCError23 } from "@trpc/server";
 // server/dsr-store.ts
 init_schema();
 init_db();
-import { and as and25, asc as asc2, eq as eq34 } from "drizzle-orm";
+import { and as and26, asc as asc2, eq as eq35 } from "drizzle-orm";
 var REQUEST_TYPES = [
   "access",
   "rectification",
@@ -30702,13 +31094,13 @@ async function listDsrs(orgId, filters) {
       items = items.filter((d2) => d2.jurisdiction === filters.jurisdiction);
     return [...items].sort((a, b) => a.dueDate.getTime() - b.dueDate.getTime());
   }
-  const conditions = [eq34(dsrRequests.organizationId, orgId)];
-  if (filters?.status) conditions.push(eq34(dsrRequests.status, filters.status));
+  const conditions = [eq35(dsrRequests.organizationId, orgId)];
+  if (filters?.status) conditions.push(eq35(dsrRequests.status, filters.status));
   if (filters?.requestType)
-    conditions.push(eq34(dsrRequests.requestType, filters.requestType));
+    conditions.push(eq35(dsrRequests.requestType, filters.requestType));
   if (filters?.jurisdiction)
-    conditions.push(eq34(dsrRequests.jurisdiction, filters.jurisdiction));
-  return db.select().from(dsrRequests).where(and25(...conditions)).orderBy(asc2(dsrRequests.dueDate));
+    conditions.push(eq35(dsrRequests.jurisdiction, filters.jurisdiction));
+  return db.select().from(dsrRequests).where(and26(...conditions)).orderBy(asc2(dsrRequests.dueDate));
 }
 async function createDsr(orgId, input, assignedToUserId) {
   const db = await getDb();
@@ -30764,9 +31156,9 @@ async function patchDsr(orgId, id, update) {
     Object.assign(MEM_DSRS[idx], update);
     return true;
   }
-  const [existing] = await db.select({ id: dsrRequests.id, organizationId: dsrRequests.organizationId }).from(dsrRequests).where(eq34(dsrRequests.id, id));
+  const [existing] = await db.select({ id: dsrRequests.id, organizationId: dsrRequests.organizationId }).from(dsrRequests).where(eq35(dsrRequests.id, id));
   if (!existing || existing.organizationId !== orgId) return false;
-  await db.update(dsrRequests).set(update).where(and25(eq34(dsrRequests.id, id), eq34(dsrRequests.organizationId, orgId)));
+  await db.update(dsrRequests).set(update).where(and26(eq35(dsrRequests.id, id), eq35(dsrRequests.organizationId, orgId)));
   return true;
 }
 async function removeDsr(orgId, id) {
@@ -30779,9 +31171,9 @@ async function removeDsr(orgId, id) {
     MEM_DSRS.splice(idx, 1);
     return true;
   }
-  const [existing] = await db.select({ id: dsrRequests.id, organizationId: dsrRequests.organizationId }).from(dsrRequests).where(eq34(dsrRequests.id, id));
+  const [existing] = await db.select({ id: dsrRequests.id, organizationId: dsrRequests.organizationId }).from(dsrRequests).where(eq35(dsrRequests.id, id));
   if (!existing || existing.organizationId !== orgId) return false;
-  await db.delete(dsrRequests).where(and25(eq34(dsrRequests.id, id), eq34(dsrRequests.organizationId, orgId)));
+  await db.delete(dsrRequests).where(and26(eq35(dsrRequests.id, id), eq35(dsrRequests.organizationId, orgId)));
   return true;
 }
 async function getDsrSummary(orgId) {
@@ -30794,7 +31186,7 @@ async function getDsrSummary(orgId) {
       }))
     );
   }
-  const rows = await db.select({ status: dsrRequests.status, dueDate: dsrRequests.dueDate }).from(dsrRequests).where(eq34(dsrRequests.organizationId, orgId));
+  const rows = await db.select({ status: dsrRequests.status, dueDate: dsrRequests.dueDate }).from(dsrRequests).where(eq35(dsrRequests.organizationId, orgId));
   return buildDsrSummary(rows);
 }
 
@@ -31254,7 +31646,7 @@ init_sse_bus();
 // server/service-request-store.ts
 init_schema();
 init_db();
-import { and as and26, desc as desc17, eq as eq35 } from "drizzle-orm";
+import { and as and27, desc as desc18, eq as eq36 } from "drizzle-orm";
 var SERVICE_TYPES = [
   "penetration_test",
   "red_team",
@@ -31288,7 +31680,7 @@ async function listRequests(orgId) {
       (a, b) => b.createdAt.getTime() - a.createdAt.getTime()
     );
   }
-  return db.select().from(serviceRequests).where(eq35(serviceRequests.organizationId, orgId)).orderBy(desc17(serviceRequests.createdAt));
+  return db.select().from(serviceRequests).where(eq36(serviceRequests.organizationId, orgId)).orderBy(desc18(serviceRequests.createdAt));
 }
 async function getRequest(orgId, id) {
   const db = await getDb();
@@ -31296,7 +31688,7 @@ async function getRequest(orgId, id) {
     return MEM_REQUESTS.find((r) => r.id === id && r.organizationId === orgId) ?? null;
   }
   const [row] = await db.select().from(serviceRequests).where(
-    and26(eq35(serviceRequests.id, id), eq35(serviceRequests.organizationId, orgId))
+    and27(eq36(serviceRequests.id, id), eq36(serviceRequests.organizationId, orgId))
   ).limit(1);
   return row ?? null;
 }
@@ -31341,7 +31733,7 @@ async function createRequest(orgId, input, localUserId) {
     status: "submitted"
   }).returning({ id: serviceRequests.id });
   const insertId = inserted.id;
-  const [created] = await db.select().from(serviceRequests).where(eq35(serviceRequests.id, insertId)).limit(1);
+  const [created] = await db.select().from(serviceRequests).where(eq36(serviceRequests.id, insertId)).limit(1);
   return { row: created, insertId };
 }
 async function cancelRequest(orgId, id) {
@@ -31357,12 +31749,12 @@ async function cancelRequest(orgId, id) {
     return req;
   }
   const [existing] = await db.select().from(serviceRequests).where(
-    and26(eq35(serviceRequests.id, id), eq35(serviceRequests.organizationId, orgId))
+    and27(eq36(serviceRequests.id, id), eq36(serviceRequests.organizationId, orgId))
   ).limit(1);
   if (!existing) return "not_found";
   if (!["draft", "submitted"].includes(existing.status))
     return "not_cancellable";
-  await db.update(serviceRequests).set({ status: "cancelled", updatedAt: /* @__PURE__ */ new Date() }).where(eq35(serviceRequests.id, id));
+  await db.update(serviceRequests).set({ status: "cancelled", updatedAt: /* @__PURE__ */ new Date() }).where(eq36(serviceRequests.id, id));
   return { id, status: "cancelled" };
 }
 async function adminListRequests() {
@@ -31372,7 +31764,7 @@ async function adminListRequests() {
       (a, b) => b.createdAt.getTime() - a.createdAt.getTime()
     );
   }
-  return db.select().from(serviceRequests).orderBy(desc17(serviceRequests.createdAt));
+  return db.select().from(serviceRequests).orderBy(desc18(serviceRequests.createdAt));
 }
 async function adminUpdateRequest(id, updateValues) {
   const db = await getDb();
@@ -31382,8 +31774,8 @@ async function adminUpdateRequest(id, updateValues) {
     Object.assign(req, updateValues);
     return req;
   }
-  await db.update(serviceRequests).set(updateValues).where(eq35(serviceRequests.id, id));
-  const [updated] = await db.select().from(serviceRequests).where(eq35(serviceRequests.id, id)).limit(1);
+  await db.update(serviceRequests).set(updateValues).where(eq36(serviceRequests.id, id));
+  const [updated] = await db.select().from(serviceRequests).where(eq36(serviceRequests.id, id)).limit(1);
   return updated ?? null;
 }
 
@@ -31543,7 +31935,7 @@ import { TRPCError as TRPCError26 } from "@trpc/server";
 // server/asset-inventory-store.ts
 init_schema();
 init_db();
-import { and as and27, desc as desc18, eq as eq36 } from "drizzle-orm";
+import { and as and28, desc as desc19, eq as eq37 } from "drizzle-orm";
 var ASSET_TYPES = [
   "server",
   "workstation",
@@ -31604,7 +31996,7 @@ async function listAssets(orgId) {
       (a, b) => b.createdAt.getTime() - a.createdAt.getTime()
     );
   }
-  return db.select().from(assetInventory).where(eq36(assetInventory.organizationId, orgId)).orderBy(desc18(assetInventory.createdAt));
+  return db.select().from(assetInventory).where(eq37(assetInventory.organizationId, orgId)).orderBy(desc19(assetInventory.createdAt));
 }
 async function getAsset(orgId, id) {
   const db = await getDb();
@@ -31612,7 +32004,7 @@ async function getAsset(orgId, id) {
     return MEM_ASSETS.find((a) => a.id === id && a.organizationId === orgId) ?? null;
   }
   const [row] = await db.select().from(assetInventory).where(
-    and27(eq36(assetInventory.id, id), eq36(assetInventory.organizationId, orgId))
+    and28(eq37(assetInventory.id, id), eq37(assetInventory.organizationId, orgId))
   ).limit(1);
   return row ?? null;
 }
@@ -31664,7 +32056,7 @@ async function createAsset(orgId, input, localUserId) {
     addedByUserId: localUserId
   }).returning({ id: assetInventory.id });
   const insertId = inserted.id;
-  const [created] = await db.select().from(assetInventory).where(eq36(assetInventory.id, insertId)).limit(1);
+  const [created] = await db.select().from(assetInventory).where(eq37(assetInventory.id, insertId)).limit(1);
   return created;
 }
 async function getAssetForPatch(orgId, id) {
@@ -31673,7 +32065,7 @@ async function getAssetForPatch(orgId, id) {
     return MEM_ASSETS.find((a) => a.id === id && a.organizationId === orgId) ?? null;
   }
   const [row] = await db.select().from(assetInventory).where(
-    and27(eq36(assetInventory.id, id), eq36(assetInventory.organizationId, orgId))
+    and28(eq37(assetInventory.id, id), eq37(assetInventory.organizationId, orgId))
   ).limit(1);
   return row ?? null;
 }
@@ -31687,8 +32079,8 @@ async function patchAssetRow(orgId, id, updateValues) {
     Object.assign(asset, updateValues);
     return asset;
   }
-  await db.update(assetInventory).set(updateValues).where(eq36(assetInventory.id, id));
-  const [updated] = await db.select().from(assetInventory).where(eq36(assetInventory.id, id)).limit(1);
+  await db.update(assetInventory).set(updateValues).where(eq37(assetInventory.id, id));
+  const [updated] = await db.select().from(assetInventory).where(eq37(assetInventory.id, id)).limit(1);
   return updated ?? null;
 }
 async function deleteAsset(orgId, id) {
@@ -31702,10 +32094,10 @@ async function deleteAsset(orgId, id) {
     return { found: true };
   }
   const [existing] = await db.select({ id: assetInventory.id, name: assetInventory.name }).from(assetInventory).where(
-    and27(eq36(assetInventory.id, id), eq36(assetInventory.organizationId, orgId))
+    and28(eq37(assetInventory.id, id), eq37(assetInventory.organizationId, orgId))
   ).limit(1);
   if (!existing) return { found: false };
-  await db.delete(assetInventory).where(eq36(assetInventory.id, id));
+  await db.delete(assetInventory).where(eq37(assetInventory.id, id));
   return { found: true, name: existing.name };
 }
 async function getAllOrgAssets(orgId) {
@@ -31713,7 +32105,7 @@ async function getAllOrgAssets(orgId) {
   if (!db || orgId < 0) {
     return MEM_ASSETS.filter((a) => a.organizationId === orgId);
   }
-  return db.select().from(assetInventory).where(eq36(assetInventory.organizationId, orgId));
+  return db.select().from(assetInventory).where(eq37(assetInventory.organizationId, orgId));
 }
 
 // server/asset-inventory-router.ts
@@ -31862,7 +32254,7 @@ init_const();
 // server/threat-intel-store.ts
 init_schema();
 init_db();
-import { and as and28, desc as desc19, eq as eq37, isNull as isNull3, or as or5 } from "drizzle-orm";
+import { and as and29, desc as desc20, eq as eq38, isNull as isNull3, or as or6 } from "drizzle-orm";
 var CATEGORIES = [
   "malware",
   "ransomware",
@@ -31955,14 +32347,14 @@ async function getThreatFeed(orgId, filters) {
     items = MEM_ITEMS.filter((i) => i.isActive === 1);
   } else {
     items = await db.select().from(threatIntelItems).where(
-      and28(
-        eq37(threatIntelItems.isActive, 1),
-        or5(
+      and29(
+        eq38(threatIntelItems.isActive, 1),
+        or6(
           isNull3(threatIntelItems.organizationId),
-          eq37(threatIntelItems.organizationId, orgId)
+          eq38(threatIntelItems.organizationId, orgId)
         )
       )
-    ).orderBy(desc19(threatIntelItems.publishedAt)).limit(filters.limit);
+    ).orderBy(desc20(threatIntelItems.publishedAt)).limit(filters.limit);
   }
   if (filters.severity)
     items = items.filter((i) => i.severity === filters.severity);
@@ -31978,11 +32370,11 @@ async function getThreatItem(orgId, id) {
     return MEM_ITEMS.find((i) => i.id === id) ?? null;
   }
   const [row] = await db.select().from(threatIntelItems).where(
-    and28(
-      eq37(threatIntelItems.id, id),
-      or5(
+    and29(
+      eq38(threatIntelItems.id, id),
+      or6(
         isNull3(threatIntelItems.organizationId),
-        eq37(threatIntelItems.organizationId, orgId)
+        eq38(threatIntelItems.organizationId, orgId)
       )
     )
   ).limit(1);
@@ -32033,7 +32425,7 @@ async function adminCreateThreatItem(input, localUserId) {
     publishedAt
   }).returning({ id: threatIntelItems.id });
   const insertId = inserted.id;
-  const [created] = await db.select().from(threatIntelItems).where(eq37(threatIntelItems.id, insertId)).limit(1);
+  const [created] = await db.select().from(threatIntelItems).where(eq38(threatIntelItems.id, insertId)).limit(1);
   return created;
 }
 async function adminUpdateThreatItem(id, updateValues) {
@@ -32044,8 +32436,8 @@ async function adminUpdateThreatItem(id, updateValues) {
     Object.assign(item, updateValues);
     return item;
   }
-  await db.update(threatIntelItems).set(updateValues).where(eq37(threatIntelItems.id, id));
-  const [updated] = await db.select().from(threatIntelItems).where(eq37(threatIntelItems.id, id)).limit(1);
+  await db.update(threatIntelItems).set(updateValues).where(eq38(threatIntelItems.id, id));
+  const [updated] = await db.select().from(threatIntelItems).where(eq38(threatIntelItems.id, id)).limit(1);
   return updated ?? null;
 }
 async function adminRemoveThreatItem(id) {
@@ -32057,7 +32449,7 @@ async function adminRemoveThreatItem(id) {
     item.updatedAt = /* @__PURE__ */ new Date();
     return true;
   }
-  await db.update(threatIntelItems).set({ isActive: 0, updatedAt: /* @__PURE__ */ new Date() }).where(eq37(threatIntelItems.id, id));
+  await db.update(threatIntelItems).set({ isActive: 0, updatedAt: /* @__PURE__ */ new Date() }).where(eq38(threatIntelItems.id, id));
   return true;
 }
 
@@ -32177,7 +32569,7 @@ import { TRPCError as TRPCError28 } from "@trpc/server";
 // server/security-maturity-store.ts
 init_schema();
 init_db();
-import { and as and29, desc as desc20, eq as eq38 } from "drizzle-orm";
+import { and as and30, desc as desc21, eq as eq39 } from "drizzle-orm";
 var MEM_ASSESSMENTS = [];
 var memSeq11 = 1;
 function toMaturityLevel(overallScore) {
@@ -32199,7 +32591,7 @@ async function listAssessments(orgId) {
       (a, b) => b.createdAt.getTime() - a.createdAt.getTime()
     );
   }
-  return db.select().from(securityMaturityAssessments).where(eq38(securityMaturityAssessments.organizationId, orgId)).orderBy(desc20(securityMaturityAssessments.createdAt));
+  return db.select().from(securityMaturityAssessments).where(eq39(securityMaturityAssessments.organizationId, orgId)).orderBy(desc21(securityMaturityAssessments.createdAt));
 }
 async function getLatestAssessment(orgId) {
   const db = await getDb();
@@ -32209,7 +32601,7 @@ async function getLatestAssessment(orgId) {
     ].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
     return all[0] ?? null;
   }
-  const [row] = await db.select().from(securityMaturityAssessments).where(eq38(securityMaturityAssessments.organizationId, orgId)).orderBy(desc20(securityMaturityAssessments.createdAt)).limit(1);
+  const [row] = await db.select().from(securityMaturityAssessments).where(eq39(securityMaturityAssessments.organizationId, orgId)).orderBy(desc21(securityMaturityAssessments.createdAt)).limit(1);
   return row ?? null;
 }
 async function getAssessment(orgId, id) {
@@ -32217,7 +32609,7 @@ async function getAssessment(orgId, id) {
   if (!db || orgId < 0) {
     return MEM_ASSESSMENTS.find((a) => a.id === id && a.organizationId === orgId) ?? null;
   }
-  const [row] = await db.select().from(securityMaturityAssessments).where(eq38(securityMaturityAssessments.id, id)).limit(1);
+  const [row] = await db.select().from(securityMaturityAssessments).where(eq39(securityMaturityAssessments.id, id)).limit(1);
   if (!row || row.organizationId !== orgId) return null;
   return row;
 }
@@ -32266,7 +32658,7 @@ async function createAssessmentRow(orgId, input, localUserId) {
     assessedByUserId: localUserId
   }).returning({ id: securityMaturityAssessments.id });
   const insertId = inserted.id;
-  const [created] = await db.select().from(securityMaturityAssessments).where(eq38(securityMaturityAssessments.id, insertId)).limit(1);
+  const [created] = await db.select().from(securityMaturityAssessments).where(eq39(securityMaturityAssessments.id, insertId)).limit(1);
   return created;
 }
 async function deleteAssessmentRow(orgId, id) {
@@ -32280,16 +32672,16 @@ async function deleteAssessmentRow(orgId, id) {
     return true;
   }
   const [existing] = await db.select({ id: securityMaturityAssessments.id }).from(securityMaturityAssessments).where(
-    and29(
-      eq38(securityMaturityAssessments.id, id),
-      eq38(securityMaturityAssessments.organizationId, orgId)
+    and30(
+      eq39(securityMaturityAssessments.id, id),
+      eq39(securityMaturityAssessments.organizationId, orgId)
     )
   ).limit(1);
   if (!existing) return false;
   await db.delete(securityMaturityAssessments).where(
-    and29(
-      eq38(securityMaturityAssessments.id, id),
-      eq38(securityMaturityAssessments.organizationId, orgId)
+    and30(
+      eq39(securityMaturityAssessments.id, id),
+      eq39(securityMaturityAssessments.organizationId, orgId)
     )
   );
   return true;
@@ -32387,14 +32779,18 @@ var googleAuthRouter = router({
     clientId: googleOAuthConfigured() ? ENV.googleClientId : ""
   })),
   /** Get the Google OAuth URL for sign-in (built on our own domain). */
-  getAuthUrl: publicProcedure.input(z33.object({ redirectTo: z33.string().optional() })).query(async ({ input }) => {
+  getAuthUrl: publicProcedure.input(z33.object({ redirectTo: z33.string().optional() })).query(async ({ input, ctx }) => {
     if (!googleOAuthConfigured()) {
       throw new TRPCError29({
         code: "INTERNAL_SERVER_ERROR",
         message: "Google sign-in is not configured."
       });
     }
-    return { url: buildGoogleAuthUrl(input.redirectTo ?? "/dashboard") };
+    const nonce = createGoogleStateNonce();
+    setGoogleStateCookie(ctx.req, ctx.res, nonce);
+    return {
+      url: buildGoogleAuthUrl(input.redirectTo ?? "/dashboard", nonce)
+    };
   })
 });
 
@@ -32404,13 +32800,13 @@ import { z as z34 } from "zod";
 // server/knowledge-graph-store.ts
 init_db();
 init_schema();
-import { and as and30, eq as eq39, or as or6, like, sql as sql6, asc as asc3, isNull as isNull4 } from "drizzle-orm";
+import { and as and31, eq as eq40, or as or7, like, sql as sql7, asc as asc3, isNull as isNull4 } from "drizzle-orm";
 async function seedKnowledgeGraph(input, organizationId) {
   const db = await getDb();
   if (!db)
     return { nodesSeeded: 0, edgesSeeded: 0, error: "Database unavailable" };
   for (const n of input.nodes) {
-    const existing = await db.select().from(knowledgeGraphNodes).where(eq39(knowledgeGraphNodes.nodeId, n.id)).limit(1);
+    const existing = await db.select().from(knowledgeGraphNodes).where(eq40(knowledgeGraphNodes.nodeId, n.id)).limit(1);
     if (existing.length === 0) {
       await db.insert(knowledgeGraphNodes).values({
         nodeId: n.id,
@@ -32424,10 +32820,10 @@ async function seedKnowledgeGraph(input, organizationId) {
   }
   for (const e of input.edges) {
     const existing = await db.select().from(knowledgeGraphEdges).where(
-      and30(
-        eq39(knowledgeGraphEdges.sourceNodeId, e.source),
-        eq39(knowledgeGraphEdges.targetNodeId, e.target),
-        eq39(knowledgeGraphEdges.relation, e.relation)
+      and31(
+        eq40(knowledgeGraphEdges.sourceNodeId, e.source),
+        eq40(knowledgeGraphEdges.targetNodeId, e.target),
+        eq40(knowledgeGraphEdges.relation, e.relation)
       )
     ).limit(1);
     if (existing.length === 0) {
@@ -32446,38 +32842,38 @@ async function queryKnowledgeGraph(query, organizationId) {
   if (!db) return { nodes: [], edges: [] };
   const conditions = [];
   conditions.push(
-    organizationId != null ? or6(
+    organizationId != null ? or7(
       isNull4(knowledgeGraphNodes.organizationId),
-      eq39(knowledgeGraphNodes.organizationId, organizationId)
+      eq40(knowledgeGraphNodes.organizationId, organizationId)
     ) : isNull4(knowledgeGraphNodes.organizationId)
   );
   if (query.kinds && query.kinds.length > 0) {
     conditions.push(
-      sql6`${knowledgeGraphNodes.kind} = ANY(${query.kinds}::text[])`
+      sql7`${knowledgeGraphNodes.kind} = ANY(${query.kinds}::text[])`
     );
   }
   if (query.region) {
-    conditions.push(eq39(knowledgeGraphNodes.region, query.region));
+    conditions.push(eq40(knowledgeGraphNodes.region, query.region));
   }
   if (query.jurisdiction) {
-    conditions.push(eq39(knowledgeGraphNodes.jurisdiction, query.jurisdiction));
+    conditions.push(eq40(knowledgeGraphNodes.jurisdiction, query.jurisdiction));
   }
   if (query.search) {
     const q = `%${query.search.toLowerCase()}%`;
-    const searchCond = or6(
-      like(sql6`LOWER(${knowledgeGraphNodes.label})`, q),
-      like(sql6`LOWER(${knowledgeGraphNodes.description})`, q)
+    const searchCond = or7(
+      like(sql7`LOWER(${knowledgeGraphNodes.label})`, q),
+      like(sql7`LOWER(${knowledgeGraphNodes.description})`, q)
     );
     if (searchCond) conditions.push(searchCond);
   }
   const limit = query.limit ?? 50;
   const offset = query.offset ?? 0;
-  const nodes = await db.select().from(knowledgeGraphNodes).where(conditions.length > 0 ? and30(...conditions) : void 0).limit(limit).offset(offset).orderBy(asc3(knowledgeGraphNodes.label));
+  const nodes = await db.select().from(knowledgeGraphNodes).where(conditions.length > 0 ? and31(...conditions) : void 0).limit(limit).offset(offset).orderBy(asc3(knowledgeGraphNodes.label));
   const nodeIds = nodes.map((n) => n.nodeId);
   const edges = nodeIds.length > 0 ? await db.select().from(knowledgeGraphEdges).where(
-    or6(
-      sql6`${knowledgeGraphEdges.sourceNodeId} = ANY(${nodeIds}::text[])`,
-      sql6`${knowledgeGraphEdges.targetNodeId} = ANY(${nodeIds}::text[])`
+    or7(
+      sql7`${knowledgeGraphEdges.sourceNodeId} = ANY(${nodeIds}::text[])`,
+      sql7`${knowledgeGraphEdges.targetNodeId} = ANY(${nodeIds}::text[])`
     )
   ).limit(500) : [];
   return { nodes, edges };
@@ -32485,20 +32881,20 @@ async function queryKnowledgeGraph(query, organizationId) {
 async function getAllKnowledgeGraphNodes(organizationId) {
   const db = await getDb();
   if (!db) return [];
-  const scope = organizationId != null ? or6(
+  const scope = organizationId != null ? or7(
     isNull4(knowledgeGraphNodes.organizationId),
-    eq39(knowledgeGraphNodes.organizationId, organizationId)
+    eq40(knowledgeGraphNodes.organizationId, organizationId)
   ) : isNull4(knowledgeGraphNodes.organizationId);
   return db.select().from(knowledgeGraphNodes).where(scope).orderBy(asc3(knowledgeGraphNodes.kind), asc3(knowledgeGraphNodes.label));
 }
 async function getKnowledgeGraphStats() {
   const db = await getDb();
   if (!db) return { nodes: 0, edges: 0, byKind: [] };
-  const nodeCount = await db.select({ count: sql6`count(*)::int` }).from(knowledgeGraphNodes);
-  const edgeCount = await db.select({ count: sql6`count(*)::int` }).from(knowledgeGraphEdges);
+  const nodeCount = await db.select({ count: sql7`count(*)::int` }).from(knowledgeGraphNodes);
+  const edgeCount = await db.select({ count: sql7`count(*)::int` }).from(knowledgeGraphEdges);
   const kindCounts = await db.select({
     kind: knowledgeGraphNodes.kind,
-    count: sql6`count(*)::int`
+    count: sql7`count(*)::int`
   }).from(knowledgeGraphNodes).groupBy(knowledgeGraphNodes.kind);
   return {
     nodes: Number(nodeCount[0]?.count ?? 0),
@@ -32509,16 +32905,22 @@ async function getKnowledgeGraphStats() {
     }))
   };
 }
-async function deleteKnowledgeGraphNode(nodeId) {
+async function deleteKnowledgeGraphNode(nodeId, organizationId) {
   const db = await getDb();
   if (!db) return;
+  const ownerScope = organizationId != null ? eq40(knowledgeGraphNodes.organizationId, organizationId) : isNull4(knowledgeGraphNodes.organizationId);
+  const [owned] = await db.select({ id: knowledgeGraphNodes.id }).from(knowledgeGraphNodes).where(and31(eq40(knowledgeGraphNodes.nodeId, nodeId), ownerScope)).limit(1);
+  if (!owned) return;
   await db.delete(knowledgeGraphEdges).where(
-    or6(
-      eq39(knowledgeGraphEdges.sourceNodeId, nodeId),
-      eq39(knowledgeGraphEdges.targetNodeId, nodeId)
+    and31(
+      or7(
+        eq40(knowledgeGraphEdges.sourceNodeId, nodeId),
+        eq40(knowledgeGraphEdges.targetNodeId, nodeId)
+      ),
+      organizationId != null ? eq40(knowledgeGraphEdges.organizationId, organizationId) : isNull4(knowledgeGraphEdges.organizationId)
     )
   );
-  await db.delete(knowledgeGraphNodes).where(eq39(knowledgeGraphNodes.nodeId, nodeId));
+  await db.delete(knowledgeGraphNodes).where(and31(eq40(knowledgeGraphNodes.nodeId, nodeId), ownerScope));
 }
 async function createCustomNode(input) {
   const db = await getDb();
@@ -32594,7 +32996,8 @@ var knowledgeGraphRouter = router({
   ).mutation(async ({ ctx, input }) => {
     await requireModulePermission(ctx, "admin_control_center", "canEdit");
     const graph = buildGlobalGraphSeed();
-    const result = await seedKnowledgeGraph(graph, input.organizationId);
+    void input;
+    const result = await seedKnowledgeGraph(graph, ctx.organizationId);
     void recordUserInteraction(ctx, {
       context: "knowledge_graph",
       action: "graph_seeded",
@@ -32605,7 +33008,7 @@ var knowledgeGraphRouter = router({
   }),
   deleteNode: protectedProcedure.input(z34.object({ nodeId: z34.string().min(1).max(120) })).mutation(async ({ ctx, input }) => {
     await requireModulePermission(ctx, "admin_control_center", "canEdit");
-    await deleteKnowledgeGraphNode(input.nodeId);
+    await deleteKnowledgeGraphNode(input.nodeId, ctx.organizationId);
     return { deleted: true };
   }),
   createNode: protectedProcedure.input(
@@ -32620,7 +33023,10 @@ var knowledgeGraphRouter = router({
     })
   ).mutation(async ({ ctx, input }) => {
     await requireModulePermission(ctx, "admin_control_center", "canEdit");
-    const node = await createCustomNode(input);
+    const node = await createCustomNode({
+      ...input,
+      organizationId: ctx.organizationId
+    });
     return node;
   }),
   createEdge: protectedProcedure.input(
@@ -32632,7 +33038,10 @@ var knowledgeGraphRouter = router({
     })
   ).mutation(async ({ ctx, input }) => {
     await requireModulePermission(ctx, "admin_control_center", "canEdit");
-    const edge = await createCustomEdge(input);
+    const edge = await createCustomEdge({
+      ...input,
+      organizationId: ctx.organizationId
+    });
     return edge;
   })
 });
@@ -32644,7 +33053,7 @@ import { TRPCError as TRPCError30 } from "@trpc/server";
 // server/regulatory-change-store.ts
 init_schema();
 init_db();
-import { and as and31, desc as desc21, eq as eq40, sql as sql7 } from "drizzle-orm";
+import { and as and32, desc as desc22, eq as eq41, sql as sql8 } from "drizzle-orm";
 var MEM_CHANGES = [];
 var memSeq12 = 1;
 var SEED_CHANGES = [
@@ -33003,21 +33412,21 @@ async function listRegulatoryChanges(orgId, filters) {
   }
   const conditions = [];
   if (filters?.jurisdiction) {
-    conditions.push(eq40(regulatoryChanges.jurisdiction, filters.jurisdiction));
+    conditions.push(eq41(regulatoryChanges.jurisdiction, filters.jurisdiction));
   }
   if (filters?.status) {
-    conditions.push(eq40(regulatoryChanges.status, filters.status));
+    conditions.push(eq41(regulatoryChanges.status, filters.status));
   }
   if (filters?.changeType) {
-    conditions.push(eq40(regulatoryChanges.changeType, filters.changeType));
+    conditions.push(eq41(regulatoryChanges.changeType, filters.changeType));
   }
   if (filters?.frameworkCode) {
-    conditions.push(eq40(regulatoryChanges.frameworkCode, filters.frameworkCode));
+    conditions.push(eq41(regulatoryChanges.frameworkCode, filters.frameworkCode));
   }
-  const where = conditions.length > 0 ? and31(...conditions) : void 0;
+  const where = conditions.length > 0 ? and32(...conditions) : void 0;
   const [rows, countResult] = await Promise.all([
-    db.select().from(regulatoryChanges).where(where).orderBy(desc21(regulatoryChanges.publicationDate)).limit(limit).offset(offset),
-    db.select({ count: sql7`count(*)` }).from(regulatoryChanges).where(where)
+    db.select().from(regulatoryChanges).where(where).orderBy(desc22(regulatoryChanges.publicationDate)).limit(limit).offset(offset),
+    db.select({ count: sql8`count(*)` }).from(regulatoryChanges).where(where)
   ]);
   const total = Number(countResult[0]?.count ?? 0);
   return { rows, total };
@@ -33027,7 +33436,7 @@ async function getRegulatoryChangeById(id) {
   if (!db) {
     return MEM_CHANGES.find((c) => c.id === id) ?? null;
   }
-  const rows = await db.select().from(regulatoryChanges).where(eq40(regulatoryChanges.id, id)).limit(1);
+  const rows = await db.select().from(regulatoryChanges).where(eq41(regulatoryChanges.id, id)).limit(1);
   return rows.length > 0 ? rows[0] : null;
 }
 async function getRegulatoryChangeStats() {
@@ -33046,17 +33455,17 @@ async function getRegulatoryChangeStats() {
   const [jurisdictionRows, statusRows, changeTypeRows, totalResult] = await Promise.all([
     db.select({
       jurisdiction: regulatoryChanges.jurisdiction,
-      count: sql7`count(*)`
+      count: sql8`count(*)`
     }).from(regulatoryChanges).groupBy(regulatoryChanges.jurisdiction).orderBy(regulatoryChanges.jurisdiction),
     db.select({
       status: regulatoryChanges.status,
-      count: sql7`count(*)`
+      count: sql8`count(*)`
     }).from(regulatoryChanges).groupBy(regulatoryChanges.status).orderBy(regulatoryChanges.status),
     db.select({
       changeType: regulatoryChanges.changeType,
-      count: sql7`count(*)`
+      count: sql8`count(*)`
     }).from(regulatoryChanges).groupBy(regulatoryChanges.changeType).orderBy(regulatoryChanges.changeType),
-    db.select({ count: sql7`count(*)` }).from(regulatoryChanges)
+    db.select({ count: sql8`count(*)` }).from(regulatoryChanges)
   ]);
   return {
     total: Number(totalResult[0]?.count ?? 0),
@@ -33110,7 +33519,7 @@ async function markRegulatoryChangeEffective(id) {
     return change;
   }
   await db.update(regulatoryChanges).set({ status: "in_effect", updatedAt: /* @__PURE__ */ new Date() }).where(
-    and31(eq40(regulatoryChanges.id, id), eq40(regulatoryChanges.status, "pending"))
+    and32(eq41(regulatoryChanges.id, id), eq41(regulatoryChanges.status, "pending"))
   );
   return getRegulatoryChangeById(id);
 }
@@ -33122,7 +33531,7 @@ async function removeRegulatoryChange(id) {
     MEM_CHANGES.splice(idx, 1);
     return true;
   }
-  await db.delete(regulatoryChanges).where(eq40(regulatoryChanges.id, id));
+  await db.delete(regulatoryChanges).where(eq41(regulatoryChanges.id, id));
   return true;
 }
 function aggregateJurisdictions(changes) {
@@ -33268,7 +33677,7 @@ import { TRPCError as TRPCError31 } from "@trpc/server";
 // server/compliance-simulation-store.ts
 init_schema();
 init_db();
-import { and as and32, desc as desc22, eq as eq41, inArray as inArray7 } from "drizzle-orm";
+import { and as and33, desc as desc23, eq as eq42, inArray as inArray7 } from "drizzle-orm";
 var SCENARIOS = [
   {
     id: "scenario-expand-saudi",
@@ -33747,7 +34156,7 @@ async function runSimulationEngine(orgId, params, userId) {
       summary,
       createdByUserId: userId
     }).returning({ id: complianceSimulations.id });
-    const [row] = await db.select().from(complianceSimulations).where(eq41(complianceSimulations.id, inserted.id)).limit(1);
+    const [row] = await db.select().from(complianceSimulations).where(eq42(complianceSimulations.id, inserted.id)).limit(1);
     return {
       id: row.id,
       organizationId: row.organizationId,
@@ -33802,11 +34211,11 @@ async function getSimulationHistory(orgId) {
   const db = await getDb();
   if (db && orgId > 0) {
     const rows = await db.select().from(complianceSimulations).where(
-      and32(
-        eq41(complianceSimulations.organizationId, orgId),
+      and33(
+        eq42(complianceSimulations.organizationId, orgId),
         inArray7(complianceSimulations.status, ["completed", "draft"])
       )
-    ).orderBy(desc22(complianceSimulations.createdAt));
+    ).orderBy(desc23(complianceSimulations.createdAt));
     return rows.map((r) => {
       const frameworks2 = JSON.parse(r.frameworks);
       return {
@@ -33843,9 +34252,9 @@ async function getSimulationById(orgId, id) {
   const db = await getDb();
   if (db && orgId > 0) {
     const [row] = await db.select().from(complianceSimulations).where(
-      and32(
-        eq41(complianceSimulations.id, id),
-        eq41(complianceSimulations.organizationId, orgId)
+      and33(
+        eq42(complianceSimulations.id, id),
+        eq42(complianceSimulations.organizationId, orgId)
       )
     ).limit(1);
     if (!row) return null;
@@ -33882,13 +34291,13 @@ async function archiveSimulation(orgId, id) {
   const db = await getDb();
   if (db && orgId > 0) {
     const [existing] = await db.select({ id: complianceSimulations.id }).from(complianceSimulations).where(
-      and32(
-        eq41(complianceSimulations.id, id),
-        eq41(complianceSimulations.organizationId, orgId)
+      and33(
+        eq42(complianceSimulations.id, id),
+        eq42(complianceSimulations.organizationId, orgId)
       )
     ).limit(1);
     if (!existing) return false;
-    await db.update(complianceSimulations).set({ status: "archived", updatedAt: /* @__PURE__ */ new Date() }).where(eq41(complianceSimulations.id, id));
+    await db.update(complianceSimulations).set({ status: "archived", updatedAt: /* @__PURE__ */ new Date() }).where(eq42(complianceSimulations.id, id));
     return true;
   }
   const mem = MEM_SIMULATIONS.find(
@@ -34467,14 +34876,14 @@ var crossBorderDataFlowRouter = router({
 init_schema();
 init_db();
 import { z as z38 } from "zod";
-import { eq as eq43 } from "drizzle-orm";
+import { eq as eq44 } from "drizzle-orm";
 init_rateLimiter();
 import { TRPCError as TRPCError32 } from "@trpc/server";
 
 // server/onboarding-service.ts
 init_db();
 init_schema();
-import { and as and33, desc as desc23, eq as eq42, or as or7, sql as sql9 } from "drizzle-orm";
+import { and as and34, desc as desc24, eq as eq43, or as or8, sql as sql10 } from "drizzle-orm";
 
 // server/services/personalization/engine.ts
 var QUESTIONNAIRE_VERSION = 1;
@@ -34703,7 +35112,7 @@ function chooseFirstAction(profile) {
 }
 
 // server/_core/onboarding-schema.ts
-import { sql as sql8 } from "drizzle-orm";
+import { sql as sql9 } from "drizzle-orm";
 var _ensured = false;
 var IDENTITY_TABLES = [
   "onboarding_responses",
@@ -34714,7 +35123,7 @@ var IDENTITY_TABLES = [
 async function ensureOnboardingSchema(db) {
   if (_ensured) return;
   const statements = [
-    sql8`
+    sql9`
       CREATE TABLE IF NOT EXISTS "onboarding_responses" (
         "id"                 serial      PRIMARY KEY,
         "user_id"            integer     REFERENCES "users" ("id") ON DELETE CASCADE,
@@ -34732,7 +35141,7 @@ async function ensureOnboardingSchema(db) {
         "updated_at"         timestamp   NOT NULL DEFAULT now()
       )
     `,
-    sql8`
+    sql9`
       CREATE TABLE IF NOT EXISTS "onboarding_events" (
         "id"                 serial      PRIMARY KEY,
         "user_id"            integer     REFERENCES "users" ("id") ON DELETE CASCADE,
@@ -34749,7 +35158,7 @@ async function ensureOnboardingSchema(db) {
         "created_at"         timestamp   NOT NULL DEFAULT now()
       )
     `,
-    sql8`
+    sql9`
       CREATE TABLE IF NOT EXISTS "onboarding_profile_history" (
         "id"                 serial      PRIMARY KEY,
         "user_id"            integer     REFERENCES "users" ("id") ON DELETE CASCADE,
@@ -34765,7 +35174,7 @@ async function ensureOnboardingSchema(db) {
         "created_at"         timestamp   NOT NULL DEFAULT now()
       )
     `,
-    sql8`
+    sql9`
       CREATE TABLE IF NOT EXISTS "personalization_recommendations" (
         "id"              serial      PRIMARY KEY,
         "user_id"         integer     REFERENCES "users" ("id") ON DELETE CASCADE,
@@ -34782,42 +35191,42 @@ async function ensureOnboardingSchema(db) {
     `,
     // Migrate pre-existing tables (created before dual-identity) — idempotent.
     ...IDENTITY_TABLES.flatMap((table) => [
-      sql8`ALTER TABLE ${sql8.identifier(table)} ADD COLUMN IF NOT EXISTS "local_user_id" integer REFERENCES "localUsers" ("id") ON DELETE CASCADE`,
-      sql8`ALTER TABLE ${sql8.identifier(table)} ALTER COLUMN "user_id" DROP NOT NULL`,
-      sql8`CREATE INDEX IF NOT EXISTS ${sql8.identifier(`${table}_local_user_idx`)} ON ${sql8.identifier(table)} ("local_user_id")`
+      sql9`ALTER TABLE ${sql9.identifier(table)} ADD COLUMN IF NOT EXISTS "local_user_id" integer REFERENCES "localUsers" ("id") ON DELETE CASCADE`,
+      sql9`ALTER TABLE ${sql9.identifier(table)} ALTER COLUMN "user_id" DROP NOT NULL`,
+      sql9`CREATE INDEX IF NOT EXISTS ${sql9.identifier(`${table}_local_user_idx`)} ON ${sql9.identifier(table)} ("local_user_id")`
     ]),
-    sql8`
+    sql9`
       CREATE UNIQUE INDEX IF NOT EXISTS "onboarding_responses_user_q_idx"
         ON "onboarding_responses" ("user_id", "onboarding_version", "question_id")
     `,
     // Non-partial so Postgres can infer it for ON CONFLICT (NULLs are distinct).
-    sql8`DROP INDEX IF EXISTS "onboarding_responses_local_q_idx"`,
-    sql8`
+    sql9`DROP INDEX IF EXISTS "onboarding_responses_local_q_idx"`,
+    sql9`
       CREATE UNIQUE INDEX IF NOT EXISTS "onboarding_responses_local_q_idx"
         ON "onboarding_responses" ("local_user_id", "onboarding_version", "question_id")
     `,
-    sql8`
+    sql9`
       CREATE INDEX IF NOT EXISTS "onboarding_responses_user_idx"
         ON "onboarding_responses" ("user_id")
     `,
-    sql8`
+    sql9`
       CREATE INDEX IF NOT EXISTS "onboarding_events_user_idx"
         ON "onboarding_events" ("user_id", "created_at")
     `,
-    sql8`
+    sql9`
       CREATE INDEX IF NOT EXISTS "onboarding_profile_history_user_idx"
         ON "onboarding_profile_history" ("user_id", "created_at")
     `,
-    sql8`
+    sql9`
       CREATE UNIQUE INDEX IF NOT EXISTS "personalization_recommendations_user_module_idx"
         ON "personalization_recommendations" ("user_id", "module_id")
     `,
-    sql8`DROP INDEX IF EXISTS "personalization_recommendations_local_module_idx"`,
-    sql8`
+    sql9`DROP INDEX IF EXISTS "personalization_recommendations_local_module_idx"`,
+    sql9`
       CREATE UNIQUE INDEX IF NOT EXISTS "personalization_recommendations_local_module_idx"
         ON "personalization_recommendations" ("local_user_id", "module_id")
     `,
-    sql8`
+    sql9`
       CREATE INDEX IF NOT EXISTS "personalization_recommendations_user_idx"
         ON "personalization_recommendations" ("user_id")
     `
@@ -34872,33 +35281,33 @@ async function getOnboardingState(identity, organizationId) {
   const isLocal = identity.localUserId != null;
   try {
     const rows = await db.select().from(onboardingResponses).where(
-      and33(
-        isLocal ? eq42(onboardingResponses.localUserId, identity.localUserId) : eq42(onboardingResponses.userId, identity.userId),
-        eq42(onboardingResponses.onboardingVersion, QUESTIONNAIRE_VERSION)
+      and34(
+        isLocal ? eq43(onboardingResponses.localUserId, identity.localUserId) : eq43(onboardingResponses.userId, identity.userId),
+        eq43(onboardingResponses.onboardingVersion, QUESTIONNAIRE_VERSION)
       )
     );
     const answers = {};
     for (const row of rows) answers[row.questionId] = row.answerValue;
     const profile = deriveProfile(answers);
     const [progress] = await db.select().from(onboardingProgress).where(
-      isLocal ? eq42(onboardingProgress.userId, -(5e4 + identity.localUserId)) : eq42(onboardingProgress.userId, identity.userId)
+      isLocal ? eq43(onboardingProgress.userId, -(5e4 + identity.localUserId)) : eq43(onboardingProgress.userId, identity.userId)
     ).limit(1);
     const recs = await db.select().from(personalizationRecommendations).where(
-      and33(
-        isLocal ? eq42(
+      and34(
+        isLocal ? eq43(
           personalizationRecommendations.localUserId,
           identity.localUserId
-        ) : eq42(personalizationRecommendations.userId, identity.userId),
-        eq42(personalizationRecommendations.status, "active")
+        ) : eq43(personalizationRecommendations.userId, identity.userId),
+        eq43(personalizationRecommendations.status, "active")
       )
-    ).orderBy(desc23(personalizationRecommendations.priority));
+    ).orderBy(desc24(personalizationRecommendations.priority));
     const events = await db.select({
       eventType: onboardingEvents.eventType,
       stepNumber: onboardingEvents.stepNumber,
       createdAt: onboardingEvents.createdAt
     }).from(onboardingEvents).where(
-      isLocal ? eq42(onboardingEvents.localUserId, identity.localUserId) : eq42(onboardingEvents.userId, identity.userId)
-    ).orderBy(desc23(onboardingEvents.createdAt)).limit(50);
+      isLocal ? eq43(onboardingEvents.localUserId, identity.localUserId) : eq43(onboardingEvents.userId, identity.userId)
+    ).orderBy(desc24(onboardingEvents.createdAt)).limit(50);
     const completedEvent = events.find(
       (e) => e.eventType === "onboarding_completed"
     );
@@ -34907,7 +35316,7 @@ async function getOnboardingState(identity, organizationId) {
     const resolvedSkipped = progress?.skipped ?? skippedEvent;
     let shouldOnboard = false;
     try {
-      const account = isLocal ? (await db.select({ createdAt: localUsers.createdAt }).from(localUsers).where(eq42(localUsers.id, identity.localUserId)).limit(1))[0] : (await db.select({ createdAt: users.createdAt }).from(users).where(eq42(users.id, identity.userId)).limit(1))[0];
+      const account = isLocal ? (await db.select({ createdAt: localUsers.createdAt }).from(localUsers).where(eq43(localUsers.id, identity.localUserId)).limit(1))[0] : (await db.select({ createdAt: users.createdAt }).from(users).where(eq43(users.id, identity.userId)).limit(1))[0];
       const ageMs = account?.createdAt ? Date.now() - new Date(account.createdAt).getTime() : Number.POSITIVE_INFINITY;
       const isNewAccount = ageMs <= 14 * 24 * 60 * 60 * 1e3;
       shouldOnboard = !resolvedCompletedAt && !resolvedSkipped && Object.keys(answers).length === 0 && isNewAccount;
@@ -34963,11 +35372,11 @@ async function getOnboardingTimelineForAnyId(id, limit = 200) {
   if (!db) return [];
   try {
     return await db.select().from(onboardingEvents).where(
-      or7(
-        eq42(onboardingEvents.userId, id),
-        eq42(onboardingEvents.localUserId, id)
+      or8(
+        eq43(onboardingEvents.userId, id),
+        eq43(onboardingEvents.localUserId, id)
       )
-    ).orderBy(desc23(onboardingEvents.createdAt)).limit(Math.min(Math.max(limit, 1), 500));
+    ).orderBy(desc24(onboardingEvents.createdAt)).limit(Math.min(Math.max(limit, 1), 500));
   } catch (err) {
     warnOnboarding("getTimelineForAnyId", err);
     return [];
@@ -34978,17 +35387,17 @@ async function getOnboardingResponsesForAnyId(id) {
   if (!db) return { responses: [], history: [] };
   try {
     const responses = await db.select().from(onboardingResponses).where(
-      or7(
-        eq42(onboardingResponses.userId, id),
-        eq42(onboardingResponses.localUserId, id)
+      or8(
+        eq43(onboardingResponses.userId, id),
+        eq43(onboardingResponses.localUserId, id)
       )
     ).orderBy(onboardingResponses.stepNumber);
     const history = await db.select().from(onboardingProfileHistory).where(
-      or7(
-        eq42(onboardingProfileHistory.userId, id),
-        eq42(onboardingProfileHistory.localUserId, id)
+      or8(
+        eq43(onboardingProfileHistory.userId, id),
+        eq43(onboardingProfileHistory.localUserId, id)
       )
-    ).orderBy(desc23(onboardingProfileHistory.createdAt)).limit(200);
+    ).orderBy(desc24(onboardingProfileHistory.createdAt)).limit(200);
     return { responses, history };
   } catch (err) {
     warnOnboarding("getResponsesForAnyId", err);
@@ -35003,7 +35412,7 @@ function identityColumns(actor) {
 }
 function identityWhere(table, actor) {
   const t2 = table;
-  return actor.localUserId != null ? eq42(t2.localUserId, actor.localUserId) : eq42(t2.userId, actor.userId);
+  return actor.localUserId != null ? eq43(t2.localUserId, actor.localUserId) : eq43(t2.userId, actor.userId);
 }
 async function recordEvent(actor, eventType, payload = {}, stepNumber) {
   const db = await getReadyDb();
@@ -35032,10 +35441,10 @@ async function submitAnswer(actor, input) {
   const db = await getReadyDb();
   if (!db) return { ok: true, changed: false };
   try {
-    const where = and33(
+    const where = and34(
       identityWhere(onboardingResponses, actor),
-      eq42(onboardingResponses.onboardingVersion, QUESTIONNAIRE_VERSION),
-      eq42(onboardingResponses.questionId, input.questionId)
+      eq43(onboardingResponses.onboardingVersion, QUESTIONNAIRE_VERSION),
+      eq43(onboardingResponses.questionId, input.questionId)
     );
     const result = await db.transaction(async (tx) => {
       const [existing] = await tx.select({ answerValue: onboardingResponses.answerValue }).from(onboardingResponses).where(where).limit(1);
@@ -35213,9 +35622,9 @@ async function dismissRecommendation(actor, moduleId) {
   if (!db) return { ok: true };
   try {
     await db.update(personalizationRecommendations).set({ status: "dismissed", updatedAt: /* @__PURE__ */ new Date() }).where(
-      and33(
+      and34(
         identityWhere(personalizationRecommendations, actor),
-        eq42(personalizationRecommendations.moduleId, moduleId)
+        eq43(personalizationRecommendations.moduleId, moduleId)
       )
     );
     await recordEvent(actor, "recommendation_dismissed", { moduleId });
@@ -35231,21 +35640,21 @@ async function recordModuleSignal(actor, moduleId, signal) {
   try {
     if (signal === "module_opened") {
       await db.update(personalizationRecommendations).set({
-        priority: sql9`LEAST(100, ${personalizationRecommendations.priority} + 5)`,
+        priority: sql10`LEAST(100, ${personalizationRecommendations.priority} + 5)`,
         updatedAt: /* @__PURE__ */ new Date()
       }).where(
-        and33(
+        and34(
           identityWhere(personalizationRecommendations, actor),
-          eq42(personalizationRecommendations.moduleId, moduleId),
-          eq42(personalizationRecommendations.status, "active")
+          eq43(personalizationRecommendations.moduleId, moduleId),
+          eq43(personalizationRecommendations.status, "active")
         )
       );
     }
     if (signal === "first_action_completed") {
       await db.update(personalizationRecommendations).set({ status: "completed", updatedAt: /* @__PURE__ */ new Date() }).where(
-        and33(
+        and34(
           identityWhere(personalizationRecommendations, actor),
-          eq42(personalizationRecommendations.moduleId, moduleId)
+          eq43(personalizationRecommendations.moduleId, moduleId)
         )
       );
     }
@@ -35263,7 +35672,7 @@ async function getOnboardingIntelligence(windowDays = 30) {
   }
   const days = Math.min(Math.max(windowDays, 1), 365);
   try {
-    const totals = await db.execute(sql9`
+    const totals = await db.execute(sql10`
       WITH flagged AS (
         SELECT
           COALESCE('u:' || "user_id"::text, 'l:' || "local_user_id"::text) AS actor,
@@ -35280,7 +35689,7 @@ async function getOnboardingIntelligence(windowDays = 30) {
         COUNT(*) FILTER (WHERE NOT completed AND NOT skipped)::int AS "in_progress"
       FROM flagged
     `);
-    const byIndustry = await db.execute(sql9`
+    const byIndustry = await db.execute(sql10`
       SELECT "industry", COUNT(*)::int AS "count"
       FROM "organization_profiles_custom"
       WHERE "industry" IS NOT NULL
@@ -35288,7 +35697,7 @@ async function getOnboardingIntelligence(windowDays = 30) {
       ORDER BY "count" DESC
       LIMIT 20
     `);
-    const byObjective = await db.execute(sql9`
+    const byObjective = await db.execute(sql10`
       SELECT value AS "objective", COUNT(*)::int AS "count"
       FROM "onboarding_responses",
         LATERAL jsonb_array_elements_text("answer_value") AS value
@@ -35297,7 +35706,7 @@ async function getOnboardingIntelligence(windowDays = 30) {
       ORDER BY "count" DESC
       LIMIT 20
     `);
-    const byModule = await db.execute(sql9`
+    const byModule = await db.execute(sql10`
       SELECT "module_id", COUNT(*)::int AS "count"
       FROM "personalization_recommendations"
       WHERE "status" <> 'dismissed'
@@ -35305,7 +35714,7 @@ async function getOnboardingIntelligence(windowDays = 30) {
       ORDER BY "count" DESC
       LIMIT 20
     `);
-    const newUsers = await db.execute(sql9`
+    const newUsers = await db.execute(sql10`
       SELECT day, SUM("count")::int AS "count" FROM (
         SELECT date_trunc('day', "created_at")::date AS day, COUNT(*)::int AS "count"
         FROM "localUsers"
@@ -35321,7 +35730,7 @@ async function getOnboardingIntelligence(windowDays = 30) {
       ORDER BY day DESC
       LIMIT 60
     `);
-    const engagement = await db.execute(sql9`
+    const engagement = await db.execute(sql10`
       SELECT "event_type", COUNT(*)::int AS "count"
       FROM "onboarding_events"
       WHERE "created_at" >= now() - (${days} * interval '1 day')
@@ -35329,7 +35738,7 @@ async function getOnboardingIntelligence(windowDays = 30) {
       ORDER BY 2 DESC
       LIMIT 30
     `);
-    const funnel = await db.execute(sql9`
+    const funnel = await db.execute(sql10`
       SELECT date_trunc('day', "created_at")::date AS "day", COUNT(*)::int AS "events"
       FROM "onboarding_events"
       WHERE "created_at" >= now() - (${days} * interval '1 day')
@@ -35404,7 +35813,7 @@ var onboardingRouter = router({
         code: "INTERNAL_SERVER_ERROR",
         message: "Database unavailable"
       });
-    const rows = await db.select().from(onboardingProgress).where(eq43(onboardingProgress.userId, ctx.user.id));
+    const rows = await db.select().from(onboardingProgress).where(eq44(onboardingProgress.userId, ctx.user.id));
     return rows[0] ?? null;
   }),
   updateProgress: protectedProcedure.input(
@@ -35419,7 +35828,7 @@ var onboardingRouter = router({
         code: "INTERNAL_SERVER_ERROR",
         message: "Database unavailable"
       });
-    const existing = await db.select().from(onboardingProgress).where(eq43(onboardingProgress.userId, ctx.user.id));
+    const existing = await db.select().from(onboardingProgress).where(eq44(onboardingProgress.userId, ctx.user.id));
     if (ctx.organizationId != null && input.responses?.frameworks) {
       await assertFrameworkCapacity(
         ctx.organizationId,
@@ -35435,7 +35844,7 @@ var onboardingRouter = router({
         completedSteps: Array.from(completed),
         responses: input.responses ?? void 0,
         updatedAt: /* @__PURE__ */ new Date()
-      }).where(eq43(onboardingProgress.userId, ctx.user.id));
+      }).where(eq44(onboardingProgress.userId, ctx.user.id));
     } else {
       await db.insert(onboardingProgress).values({
         userId: ctx.user.id,
@@ -35478,7 +35887,7 @@ var onboardingRouter = router({
         code: "INTERNAL_SERVER_ERROR",
         message: "Database unavailable"
       });
-    const existing = await db.select().from(onboardingProgress).where(eq43(onboardingProgress.userId, ctx.user.id));
+    const existing = await db.select().from(onboardingProgress).where(eq44(onboardingProgress.userId, ctx.user.id));
     if (existing[0]) {
       if (existing[0].skipped) {
         throw new TRPCError32({
@@ -35486,7 +35895,7 @@ var onboardingRouter = router({
           message: "Onboarding already skipped."
         });
       }
-      await db.update(onboardingProgress).set({ skipped: true, updatedAt: /* @__PURE__ */ new Date() }).where(eq43(onboardingProgress.userId, ctx.user.id));
+      await db.update(onboardingProgress).set({ skipped: true, updatedAt: /* @__PURE__ */ new Date() }).where(eq44(onboardingProgress.userId, ctx.user.id));
     } else {
       await db.insert(onboardingProgress).values({
         userId: ctx.user.id,
@@ -35626,7 +36035,7 @@ var onboardingRouter = router({
 init_schema();
 init_db();
 import { z as z39 } from "zod";
-import { eq as eq44, desc as desc24, sql as sql10 } from "drizzle-orm";
+import { eq as eq45, desc as desc25, sql as sql11 } from "drizzle-orm";
 import { TRPCError as TRPCError33 } from "@trpc/server";
 var analyticsRouter = router({
   track: protectedProcedure.input(
@@ -35660,7 +36069,7 @@ var analyticsRouter = router({
       }).onConflictDoUpdate({
         target: userActivitySummary.userId,
         set: {
-          totalEvents: sql10`${userActivitySummary.totalEvents} + 1`,
+          totalEvents: sql11`${userActivitySummary.totalEvents} + 1`,
           lastActiveAt: /* @__PURE__ */ new Date()
         }
       });
@@ -35684,7 +36093,7 @@ var analyticsRouter = router({
           code: "INTERNAL_SERVER_ERROR",
           message: "Database unavailable"
         });
-      const rows = await db.select().from(userActivitySummary).where(eq44(userActivitySummary.userId, ctx.user.id));
+      const rows = await db.select().from(userActivitySummary).where(eq45(userActivitySummary.userId, ctx.user.id));
       const summary = rows[0];
       return {
         totalEvents: summary?.totalEvents ?? 0,
@@ -35712,7 +36121,7 @@ var analyticsRouter = router({
           code: "INTERNAL_SERVER_ERROR",
           message: "Database unavailable"
         });
-      const rows = await db.select().from(analyticsEvents).where(eq44(analyticsEvents.userId, ctx.user.id)).orderBy(desc24(analyticsEvents.createdAt)).limit(input.limit);
+      const rows = await db.select().from(analyticsEvents).where(eq45(analyticsEvents.userId, ctx.user.id)).orderBy(desc25(analyticsEvents.createdAt)).limit(input.limit);
       return rows;
     } catch {
       throw new TRPCError33({
@@ -35727,7 +36136,7 @@ var analyticsRouter = router({
 init_schema();
 init_db();
 import { z as z40 } from "zod";
-import { eq as eq45, desc as desc25, and as and34 } from "drizzle-orm";
+import { eq as eq46, desc as desc26, and as and35 } from "drizzle-orm";
 init_rateLimiter();
 import { TRPCError as TRPCError34 } from "@trpc/server";
 var NOTIF_LIMIT = 30;
@@ -35750,11 +36159,11 @@ var notificationsRouter = router({
         code: "INTERNAL_SERVER_ERROR",
         message: "Database unavailable"
       });
-    const conditions = [eq45(notifications.userId, ctx.user.id)];
+    const conditions = [eq46(notifications.userId, ctx.user.id)];
     if (input.unreadOnly) {
-      conditions.push(eq45(notifications.isRead, false));
+      conditions.push(eq46(notifications.isRead, false));
     }
-    const query = db.select().from(notifications).where(and34(...conditions)).orderBy(desc25(notifications.createdAt)).limit(input.limit);
+    const query = db.select().from(notifications).where(and35(...conditions)).orderBy(desc26(notifications.createdAt)).limit(input.limit);
     if (input.offset > 0) {
       query.offset(input.offset);
     }
@@ -35768,9 +36177,9 @@ var notificationsRouter = router({
         message: "Database unavailable"
       });
     const rows = await db.select().from(notifications).where(
-      and34(
-        eq45(notifications.userId, ctx.user.id),
-        eq45(notifications.isRead, false)
+      and35(
+        eq46(notifications.userId, ctx.user.id),
+        eq46(notifications.isRead, false)
       )
     );
     return rows.length;
@@ -35794,9 +36203,9 @@ var notificationsRouter = router({
         message: "Database unavailable"
       });
     await db.update(notifications).set({ isRead: true, readAt: /* @__PURE__ */ new Date() }).where(
-      and34(
-        eq45(notifications.id, input.id),
-        eq45(notifications.userId, ctx.user.id)
+      and35(
+        eq46(notifications.id, input.id),
+        eq46(notifications.userId, ctx.user.id)
       )
     );
     return { ok: true };
@@ -35820,9 +36229,9 @@ var notificationsRouter = router({
         message: "Database unavailable"
       });
     await db.update(notifications).set({ isRead: true, readAt: /* @__PURE__ */ new Date() }).where(
-      and34(
-        eq45(notifications.userId, ctx.user.id),
-        eq45(notifications.isRead, false)
+      and35(
+        eq46(notifications.userId, ctx.user.id),
+        eq46(notifications.isRead, false)
       )
     );
     return { ok: true };
@@ -36018,7 +36427,7 @@ var personalizationRouter = router({
 init_schema();
 init_db();
 import { z as z42 } from "zod";
-import { eq as eq46, desc as desc26 } from "drizzle-orm";
+import { eq as eq47, desc as desc27 } from "drizzle-orm";
 init_rateLimiter();
 import { TRPCError as TRPCError36 } from "@trpc/server";
 var C360_LIMIT = 20;
@@ -36054,7 +36463,7 @@ var customer360Router = router({
       role: users.role,
       status: users.status,
       createdAt: users.createdAt
-    }).from(users).orderBy(desc26(users.createdAt)).limit(input.limit).offset(input.offset);
+    }).from(users).orderBy(desc27(users.createdAt)).limit(input.limit).offset(input.offset);
     return userRows;
   }),
   getProfile: adminProcedure.input(z42.object({ userId: z42.number().int() })).query(async ({ input }) => {
@@ -36064,16 +36473,16 @@ var customer360Router = router({
         code: "INTERNAL_SERVER_ERROR",
         message: "DB unavailable"
       });
-    const userRows = await db.select().from(users).where(eq46(users.id, input.userId)).limit(1);
+    const userRows = await db.select().from(users).where(eq47(users.id, input.userId)).limit(1);
     const user = userRows[0];
     if (!user) return null;
     let activity = null;
     try {
-      const rows = await db.select().from(userActivitySummary).where(eq46(userActivitySummary.userId, input.userId));
+      const rows = await db.select().from(userActivitySummary).where(eq47(userActivitySummary.userId, input.userId));
       activity = rows[0] ?? null;
     } catch {
     }
-    const recentEvents = await db.select().from(analyticsEvents).where(eq46(analyticsEvents.userId, input.userId)).orderBy(desc26(analyticsEvents.createdAt)).limit(20);
+    const recentEvents = await db.select().from(analyticsEvents).where(eq47(analyticsEvents.userId, input.userId)).orderBy(desc27(analyticsEvents.createdAt)).limit(20);
     return {
       user: {
         id: user.id,
@@ -36169,7 +36578,7 @@ init_env();
 init_sdk();
 init_local_jwt();
 import crypto4 from "crypto";
-import { and as and35, eq as eq47, isNull as isNull5 } from "drizzle-orm";
+import { and as and36, eq as eq48, isNull as isNull5 } from "drizzle-orm";
 async function resolveDevBypassUser() {
   const now = /* @__PURE__ */ new Date();
   return {
@@ -36206,9 +36615,9 @@ async function resolveApiKeyAuth(req) {
     revokedAt: apiKeys.revokedAt,
     expiresAt: apiKeys.expiresAt,
     scopes: apiKeys.scopes
-  }).from(apiKeys).where(and35(eq47(apiKeys.keyHash, keyHash), isNull5(apiKeys.revokedAt))).limit(1);
+  }).from(apiKeys).where(and36(eq48(apiKeys.keyHash, keyHash), isNull5(apiKeys.revokedAt))).limit(1);
   if (!keyRow || keyRow.expiresAt && keyRow.expiresAt <= now) return null;
-  db.update(apiKeys).set({ lastUsedAt: now }).where(eq47(apiKeys.id, keyRow.id)).catch(() => {
+  db.update(apiKeys).set({ lastUsedAt: now }).where(eq48(apiKeys.id, keyRow.id)).catch(() => {
   });
   const organizationRole = null;
   const user = {
@@ -36319,13 +36728,13 @@ async function createContext(opts) {
 // server/_core/vite.ts
 init_env();
 import express from "express";
-import fs3 from "fs";
-import path4 from "path";
-var projectRoot = path4.resolve(import.meta.dirname, "../..");
-var clientRoot = path4.resolve(projectRoot, "client");
+import fs2 from "fs";
+import path3 from "path";
+var projectRoot = path3.resolve(import.meta.dirname, "../..");
+var clientRoot = path3.resolve(projectRoot, "client");
 function safeRealpathSync(p) {
   try {
-    return fs3.realpathSync.native(p);
+    return fs2.realpathSync.native(p);
   } catch {
     return p;
   }
@@ -36350,14 +36759,14 @@ function normalizeModuleUrl(url) {
     return `${pathname}${suffix}`;
   }
   const decodedPath = decodeURIComponent(pathname.slice(5));
-  const resolvedPath = path4.resolve(decodedPath);
+  const resolvedPath = path3.resolve(decodedPath);
   let realResolvedPath = resolvedPath;
   try {
-    realResolvedPath = fs3.realpathSync.native(resolvedPath);
+    realResolvedPath = fs2.realpathSync.native(resolvedPath);
   } catch {
   }
-  const relativeToClient = path4.relative(realClientRoot, realResolvedPath);
-  if (!relativeToClient.startsWith("..") && !path4.isAbsolute(relativeToClient)) {
+  const relativeToClient = path3.relative(realClientRoot, realResolvedPath);
+  if (!relativeToClient.startsWith("..") && !path3.isAbsolute(relativeToClient)) {
     return `/${relativeToClient.replace(/\\/g, "/")}${suffix}`;
   }
   return `/@fs/${realResolvedPath.replace(/\\/g, "/")}${suffix}`;
@@ -36373,7 +36782,7 @@ async function setupVite(app, server) {
     }
   };
   const vite = await createViteServer({
-    configFile: path4.resolve(projectRoot, "vite.config.ts"),
+    configFile: path3.resolve(projectRoot, "vite.config.ts"),
     server: serverOptions,
     appType: "custom"
   });
@@ -36409,13 +36818,13 @@ async function setupVite(app, server) {
       return;
     }
     try {
-      const clientTemplate = path4.resolve(
+      const clientTemplate = path3.resolve(
         import.meta.dirname,
         "../..",
         "client",
         "index.html"
       );
-      const template = await fs3.promises.readFile(clientTemplate, "utf-8");
+      const template = await fs2.promises.readFile(clientTemplate, "utf-8");
       const page = await vite.transformIndexHtml(url, template);
       res.status(200).set({ "Content-Type": "text/html" }).end(page);
     } catch (e) {
@@ -36425,8 +36834,8 @@ async function setupVite(app, server) {
   });
 }
 function serveStatic(app) {
-  const distPath = ENV.isDevelopment ? path4.resolve(import.meta.dirname, "../..", "dist", "public") : path4.resolve(import.meta.dirname, "public");
-  if (!fs3.existsSync(distPath)) {
+  const distPath = ENV.isDevelopment ? path3.resolve(import.meta.dirname, "../..", "dist", "public") : path3.resolve(import.meta.dirname, "public");
+  if (!fs2.existsSync(distPath)) {
     console.error(
       `Could not find the build directory: ${distPath}, make sure to build the client first`
     );
@@ -36434,7 +36843,7 @@ function serveStatic(app) {
   app.use(
     express.static(distPath, {
       setHeaders(res, filePath) {
-        const base = path4.basename(filePath);
+        const base = path3.basename(filePath);
         const isHashedAsset = /\.[0-9a-f]{8,}\.[^.]+$/i.test(base);
         if (isHashedAsset) {
           res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
@@ -36449,7 +36858,7 @@ function serveStatic(app) {
   });
   app.use("*", (_req, res) => {
     res.setHeader("Cache-Control", "public, no-cache");
-    res.sendFile(path4.resolve(distPath, "index.html"));
+    res.sendFile(path3.resolve(distPath, "index.html"));
   });
 }
 
@@ -36459,7 +36868,7 @@ init_db();
 init_env();
 init_sdk();
 init_orchestrator();
-import { parse as parseCookieHeader3 } from "cookie";
+import { parse as parseCookieHeader4 } from "cookie";
 import { WebSocketServer } from "ws";
 var WS_PATH_DEFAULT = "/ws/ai-jobs";
 function sendJson(ws, payload) {
@@ -36507,7 +36916,7 @@ async function resolveSocketUser(req) {
       lastActivityAt: now
     };
   }
-  const cookies = parseCookieHeader3(req.headers.cookie || "");
+  const cookies = parseCookieHeader4(req.headers.cookie || "");
   const sessionCookie = cookies[COOKIE_NAME];
   const session = await sdk.verifySession(sessionCookie);
   if (!session) {
@@ -36634,7 +37043,7 @@ function registerAssessmentWebSocketServer(server) {
 init_env();
 init_db();
 init_schema();
-import { eq as eq48 } from "drizzle-orm";
+import { eq as eq49 } from "drizzle-orm";
 function mapStripeStatus(s) {
   const valid = [
     "trialing",
@@ -36657,7 +37066,7 @@ function resolveTier(plan, interval) {
   ) ?? null;
 }
 async function upsertSubscriptionRecord(db, params) {
-  const existing = await db.select({ id: subscriptions.id }).from(subscriptions).where(eq48(subscriptions.stripeSubscriptionId, params.stripeSubscriptionId)).limit(1);
+  const existing = await db.select({ id: subscriptions.id }).from(subscriptions).where(eq49(subscriptions.stripeSubscriptionId, params.stripeSubscriptionId)).limit(1);
   const payload = {
     organizationId: params.organizationId,
     stripeSubscriptionId: params.stripeSubscriptionId,
@@ -36676,7 +37085,7 @@ async function upsertSubscriptionRecord(db, params) {
   };
   if (existing.length > 0) {
     await db.update(subscriptions).set(payload).where(
-      eq48(subscriptions.stripeSubscriptionId, params.stripeSubscriptionId)
+      eq49(subscriptions.stripeSubscriptionId, params.stripeSubscriptionId)
     );
     return;
   }
@@ -36687,7 +37096,14 @@ async function stripeWebhookHandler(req, res) {
     res.status(400).json({ error: "Webhook secret not configured" });
     return;
   }
-  const stripe = await getStripe();
+  let stripe;
+  try {
+    stripe = await getStripe();
+  } catch (err) {
+    console.error("[Stripe Webhook] Stripe client unavailable:", err);
+    res.status(500).json({ error: "Payment provider unavailable" });
+    return;
+  }
   const sig = req.headers["stripe-signature"];
   if (!sig) {
     res.status(400).json({ error: "Missing Stripe signature" });
@@ -36720,8 +37136,20 @@ async function stripeWebhookHandler(req, res) {
   res.json({ received: true });
 }
 async function isDuplicateBillingEvent(db, stripeEventId) {
-  const existing = await db.select({ id: billingEvents.id, status: billingEvents.status }).from(billingEvents).where(eq48(billingEvents.stripeEventId, stripeEventId)).limit(1);
+  const existing = await db.select({ id: billingEvents.id, status: billingEvents.status }).from(billingEvents).where(eq49(billingEvents.stripeEventId, stripeEventId)).limit(1);
   return existing.length > 0 && existing[0].status === "success";
+}
+async function beginBillingEvent(db, params) {
+  await db.insert(billingEvents).values({
+    organizationId: params.organizationId,
+    stripeEventId: params.event.id,
+    eventType: params.event.type,
+    status: "pending",
+    amountCents: params.amountCents ?? null,
+    currency: params.currency ?? null,
+    description: params.description,
+    rawPayload: JSON.stringify(params.event.data.object)
+  }).onConflictDoNothing({ target: billingEvents.stripeEventId });
 }
 async function processStripeEvent(event, db) {
   if (await isDuplicateBillingEvent(db, event.id)) {
@@ -36745,7 +37173,7 @@ async function processStripeEvent(event, db) {
         description: `Checkout completed \u2014 plan: ${plan}/${interval}`,
         rawPayload: JSON.stringify(event.data.object)
       }).onConflictDoNothing({ target: billingEvents.stripeEventId });
-      await db.update(organizations).set({ plan, stripeCustomerId: String(session.customer ?? "") }).where(eq48(organizations.id, orgId));
+      await db.update(organizations).set({ plan, stripeCustomerId: String(session.customer ?? "") }).where(eq49(organizations.id, orgId));
       await upsertSubscriptionRecord(db, {
         organizationId: orgId,
         stripeSubscriptionId: String(session.subscription),
@@ -36754,14 +37182,14 @@ async function processStripeEvent(event, db) {
         interval,
         amountCents: tier?.amountCents ?? 0,
         currency: session.currency ?? "usd",
-        status: "trialing",
+        status: "active",
         cancelAtPeriodEnd: 0,
         stripeMetadata: JSON.stringify(session.metadata ?? {})
       });
-      await db.update(billingEvents).set({ status: "success" }).where(eq48(billingEvents.stripeEventId, event.id));
+      await db.update(billingEvents).set({ status: "success" }).where(eq49(billingEvents.stripeEventId, event.id));
       const customerEmail = session.customer_details?.email ?? session.customer_email ?? null;
       if (customerEmail) {
-        const [orgRow] = await db.select({ name: organizations.name }).from(organizations).where(eq48(organizations.id, orgId)).limit(1);
+        const [orgRow] = await db.select({ name: organizations.name }).from(organizations).where(eq49(organizations.id, orgId)).limit(1);
         void emailService.sendSubscriptionConfirmed(
           {
             name: session.customer_details?.name ?? null,
@@ -36778,10 +37206,17 @@ async function processStripeEvent(event, db) {
     case "invoice.payment_succeeded": {
       const invoice = event.data.object;
       const orgResult = await db.select({ id: organizations.id }).from(organizations).where(
-        eq48(organizations.stripeCustomerId, String(invoice.customer ?? ""))
+        eq49(organizations.stripeCustomerId, String(invoice.customer ?? ""))
       ).limit(1);
       const orgId = orgResult[0]?.id;
       if (!orgId) break;
+      await beginBillingEvent(db, {
+        organizationId: orgId,
+        event,
+        description: "Invoice payment succeeded",
+        amountCents: invoice.amount_paid ?? null,
+        currency: (invoice.currency ?? "usd").toUpperCase()
+      });
       const subId = invoice.subscription ?? invoice.parent?.subscription_details?.subscription ?? "";
       const priceId = invoice.lines?.data?.[0]?.price?.id ?? "";
       const planInfo = resolvePlanFromPriceId(priceId);
@@ -36809,46 +37244,57 @@ async function processStripeEvent(event, db) {
           stripeMetadata: JSON.stringify(invoice.lines?.data?.[0] ?? {})
         });
       } else if (subId) {
-        await db.update(subscriptions).set({ status: "active", lastInvoiceId: invoice.id }).where(eq48(subscriptions.stripeSubscriptionId, subId));
+        await db.update(subscriptions).set({ status: "active", lastInvoiceId: invoice.id }).where(eq49(subscriptions.stripeSubscriptionId, subId));
       }
-      await db.insert(billingEvents).values({
-        organizationId: orgId,
-        stripeEventId: event.id,
-        eventType: event.type,
-        status: "success",
-        amountCents: invoice.amount_paid,
-        currency: (invoice.currency ?? "usd").toUpperCase(),
-        description: "Invoice payment succeeded",
-        rawPayload: JSON.stringify(event.data.object)
-      });
+      await db.update(billingEvents).set({ status: "success" }).where(eq49(billingEvents.stripeEventId, event.id));
       break;
     }
     // ── Invoice failed → past_due ─────────────────────────────────────────────
     case "invoice.payment_failed": {
       const invoice = event.data.object;
       const orgResult = await db.select({ id: organizations.id }).from(organizations).where(
-        eq48(organizations.stripeCustomerId, String(invoice.customer ?? ""))
+        eq49(organizations.stripeCustomerId, String(invoice.customer ?? ""))
       ).limit(1);
       const orgId = orgResult[0]?.id;
       if (!orgId) break;
-      const subIdFailed = invoice.subscription ?? invoice.parent?.subscription_details?.subscription ?? "";
-      await db.update(subscriptions).set({ status: "past_due" }).where(eq48(subscriptions.stripeSubscriptionId, subIdFailed));
-      await db.insert(billingEvents).values({
+      await beginBillingEvent(db, {
         organizationId: orgId,
-        stripeEventId: event.id,
-        eventType: event.type,
-        status: "failed",
-        description: "Invoice payment failed",
-        rawPayload: JSON.stringify(event.data.object)
+        event,
+        description: "Invoice payment failed"
       });
+      const subIdFailed = invoice.subscription ?? invoice.parent?.subscription_details?.subscription ?? "";
+      await db.update(subscriptions).set({ status: "past_due" }).where(eq49(subscriptions.stripeSubscriptionId, subIdFailed));
+      await db.update(billingEvents).set({ status: "failed" }).where(eq49(billingEvents.stripeEventId, event.id));
+      const [failedOrgRow] = await db.select({
+        name: organizations.name,
+        billingEmail: organizations.billingEmail
+      }).from(organizations).where(eq49(organizations.id, orgId)).limit(1);
+      if (failedOrgRow?.billingEmail) {
+        void emailService.sendPaymentFailed(
+          { name: null, email: failedOrgRow.billingEmail },
+          failedOrgRow.name
+        ).catch(() => {
+        });
+      }
       break;
     }
     // ── Subscription updated ──────────────────────────────────────────────────
     case "customer.subscription.updated": {
       const sub = event.data.object;
-      const orgResult = await db.select({ id: organizations.id }).from(organizations).where(eq48(organizations.stripeCustomerId, String(sub.customer ?? ""))).limit(1);
+      const orgResult = await db.select({
+        id: organizations.id,
+        plan: organizations.plan,
+        billingEmail: organizations.billingEmail
+      }).from(organizations).where(eq49(organizations.stripeCustomerId, String(sub.customer ?? ""))).limit(1);
       const orgId = orgResult[0]?.id;
       if (!orgId) break;
+      await beginBillingEvent(db, {
+        organizationId: orgId,
+        event,
+        description: `Subscription updated to status: ${String(event.data.object.status)}`
+      });
+      const previousPlan = orgResult[0]?.plan;
+      const billingEmail = orgResult[0]?.billingEmail;
       const priceId = sub.items?.data?.[0]?.price?.id ?? "";
       const planInfo = resolvePlanFromPriceId(priceId);
       if (!planInfo && priceId) {
@@ -36873,7 +37319,15 @@ async function processStripeEvent(event, db) {
           cancelAtPeriodEnd: sub.cancel_at_period_end ? 1 : 0,
           stripeMetadata: JSON.stringify(sub.metadata ?? {})
         });
-        await db.update(organizations).set({ plan: planInfo.plan }).where(eq48(organizations.id, orgId));
+        await db.update(organizations).set({ plan: planInfo.plan }).where(eq49(organizations.id, orgId));
+        if (billingEmail && previousPlan && previousPlan !== planInfo.plan) {
+          void emailService.sendPlanChanged(
+            { name: null, email: billingEmail },
+            `${planInfo.plan} (${planInfo.interval})`,
+            null
+          ).catch(() => {
+          });
+        }
       } else {
         await db.update(subscriptions).set({
           stripePriceId: priceId || null,
@@ -36882,37 +37336,40 @@ async function processStripeEvent(event, db) {
           currentPeriodEnd: sub.current_period_end ? new Date(sub.current_period_end * 1e3) : null,
           cancelAtPeriodEnd: sub.cancel_at_period_end ? 1 : 0,
           stripeMetadata: JSON.stringify(sub.metadata ?? {})
-        }).where(eq48(subscriptions.stripeSubscriptionId, sub.id));
+        }).where(eq49(subscriptions.stripeSubscriptionId, sub.id));
       }
-      await db.insert(billingEvents).values({
-        organizationId: orgId,
-        stripeEventId: event.id,
-        eventType: event.type,
-        status: "success",
-        description: `Subscription updated to status: ${sub.status}`,
-        rawPayload: JSON.stringify(event.data.object)
-      });
+      await db.update(billingEvents).set({ status: "success" }).where(eq49(billingEvents.stripeEventId, event.id));
       break;
     }
     // ── Subscription cancelled ────────────────────────────────────────────────
     case "customer.subscription.deleted": {
       const sub = event.data.object;
-      const orgResult = await db.select({ id: organizations.id }).from(organizations).where(eq48(organizations.stripeCustomerId, String(sub.customer ?? ""))).limit(1);
+      const orgResult = await db.select({ id: organizations.id }).from(organizations).where(eq49(organizations.stripeCustomerId, String(sub.customer ?? ""))).limit(1);
       const orgId = orgResult[0]?.id;
       if (!orgId) break;
+      await beginBillingEvent(db, {
+        organizationId: orgId,
+        event,
+        description: "Subscription cancelled"
+      });
       await db.update(subscriptions).set({
         status: "canceled",
         cancelAtPeriodEnd: 0,
         canceledAt: sub.canceled_at ? new Date(sub.canceled_at * 1e3) : /* @__PURE__ */ new Date()
-      }).where(eq48(subscriptions.stripeSubscriptionId, sub.id));
-      await db.insert(billingEvents).values({
-        organizationId: orgId,
-        stripeEventId: event.id,
-        eventType: event.type,
-        status: "success",
-        description: "Subscription cancelled",
-        rawPayload: JSON.stringify(event.data.object)
-      });
+      }).where(eq49(subscriptions.stripeSubscriptionId, sub.id));
+      await db.update(organizations).set({ plan: "free_trial" }).where(eq49(organizations.id, orgId));
+      await db.update(billingEvents).set({ status: "success" }).where(eq49(billingEvents.stripeEventId, event.id));
+      const [orgRow] = await db.select({
+        name: organizations.name,
+        billingEmail: organizations.billingEmail
+      }).from(organizations).where(eq49(organizations.id, orgId)).limit(1);
+      if (orgRow?.billingEmail) {
+        void emailService.sendSubscriptionCancelled(
+          { name: null, email: orgRow.billingEmail },
+          orgRow.name
+        ).catch(() => {
+        });
+      }
       break;
     }
     default:
@@ -36969,7 +37426,7 @@ init_schema();
 init_db();
 init_email();
 init_env();
-import { eq as eq49 } from "drizzle-orm";
+import { eq as eq50 } from "drizzle-orm";
 var INTERVAL_MS = 6 * 60 * 60 * 1e3;
 var DAY_MS = 24 * 60 * 60 * 1e3;
 function milestoneColumn(milestone) {
@@ -37049,7 +37506,7 @@ async function runReminderCheck() {
     trialReminderDay3Sent: organizations.trialReminderDay3Sent,
     trialReminderDay6Sent: organizations.trialReminderDay6Sent,
     trialExpiredNoticeSent: organizations.trialExpiredNoticeSent
-  }).from(organizations).where(eq49(organizations.plan, "free_trial"));
+  }).from(organizations).where(eq50(organizations.plan, "free_trial"));
   if (trialOrgs.length === 0) return;
   const pricingUrl = `${ENV.appUrl}/pricing`;
   let sent = 0;
@@ -37075,7 +37532,7 @@ async function runReminderCheck() {
         html: buildEmailHtml(org.name, milestone, pricingUrl),
         text: buildEmailText(org.name, milestone, pricingUrl)
       });
-      await db.update(organizations).set({ [col]: 1 }).where(eq49(organizations.id, org.id));
+      await db.update(organizations).set({ [col]: 1 }).where(eq50(organizations.id, org.id));
       sent++;
     } catch (err) {
       console.warn(
@@ -37112,7 +37569,7 @@ init_schema();
 init_db();
 init_email();
 init_env();
-import { and as and36, eq as eq50, lte, gte as gte2, inArray as inArray9 } from "drizzle-orm";
+import { and as and37, eq as eq51, lte, gte as gte2, inArray as inArray9 } from "drizzle-orm";
 var INTERVAL_MS2 = 2 * 60 * 60 * 1e3;
 var DAY_MS2 = 24 * 60 * 60 * 1e3;
 var sentSet = /* @__PURE__ */ new Set();
@@ -37164,8 +37621,8 @@ async function runDeadlineAlertCheck() {
   const now = /* @__PURE__ */ new Date();
   const horizon = new Date(now.getTime() + 31 * DAY_MS2);
   const upcoming = await db.select().from(complianceDeadlines).where(
-    and36(
-      eq50(complianceDeadlines.status, "upcoming"),
+    and37(
+      eq51(complianceDeadlines.status, "upcoming"),
       gte2(complianceDeadlines.deadlineDate, now),
       lte(complianceDeadlines.deadlineDate, horizon)
     )
@@ -37213,10 +37670,10 @@ async function runDeadlineAlertCheck() {
     if (!milestone) continue;
     const dedupKey = `${deadline.id}:${milestone}`;
     if (sentSet.has(dedupKey)) continue;
-    const members = await db.select({ email: users.email, name: users.name }).from(organizationMembers).innerJoin(users, eq50(organizationMembers.userId, users.id)).where(
-      and36(
-        eq50(organizationMembers.organizationId, deadline.organizationId),
-        eq50(organizationMembers.status, "active"),
+    const members = await db.select({ email: users.email, name: users.name }).from(organizationMembers).innerJoin(users, eq51(organizationMembers.userId, users.id)).where(
+      and37(
+        eq51(organizationMembers.organizationId, deadline.organizationId),
+        eq51(organizationMembers.status, "active"),
         inArray9(organizationMembers.role, [
           "owner",
           "admin",
@@ -37225,9 +37682,9 @@ async function runDeadlineAlertCheck() {
       )
     );
     const invitedEmails = await db.select({ inviteEmail: organizationMembers.inviteEmail }).from(organizationMembers).where(
-      and36(
-        eq50(organizationMembers.organizationId, deadline.organizationId),
-        eq50(organizationMembers.status, "invited"),
+      and37(
+        eq51(organizationMembers.organizationId, deadline.organizationId),
+        eq51(organizationMembers.status, "invited"),
         inArray9(organizationMembers.role, [
           "owner",
           "admin",
@@ -37276,7 +37733,7 @@ function startDeadlineAlertScheduler() {
 // server/report-scheduler.ts
 init_schema();
 init_db();
-import { eq as eq51 } from "drizzle-orm";
+import { eq as eq52 } from "drizzle-orm";
 init_env();
 var INTERVAL_MS3 = 6 * 60 * 60 * 1e3;
 var sentSet2 = /* @__PURE__ */ new Set();
@@ -37320,7 +37777,7 @@ async function runScheduledReports() {
     name: organizations.name,
     billingEmail: organizations.billingEmail,
     primaryJurisdiction: organizations.primaryJurisdiction
-  }).from(organizations).where(eq51(organizations.isActive, 1));
+  }).from(organizations).where(eq52(organizations.isActive, 1));
   for (const org of activeOrgs) {
     if (!org.billingEmail) continue;
     const jurisdiction = mapJurisdiction(org.primaryJurisdiction);
@@ -37419,10 +37876,10 @@ init_queueFactory();
 init_schema();
 init_db();
 init_env();
-import { sql as sql12, getTableColumns, getTableName } from "drizzle-orm";
+import { sql as sql13, getTableColumns, getTableName } from "drizzle-orm";
 
 // server/_core/fk-indexes.ts
-import { sql as sql11 } from "drizzle-orm";
+import { sql as sql12 } from "drizzle-orm";
 var FK_INDEXES = [
   // Tenant scoping (organization_id / org columns)
   {
@@ -37663,9 +38120,9 @@ var FK_INDEXES = [
   }
 ];
 function buildCreateIndexSql(index2) {
-  return sql11`CREATE INDEX IF NOT EXISTS ${sql11.identifier(index2.name)} ON ${sql11.identifier(index2.table)} (${sql11.join(
-    index2.columns.map((column) => sql11.identifier(column)),
-    sql11`, `
+  return sql12`CREATE INDEX IF NOT EXISTS ${sql12.identifier(index2.name)} ON ${sql12.identifier(index2.table)} (${sql12.join(
+    index2.columns.map((column) => sql12.identifier(column)),
+    sql12`, `
   )})`;
 }
 async function ensureForeignKeyIndexes(db) {
@@ -37688,7 +38145,7 @@ async function seedComplianceFrameworks(db) {
     const { complianceFrameworks: complianceFrameworks2 } = await Promise.resolve().then(() => (init_compliance_reference_data(), compliance_reference_data_exports));
     let seeded = 0;
     for (const fw of complianceFrameworks2) {
-      await db.execute(sql12`
+      await db.execute(sql13`
                 INSERT INTO "frameworks" ("code", "name", "country", "description", "scope", "enforcementAuthority", "maxPenalty")
                 VALUES (${fw.code}, ${fw.name}, ${fw.country}, ${fw.description ?? null}, ${fw.scope ?? null}, ${fw.enforcementAuthority ?? null}, ${fw.maxPenalty ?? null})
                 ON CONFLICT ("code") DO UPDATE SET
@@ -37719,16 +38176,16 @@ async function ensureMigrated() {
   await ensureOnboardingSchema(db);
   await ensureForeignKeyIndexes(db);
   try {
-    await db.execute(sql12`
+    await db.execute(sql13`
             ALTER TABLE "localUsers" ADD COLUMN IF NOT EXISTS "verifiedAt" timestamp
         `);
-    await db.execute(sql12`
+    await db.execute(sql13`
             ALTER TABLE "localUsers" ADD COLUMN IF NOT EXISTS "lastMfaVerifiedAt" timestamp
         `);
-    await db.execute(sql12`
+    await db.execute(sql13`
             ALTER TABLE "localUsers" ADD COLUMN IF NOT EXISTS "firstLoginEmailSent" integer DEFAULT 0 NOT NULL
         `);
-    await db.execute(sql12`
+    await db.execute(sql13`
             CREATE TABLE IF NOT EXISTS "yallaAdminSessions" (
                 "id"            varchar(64)   NOT NULL PRIMARY KEY,
                 "adminUsername" varchar(120)  NOT NULL,
@@ -37740,7 +38197,7 @@ async function ensureMigrated() {
                 "isRevoked"     integer       NOT NULL DEFAULT 0
             )
         `);
-    await db.execute(sql12`
+    await db.execute(sql13`
             CREATE TABLE IF NOT EXISTS "yallaAdminAuditLogs" (
                 "id"            serial        PRIMARY KEY,
                 "sessionId"     varchar(64),
@@ -37752,17 +38209,17 @@ async function ensureMigrated() {
                 "createdAt"     timestamp     NOT NULL DEFAULT now()
             )
         `);
-    await db.execute(sql12`
+    await db.execute(sql13`
             ALTER TABLE "localUsers" ADD COLUMN IF NOT EXISTS "phoneNumber" varchar(20)
         `);
-    await db.execute(sql12`
+    await db.execute(sql13`
             ALTER TABLE "complianceControls" ADD COLUMN IF NOT EXISTS "applicability" varchar(255)
         `);
-    await db.execute(sql12`
+    await db.execute(sql13`
             CREATE UNIQUE INDEX IF NOT EXISTS "localUsers_phoneNumber_idx"
             ON "localUsers" ("phoneNumber") WHERE "phoneNumber" IS NOT NULL
         `);
-    await db.execute(sql12`
+    await db.execute(sql13`
             CREATE TABLE IF NOT EXISTS "otpCodes" (
                 "id"         serial        PRIMARY KEY,
                 "identifier" varchar(320)  NOT NULL,
@@ -37773,7 +38230,7 @@ async function ensureMigrated() {
                 "createdAt"  timestamp     NOT NULL DEFAULT now()
             )
         `);
-    await db.execute(sql12`
+    await db.execute(sql13`
             CREATE TABLE IF NOT EXISTS "auditLogs" (
                 "id"             serial        PRIMARY KEY,
                 "userId"         integer,
@@ -37793,26 +38250,26 @@ async function ensureMigrated() {
             )
         `);
     const indexes = [
-      sql12`CREATE INDEX IF NOT EXISTS "organizations_plan_idx" ON "organizations" ("plan")`,
-      sql12`CREATE INDEX IF NOT EXISTS "organizations_stripeCustomerId_idx" ON "organizations" ("stripeCustomerId")`,
-      sql12`CREATE INDEX IF NOT EXISTS "organizationMembers_organizationId_idx" ON "organizationMembers" ("organizationId")`,
-      sql12`CREATE INDEX IF NOT EXISTS "vendors_organizationId_idx" ON "vendors" ("organizationId")`,
-      sql12`CREATE INDEX IF NOT EXISTS "auditLogs_organizationId_idx" ON "auditLogs" ("organizationId")`,
-      sql12`CREATE INDEX IF NOT EXISTS "auditLogs_createdAt_idx" ON "auditLogs" ("createdAt")`,
-      sql12`CREATE INDEX IF NOT EXISTS "subscriptions_organizationId_idx" ON "subscriptions" ("organizationId")`,
-      sql12`CREATE INDEX IF NOT EXISTS "billingEvents_organizationId_idx" ON "billingEvents" ("organizationId")`,
-      sql12`CREATE INDEX IF NOT EXISTS "riskRegister_organizationId_idx" ON "riskRegister" ("organizationId")`,
-      sql12`CREATE INDEX IF NOT EXISTS "userInteractionLogs_organizationId_idx" ON "userInteractionLogs" ("organizationId")`,
-      sql12`CREATE INDEX IF NOT EXISTS "activityEvents_createdAt_idx" ON "activityEvents" ("createdAt")`
+      sql13`CREATE INDEX IF NOT EXISTS "organizations_plan_idx" ON "organizations" ("plan")`,
+      sql13`CREATE INDEX IF NOT EXISTS "organizations_stripeCustomerId_idx" ON "organizations" ("stripeCustomerId")`,
+      sql13`CREATE INDEX IF NOT EXISTS "organizationMembers_organizationId_idx" ON "organizationMembers" ("organizationId")`,
+      sql13`CREATE INDEX IF NOT EXISTS "vendors_organizationId_idx" ON "vendors" ("organizationId")`,
+      sql13`CREATE INDEX IF NOT EXISTS "auditLogs_organizationId_idx" ON "auditLogs" ("organizationId")`,
+      sql13`CREATE INDEX IF NOT EXISTS "auditLogs_createdAt_idx" ON "auditLogs" ("createdAt")`,
+      sql13`CREATE INDEX IF NOT EXISTS "subscriptions_organizationId_idx" ON "subscriptions" ("organizationId")`,
+      sql13`CREATE INDEX IF NOT EXISTS "billingEvents_organizationId_idx" ON "billingEvents" ("organizationId")`,
+      sql13`CREATE INDEX IF NOT EXISTS "riskRegister_organizationId_idx" ON "riskRegister" ("organizationId")`,
+      sql13`CREATE INDEX IF NOT EXISTS "userInteractionLogs_organizationId_idx" ON "userInteractionLogs" ("organizationId")`,
+      sql13`CREATE INDEX IF NOT EXISTS "activityEvents_createdAt_idx" ON "activityEvents" ("createdAt")`
     ];
     for (const idx of indexes) {
       await db.execute(idx);
     }
-    await db.execute(sql12`
+    await db.execute(sql13`
             CREATE UNIQUE INDEX IF NOT EXISTS "complianceControls_frameworkId_controlCode_idx"
             ON "complianceControls" ("frameworkId", "controlCode")
         `);
-    await db.execute(sql12`
+    await db.execute(sql13`
             CREATE UNIQUE INDEX IF NOT EXISTS "frameworkRelationships_src_tgt_idx"
             ON "frameworkRelationships" ("sourceFrameworkId", "targetFrameworkId")
         `);
@@ -37843,13 +38300,13 @@ async function ensureMigrated() {
     ];
     for (const j of globalJurisdictions) {
       await db.execute(
-        sql12`ALTER TYPE "jurisdiction" ADD VALUE IF NOT EXISTS ${j}`
+        sql13`ALTER TYPE "jurisdiction" ADD VALUE IF NOT EXISTS ${j}`
       );
       await db.execute(
-        sql12`ALTER TYPE "dsrJurisdiction" ADD VALUE IF NOT EXISTS ${j}`
+        sql13`ALTER TYPE "dsrJurisdiction" ADD VALUE IF NOT EXISTS ${j}`
       );
       await db.execute(
-        sql12`ALTER TYPE "deadlineJurisdiction" ADD VALUE IF NOT EXISTS ${j}`
+        sql13`ALTER TYPE "deadlineJurisdiction" ADD VALUE IF NOT EXISTS ${j}`
       );
     }
     const newRegions = [
@@ -37862,21 +38319,21 @@ async function ensureMigrated() {
       "Global"
     ];
     for (const r of newRegions) {
-      await db.execute(sql12`ALTER TYPE "region" ADD VALUE IF NOT EXISTS ${r}`);
+      await db.execute(sql13`ALTER TYPE "region" ADD VALUE IF NOT EXISTS ${r}`);
     }
-    await db.execute(sql12`
+    await db.execute(sql13`
             ALTER TABLE "yallaAdminAccessLinkNonces"
             ALTER COLUMN "consumedAt" DROP DEFAULT
         `);
-    await db.execute(sql12`
+    await db.execute(sql13`
             ALTER TABLE "yallaAdminAccessLinkNonces"
             ALTER COLUMN "consumedAt" DROP NOT NULL
         `);
-    await db.execute(sql12`
+    await db.execute(sql13`
             ALTER TABLE "yallaAdminAccessLinkNonces"
             ALTER COLUMN "consumedByIp" DROP NOT NULL
         `);
-    await db.execute(sql12`
+    await db.execute(sql13`
             CREATE TABLE IF NOT EXISTS "onboarding_progress" (
                 "id"              serial        PRIMARY KEY,
                 "user_id"         integer       NOT NULL UNIQUE REFERENCES "users" ("id") ON DELETE CASCADE,
@@ -37889,7 +38346,7 @@ async function ensureMigrated() {
                 "updated_at"      timestamp     NOT NULL DEFAULT now()
             )
         `);
-    await db.execute(sql12`
+    await db.execute(sql13`
             CREATE TABLE IF NOT EXISTS "organization_profiles_custom" (
                 "id"                       serial        PRIMARY KEY,
                 "organization_id"          integer       NOT NULL UNIQUE REFERENCES "organizations" ("id") ON DELETE CASCADE,
@@ -37903,7 +38360,7 @@ async function ensureMigrated() {
                 "updated_at"               timestamp     NOT NULL DEFAULT now()
             )
         `);
-    await db.execute(sql12`
+    await db.execute(sql13`
             CREATE TABLE IF NOT EXISTS "user_preferences" (
                 "id"                    serial        PRIMARY KEY,
                 "user_id"               integer       NOT NULL UNIQUE REFERENCES "users" ("id") ON DELETE CASCADE,
@@ -37917,7 +38374,7 @@ async function ensureMigrated() {
                 "updated_at"            timestamp     NOT NULL DEFAULT now()
             )
         `);
-    await db.execute(sql12`
+    await db.execute(sql13`
             CREATE TABLE IF NOT EXISTS "feature_flags" (
                 "id"                   serial        PRIMARY KEY,
                 "name"                 varchar(100)  NOT NULL UNIQUE,
@@ -37929,7 +38386,7 @@ async function ensureMigrated() {
                 "updated_at"           timestamp     NOT NULL DEFAULT now()
             )
         `);
-    await db.execute(sql12`
+    await db.execute(sql13`
             CREATE TABLE IF NOT EXISTS "analytics_events" (
                 "id"               serial        PRIMARY KEY,
                 "user_id"          integer       NOT NULL REFERENCES "users" ("id") ON DELETE CASCADE,
@@ -37941,7 +38398,7 @@ async function ensureMigrated() {
                 "created_at"       timestamp     NOT NULL DEFAULT now()
             )
         `);
-    await db.execute(sql12`
+    await db.execute(sql13`
             CREATE TABLE IF NOT EXISTS "user_activity_summary" (
                 "user_id"           integer       PRIMARY KEY REFERENCES "users" ("id") ON DELETE CASCADE,
                 "total_sessions"    integer       DEFAULT 0,
@@ -37953,7 +38410,7 @@ async function ensureMigrated() {
                 "updated_at"        timestamp     NOT NULL DEFAULT now()
             )
         `);
-    await db.execute(sql12`
+    await db.execute(sql13`
             CREATE TABLE IF NOT EXISTS "email_log" (
                 "id"               serial        PRIMARY KEY,
                 "user_id"          integer       REFERENCES "users" ("id") ON DELETE SET NULL,
@@ -37969,7 +38426,7 @@ async function ensureMigrated() {
                 "created_at"       timestamp     NOT NULL DEFAULT now()
             )
         `);
-    await db.execute(sql12`
+    await db.execute(sql13`
             CREATE TABLE IF NOT EXISTS "notifications" (
                 "id"          serial        PRIMARY KEY,
                 "user_id"     integer       NOT NULL REFERENCES "users" ("id") ON DELETE CASCADE,
@@ -37982,7 +38439,7 @@ async function ensureMigrated() {
                 "created_at"  timestamp     NOT NULL DEFAULT now()
             )
         `);
-    await db.execute(sql12`
+    await db.execute(sql13`
             DO $$ BEGIN
                 CREATE TYPE "knowledgeGraphNodeKind" AS ENUM (
                     'region','framework','standard','edition','agent','regulator',
@@ -37992,7 +38449,7 @@ async function ensureMigrated() {
             EXCEPTION WHEN duplicate_object THEN NULL;
             END $$;
         `);
-    await db.execute(sql12`
+    await db.execute(sql13`
             DO $$ BEGIN
                 CREATE TYPE "knowledgeGraphEdgeRelation" AS ENUM (
                     'contains','activates','supports','maps_to','requires','conflicts',
@@ -38002,7 +38459,7 @@ async function ensureMigrated() {
             EXCEPTION WHEN duplicate_object THEN NULL;
             END $$;
         `);
-    await db.execute(sql12`
+    await db.execute(sql13`
             CREATE TABLE IF NOT EXISTS "knowledgeGraphNodes" (
                 "id"               serial        PRIMARY KEY,
                 "nodeId"           varchar(120)  NOT NULL UNIQUE,
@@ -38018,7 +38475,7 @@ async function ensureMigrated() {
                 "updatedAt"        timestamp     NOT NULL DEFAULT now()
             )
         `);
-    await db.execute(sql12`
+    await db.execute(sql13`
             CREATE TABLE IF NOT EXISTS "knowledgeGraphEdges" (
                 "id"               serial        PRIMARY KEY,
                 "sourceNodeId"     varchar(120)  NOT NULL,
@@ -38030,7 +38487,7 @@ async function ensureMigrated() {
                 "createdAt"        timestamp     NOT NULL DEFAULT now()
             )
         `);
-    await db.execute(sql12`
+    await db.execute(sql13`
             CREATE TABLE IF NOT EXISTS "regulatoryChanges" (
                 "id"               serial        PRIMARY KEY,
                 "organizationId"   integer       REFERENCES "organizations" ("id") ON DELETE SET NULL,
@@ -38049,7 +38506,7 @@ async function ensureMigrated() {
                 "updatedAt"        timestamp     NOT NULL DEFAULT now()
             )
         `);
-    await db.execute(sql12`
+    await db.execute(sql13`
             CREATE TABLE IF NOT EXISTS "complianceSimulations" (
                 "id"                   serial        PRIMARY KEY,
                 "organizationId"       integer       NOT NULL REFERENCES "organizations" ("id") ON DELETE CASCADE,
@@ -38072,7 +38529,7 @@ async function ensureMigrated() {
                 "updatedAt"            timestamp     NOT NULL DEFAULT now()
             )
         `);
-    await db.execute(sql12`
+    await db.execute(sql13`
             CREATE TABLE IF NOT EXISTS "aiAgentRuns" (
                 "id"               serial        PRIMARY KEY,
                 "organizationId"   integer       NOT NULL REFERENCES "organizations" ("id") ON DELETE CASCADE,
@@ -38104,7 +38561,7 @@ async function ensureMigrated() {
     };
     try {
       const colResult = await db.execute(
-        sql12`select table_name, column_name from information_schema.columns where table_schema = 'public'`
+        sql13`select table_name, column_name from information_schema.columns where table_schema = 'public'`
       );
       const rows = colResult.rows ?? colResult;
       const existingByTable = /* @__PURE__ */ new Map();
@@ -38134,7 +38591,7 @@ async function ensureMigrated() {
           const type = col.getSQLType?.() ?? "text";
           await driftExec(
             `${tableName}.${col.name} (heal)`,
-            sql12.raw(
+            sql13.raw(
               `ALTER TABLE "${tableName}" ADD COLUMN IF NOT EXISTS "${col.name}" ${type}`
             )
           );
@@ -38148,7 +38605,7 @@ async function ensureMigrated() {
     }
     await driftExec(
       "auditLogs.chainHash",
-      sql12`ALTER TABLE "auditLogs" ADD COLUMN IF NOT EXISTS "chainHash" text`
+      sql13`ALTER TABLE "auditLogs" ADD COLUMN IF NOT EXISTS "chainHash" text`
     );
     const tenantIndexTables = [
       "complianceReports",
@@ -38183,16 +38640,16 @@ async function ensureMigrated() {
       const column = tenantIndexColumns[table] ?? "organizationId";
       await driftExec(
         `index ${table}.${column}`,
-        sql12`CREATE INDEX IF NOT EXISTS ${sql12.identifier(`${table}_${column}_idx`)} ON ${sql12.identifier(table)} (${sql12.identifier(column)})`
+        sql13`CREATE INDEX IF NOT EXISTS ${sql13.identifier(`${table}_${column}_idx`)} ON ${sql13.identifier(table)} (${sql13.identifier(column)})`
       );
     }
     await driftExec(
       "index notifications.user_id",
-      sql12`CREATE INDEX IF NOT EXISTS ${sql12.identifier("notifications_user_id_idx")} ON ${sql12.identifier("notifications")} ("user_id")`
+      sql13`CREATE INDEX IF NOT EXISTS ${sql13.identifier("notifications_user_id_idx")} ON ${sql13.identifier("notifications")} ("user_id")`
     );
     await driftExec(
       "rate limit windows table",
-      sql12`CREATE TABLE IF NOT EXISTS "rateLimitWindows" (
+      sql13`CREATE TABLE IF NOT EXISTS "rateLimitWindows" (
         "key" text NOT NULL,
         "windowIndex" bigint NOT NULL,
         "count" integer NOT NULL DEFAULT 0,
@@ -38219,207 +38676,207 @@ async function ensureMigrated() {
     for (const [typeName, values] of Object.entries(driftEnums)) {
       await driftExec(
         `create enum ${typeName}`,
-        sql12`DO $$ BEGIN
-           CREATE TYPE ${sql12.identifier(typeName)} AS ENUM (${values.map((v) => sql12`${v}`).join(",")})
+        sql13`DO $$ BEGIN
+           CREATE TYPE ${sql13.identifier(typeName)} AS ENUM (${values.map((v) => sql13`${v}`).join(",")})
          EXCEPTION WHEN duplicate_object THEN NULL;
          END $$;`
       );
       for (const v of values) {
         await driftExec(
           `enum ${typeName}.${v}`,
-          sql12`ALTER TYPE ${sql12.identifier(typeName)} ADD VALUE IF NOT EXISTS ${v}`
+          sql13`ALTER TYPE ${sql13.identifier(typeName)} ADD VALUE IF NOT EXISTS ${v}`
         );
       }
     }
     const driftColumns = [
       [
         "organizations",
-        sql12`ADD COLUMN IF NOT EXISTS "billingEmail" varchar(320) NOT NULL DEFAULT ''`
+        sql13`ADD COLUMN IF NOT EXISTS "billingEmail" varchar(320) NOT NULL DEFAULT ''`
       ],
-      ["organizations", sql12`ADD COLUMN IF NOT EXISTS "industry" varchar(120)`],
+      ["organizations", sql13`ADD COLUMN IF NOT EXISTS "industry" varchar(120)`],
       [
         "organizations",
-        sql12`ADD COLUMN IF NOT EXISTS "primaryJurisdiction" "jurisdiction" DEFAULT 'Both'`
-      ],
-      [
-        "organizations",
-        sql12`ADD COLUMN IF NOT EXISTS "stripeCustomerId" varchar(64)`
+        sql13`ADD COLUMN IF NOT EXISTS "primaryJurisdiction" "jurisdiction" DEFAULT 'Both'`
       ],
       [
         "organizations",
-        sql12`ADD COLUMN IF NOT EXISTS "plan" "plan" DEFAULT 'free_trial' NOT NULL`
+        sql13`ADD COLUMN IF NOT EXISTS "stripeCustomerId" varchar(64)`
       ],
       [
         "organizations",
-        sql12`ADD COLUMN IF NOT EXISTS "trialStartedAt" timestamp`
-      ],
-      ["organizations", sql12`ADD COLUMN IF NOT EXISTS "trialEndsAt" timestamp`],
-      [
-        "organizations",
-        sql12`ADD COLUMN IF NOT EXISTS "trialReminderDay3Sent" integer DEFAULT 0 NOT NULL`
+        sql13`ADD COLUMN IF NOT EXISTS "plan" "plan" DEFAULT 'free_trial' NOT NULL`
       ],
       [
         "organizations",
-        sql12`ADD COLUMN IF NOT EXISTS "trialReminderDay6Sent" integer DEFAULT 0 NOT NULL`
+        sql13`ADD COLUMN IF NOT EXISTS "trialStartedAt" timestamp`
+      ],
+      ["organizations", sql13`ADD COLUMN IF NOT EXISTS "trialEndsAt" timestamp`],
+      [
+        "organizations",
+        sql13`ADD COLUMN IF NOT EXISTS "trialReminderDay3Sent" integer DEFAULT 0 NOT NULL`
       ],
       [
         "organizations",
-        sql12`ADD COLUMN IF NOT EXISTS "trialExpiredNoticeSent" integer DEFAULT 0 NOT NULL`
+        sql13`ADD COLUMN IF NOT EXISTS "trialReminderDay6Sent" integer DEFAULT 0 NOT NULL`
       ],
       [
         "organizations",
-        sql12`ADD COLUMN IF NOT EXISTS "isActive" integer DEFAULT 1 NOT NULL`
+        sql13`ADD COLUMN IF NOT EXISTS "trialExpiredNoticeSent" integer DEFAULT 0 NOT NULL`
       ],
       [
         "organizations",
-        sql12`ADD COLUMN IF NOT EXISTS "maxSeats" integer DEFAULT 5 NOT NULL`
+        sql13`ADD COLUMN IF NOT EXISTS "isActive" integer DEFAULT 1 NOT NULL`
       ],
       [
         "organizations",
-        sql12`ADD COLUMN IF NOT EXISTS "parentOrganizationId" integer`
+        sql13`ADD COLUMN IF NOT EXISTS "maxSeats" integer DEFAULT 5 NOT NULL`
       ],
-      ["organizations", sql12`ADD COLUMN IF NOT EXISTS "metadata" text`],
-      ["auditLogs", sql12`ADD COLUMN IF NOT EXISTS "userId" integer`],
-      ["auditLogs", sql12`ADD COLUMN IF NOT EXISTS "localUserId" integer`],
-      ["auditLogs", sql12`ADD COLUMN IF NOT EXISTS "organizationId" integer`],
-      ["auditLogs", sql12`ADD COLUMN IF NOT EXISTS "actorRole" varchar(64)`],
+      [
+        "organizations",
+        sql13`ADD COLUMN IF NOT EXISTS "parentOrganizationId" integer`
+      ],
+      ["organizations", sql13`ADD COLUMN IF NOT EXISTS "metadata" text`],
+      ["auditLogs", sql13`ADD COLUMN IF NOT EXISTS "userId" integer`],
+      ["auditLogs", sql13`ADD COLUMN IF NOT EXISTS "localUserId" integer`],
+      ["auditLogs", sql13`ADD COLUMN IF NOT EXISTS "organizationId" integer`],
+      ["auditLogs", sql13`ADD COLUMN IF NOT EXISTS "actorRole" varchar(64)`],
       [
         "auditLogs",
-        sql12`ADD COLUMN IF NOT EXISTS "category" "auditLogCategory" DEFAULT 'system' NOT NULL`
+        sql13`ADD COLUMN IF NOT EXISTS "category" "auditLogCategory" DEFAULT 'system' NOT NULL`
       ],
       [
         "auditLogs",
-        sql12`ADD COLUMN IF NOT EXISTS "action" varchar(120) DEFAULT '' NOT NULL`
+        sql13`ADD COLUMN IF NOT EXISTS "action" varchar(120) DEFAULT '' NOT NULL`
       ],
-      ["auditLogs", sql12`ADD COLUMN IF NOT EXISTS "entityType" varchar(120)`],
-      ["auditLogs", sql12`ADD COLUMN IF NOT EXISTS "entityId" integer`],
-      ["auditLogs", sql12`ADD COLUMN IF NOT EXISTS "targetEntity" varchar(255)`],
+      ["auditLogs", sql13`ADD COLUMN IF NOT EXISTS "entityType" varchar(120)`],
+      ["auditLogs", sql13`ADD COLUMN IF NOT EXISTS "entityId" integer`],
+      ["auditLogs", sql13`ADD COLUMN IF NOT EXISTS "targetEntity" varchar(255)`],
       [
         "auditLogs",
-        sql12`ADD COLUMN IF NOT EXISTS "outcome" "auditLogOutcome" DEFAULT 'success' NOT NULL`
+        sql13`ADD COLUMN IF NOT EXISTS "outcome" "auditLogOutcome" DEFAULT 'success' NOT NULL`
       ],
-      ["auditLogs", sql12`ADD COLUMN IF NOT EXISTS "payload" text`],
-      ["auditLogs", sql12`ADD COLUMN IF NOT EXISTS "ipHash" varchar(64)`],
-      ["auditLogs", sql12`ADD COLUMN IF NOT EXISTS "userAgent" varchar(512)`],
+      ["auditLogs", sql13`ADD COLUMN IF NOT EXISTS "payload" text`],
+      ["auditLogs", sql13`ADD COLUMN IF NOT EXISTS "ipHash" varchar(64)`],
+      ["auditLogs", sql13`ADD COLUMN IF NOT EXISTS "userAgent" varchar(512)`],
       [
         "subscriptions",
-        sql12`ADD COLUMN IF NOT EXISTS "stripeSubscriptionId" varchar(64)`
-      ],
-      [
-        "subscriptions",
-        sql12`ADD COLUMN IF NOT EXISTS "stripePriceId" varchar(64)`
+        sql13`ADD COLUMN IF NOT EXISTS "stripeSubscriptionId" varchar(64)`
       ],
       [
         "subscriptions",
-        sql12`ADD COLUMN IF NOT EXISTS "plan" "paidPlan" DEFAULT 'starter' NOT NULL`
+        sql13`ADD COLUMN IF NOT EXISTS "stripePriceId" varchar(64)`
       ],
       [
         "subscriptions",
-        sql12`ADD COLUMN IF NOT EXISTS "billingInterval" "billingInterval" DEFAULT 'monthly' NOT NULL`
+        sql13`ADD COLUMN IF NOT EXISTS "plan" "paidPlan" DEFAULT 'starter' NOT NULL`
       ],
       [
         "subscriptions",
-        sql12`ADD COLUMN IF NOT EXISTS "amountCents" integer DEFAULT 0 NOT NULL`
+        sql13`ADD COLUMN IF NOT EXISTS "billingInterval" "billingInterval" DEFAULT 'monthly' NOT NULL`
       ],
       [
         "subscriptions",
-        sql12`ADD COLUMN IF NOT EXISTS "currency" varchar(3) DEFAULT 'USD' NOT NULL`
+        sql13`ADD COLUMN IF NOT EXISTS "amountCents" integer DEFAULT 0 NOT NULL`
       ],
       [
         "subscriptions",
-        sql12`ADD COLUMN IF NOT EXISTS "status" "subscriptionStatus" DEFAULT 'trialing' NOT NULL`
+        sql13`ADD COLUMN IF NOT EXISTS "currency" varchar(3) DEFAULT 'USD' NOT NULL`
       ],
       [
         "subscriptions",
-        sql12`ADD COLUMN IF NOT EXISTS "currentPeriodStart" timestamp`
+        sql13`ADD COLUMN IF NOT EXISTS "status" "subscriptionStatus" DEFAULT 'trialing' NOT NULL`
       ],
       [
         "subscriptions",
-        sql12`ADD COLUMN IF NOT EXISTS "currentPeriodEnd" timestamp`
+        sql13`ADD COLUMN IF NOT EXISTS "currentPeriodStart" timestamp`
       ],
       [
         "subscriptions",
-        sql12`ADD COLUMN IF NOT EXISTS "cancelAtPeriodEnd" integer DEFAULT 0 NOT NULL`
+        sql13`ADD COLUMN IF NOT EXISTS "currentPeriodEnd" timestamp`
       ],
-      ["subscriptions", sql12`ADD COLUMN IF NOT EXISTS "canceledAt" timestamp`],
       [
         "subscriptions",
-        sql12`ADD COLUMN IF NOT EXISTS "lastInvoiceId" varchar(64)`
+        sql13`ADD COLUMN IF NOT EXISTS "cancelAtPeriodEnd" integer DEFAULT 0 NOT NULL`
       ],
-      ["subscriptions", sql12`ADD COLUMN IF NOT EXISTS "stripeMetadata" text`],
-      ["billingEvents", sql12`ADD COLUMN IF NOT EXISTS "subscriptionId" integer`],
+      ["subscriptions", sql13`ADD COLUMN IF NOT EXISTS "canceledAt" timestamp`],
+      [
+        "subscriptions",
+        sql13`ADD COLUMN IF NOT EXISTS "lastInvoiceId" varchar(64)`
+      ],
+      ["subscriptions", sql13`ADD COLUMN IF NOT EXISTS "stripeMetadata" text`],
+      ["billingEvents", sql13`ADD COLUMN IF NOT EXISTS "subscriptionId" integer`],
       [
         "billingEvents",
-        sql12`ADD COLUMN IF NOT EXISTS "stripeEventId" varchar(64)`
-      ],
-      [
-        "billingEvents",
-        sql12`ADD COLUMN IF NOT EXISTS "eventType" varchar(120) DEFAULT '' NOT NULL`
+        sql13`ADD COLUMN IF NOT EXISTS "stripeEventId" varchar(64)`
       ],
       [
         "billingEvents",
-        sql12`ADD COLUMN IF NOT EXISTS "status" "billingEventStatus" DEFAULT 'pending' NOT NULL`
+        sql13`ADD COLUMN IF NOT EXISTS "eventType" varchar(120) DEFAULT '' NOT NULL`
       ],
-      ["billingEvents", sql12`ADD COLUMN IF NOT EXISTS "amountCents" integer`],
       [
         "billingEvents",
-        sql12`ADD COLUMN IF NOT EXISTS "currency" varchar(3) DEFAULT 'USD'`
+        sql13`ADD COLUMN IF NOT EXISTS "status" "billingEventStatus" DEFAULT 'pending' NOT NULL`
       ],
-      ["billingEvents", sql12`ADD COLUMN IF NOT EXISTS "description" text`],
-      ["billingEvents", sql12`ADD COLUMN IF NOT EXISTS "rawPayload" text`],
+      ["billingEvents", sql13`ADD COLUMN IF NOT EXISTS "amountCents" integer`],
+      [
+        "billingEvents",
+        sql13`ADD COLUMN IF NOT EXISTS "currency" varchar(3) DEFAULT 'USD'`
+      ],
+      ["billingEvents", sql13`ADD COLUMN IF NOT EXISTS "description" text`],
+      ["billingEvents", sql13`ADD COLUMN IF NOT EXISTS "rawPayload" text`],
       [
         "organizationMembers",
-        sql12`ADD COLUMN IF NOT EXISTS "localUserId" integer`
+        sql13`ADD COLUMN IF NOT EXISTS "localUserId" integer`
       ],
-      ["organizationMembers", sql12`ADD COLUMN IF NOT EXISTS "userId" integer`],
+      ["organizationMembers", sql13`ADD COLUMN IF NOT EXISTS "userId" integer`],
       [
         "organizationMembers",
-        sql12`ADD COLUMN IF NOT EXISTS "role" "orgMemberRole" DEFAULT 'analyst' NOT NULL`
-      ],
-      [
-        "organizationMembers",
-        sql12`ADD COLUMN IF NOT EXISTS "status" "orgMemberStatus" DEFAULT 'active' NOT NULL`
-      ],
-      [
-        "organizationMembers",
-        sql12`ADD COLUMN IF NOT EXISTS "invitedByUserId" integer`
+        sql13`ADD COLUMN IF NOT EXISTS "role" "orgMemberRole" DEFAULT 'analyst' NOT NULL`
       ],
       [
         "organizationMembers",
-        sql12`ADD COLUMN IF NOT EXISTS "inviteEmail" varchar(320)`
+        sql13`ADD COLUMN IF NOT EXISTS "status" "orgMemberStatus" DEFAULT 'active' NOT NULL`
       ],
       [
         "organizationMembers",
-        sql12`ADD COLUMN IF NOT EXISTS "inviteToken" varchar(64)`
+        sql13`ADD COLUMN IF NOT EXISTS "invitedByUserId" integer`
       ],
       [
         "organizationMembers",
-        sql12`ADD COLUMN IF NOT EXISTS "inviteAcceptedAt" timestamp`
+        sql13`ADD COLUMN IF NOT EXISTS "inviteEmail" varchar(320)`
+      ],
+      [
+        "organizationMembers",
+        sql13`ADD COLUMN IF NOT EXISTS "inviteToken" varchar(64)`
+      ],
+      [
+        "organizationMembers",
+        sql13`ADD COLUMN IF NOT EXISTS "inviteAcceptedAt" timestamp`
       ],
       [
         "dsrRequests",
-        sql12`ADD COLUMN IF NOT EXISTS "dueDate" timestamp NOT NULL DEFAULT now()`
+        sql13`ADD COLUMN IF NOT EXISTS "dueDate" timestamp NOT NULL DEFAULT now()`
       ],
-      ["dsrRequests", sql12`ADD COLUMN IF NOT EXISTS "completedAt" timestamp`],
-      ["dsrRequests", sql12`ADD COLUMN IF NOT EXISTS "assignedToUserId" integer`],
-      ["dsrRequests", sql12`ADD COLUMN IF NOT EXISTS "notes" text`]
+      ["dsrRequests", sql13`ADD COLUMN IF NOT EXISTS "completedAt" timestamp`],
+      ["dsrRequests", sql13`ADD COLUMN IF NOT EXISTS "assignedToUserId" integer`],
+      ["dsrRequests", sql13`ADD COLUMN IF NOT EXISTS "notes" text`]
     ];
     for (const [table, clause] of driftColumns) {
       await driftExec(
         table,
-        sql12`ALTER TABLE ${sql12.identifier(table)} ${clause}`
+        sql13`ALTER TABLE ${sql13.identifier(table)} ${clause}`
       );
     }
     await driftExec(
       "subscriptions unique stripeSubscriptionId",
-      sql12`CREATE UNIQUE INDEX IF NOT EXISTS "subscriptions_stripeSubscriptionId_unique" ON "subscriptions" ("stripeSubscriptionId")`
+      sql13`CREATE UNIQUE INDEX IF NOT EXISTS "subscriptions_stripeSubscriptionId_unique" ON "subscriptions" ("stripeSubscriptionId")`
     );
     await driftExec(
       "billingEvents unique stripeEventId",
-      sql12`CREATE UNIQUE INDEX IF NOT EXISTS "billingEvents_stripeEventId_unique" ON "billingEvents" ("stripeEventId")`
+      sql13`CREATE UNIQUE INDEX IF NOT EXISTS "billingEvents_stripeEventId_unique" ON "billingEvents" ("stripeEventId")`
     );
     await seedComplianceFrameworks(db);
-    await db.execute(sql12`
+    await db.execute(sql13`
             CREATE TABLE IF NOT EXISTS "yallaAdminSettings" (
                 "key"       varchar(64) NOT NULL PRIMARY KEY,
                 "value"     text        NOT NULL,
@@ -38440,7 +38897,7 @@ async function ensureMigrated() {
 
 // server/_core/backup.ts
 init_db();
-import { sql as sql13 } from "drizzle-orm";
+import { sql as sql14 } from "drizzle-orm";
 
 // server/services/supabase.ts
 init_config_schema();
@@ -38495,7 +38952,7 @@ async function buildBackupSnapshot() {
   for (const table of BACKUP_TABLES) {
     try {
       const result = await db.execute(
-        sql13`SELECT * FROM ${sql13.identifier(table)} LIMIT ${BACKUP_ROW_CAP}`
+        sql14`SELECT * FROM ${sql14.identifier(table)} LIMIT ${BACKUP_ROW_CAP}`
       );
       tables[table] = result.rows ?? [];
     } catch (err) {
@@ -38572,17 +39029,40 @@ async function runDatabaseBackup() {
 init_env();
 init_config_schema();
 init_db();
-init_rateLimiter();
 import { nanoid as nanoid2 } from "nanoid";
 
+// server/_core/auth-rate-limit.ts
+var AUTH_PROCEDURES = /* @__PURE__ */ new Set([
+  "localAuth.login",
+  "localAuth.register",
+  "localAuth.requestPasswordReset",
+  "localAuth.resetPassword",
+  "localAuth.sendOtp",
+  "localAuth.verifyOtp",
+  "localAuth.verifyTotp",
+  "localAuth.setup2fa",
+  "localAuth.confirm2fa",
+  "localAuth.disable2fa",
+  "localAuth.sendVerificationEmail",
+  "localAuth.verifyEmail",
+  "localAuth.changePassword"
+]);
+function isAuthProcedureRequest(pathname) {
+  const procedures = pathname.replace(/^\/api\/trpc\//, "").split("?")[0].split(",").map((p) => p.trim());
+  return procedures.some((p) => AUTH_PROCEDURES.has(p));
+}
+
+// server/_core/index.ts
+init_rateLimiter();
+
 // server/_core/yalla-admin-router.ts
-init_db();
 import express2 from "express";
 import { createHash as createHash5, createHmac, timingSafeEqual } from "node:crypto";
+init_db();
 import bcrypt2 from "bcryptjs";
 import { SignJWT as SignJWT3, jwtVerify as jwtVerify3 } from "jose";
 import { nanoid } from "nanoid";
-import { parse as parseCookieHeader4 } from "cookie";
+import { parse as parseCookieHeader5 } from "cookie";
 import {
   generateSecret as otpGenerateSecret2,
   generateURI as generateURI2,
@@ -38594,7 +39074,7 @@ init_logger();
 init_rateLimiter();
 init_sse_bus();
 init_sse_bus();
-import { sql as sql14 } from "drizzle-orm";
+import { sql as sql15 } from "drizzle-orm";
 var ADMIN_SECRET = ENV.yallaAdminSecret;
 var ADMIN_USERNAME = ENV.yallaAdminUsername;
 var ADMIN_PASSWORD_HASH = ENV.yallaAdminPasswordHash;
@@ -38643,7 +39123,7 @@ function touchAdminSession(sessionId) {
       const db = await getDb();
       if (!db) return;
       await db.execute(
-        sql14`UPDATE "yallaAdminSessions" SET "lastSeenAt" = NOW() WHERE id = ${sessionId}`
+        sql15`UPDATE "yallaAdminSessions" SET "lastSeenAt" = NOW() WHERE id = ${sessionId}`
       );
     } catch {
     }
@@ -38653,13 +39133,7 @@ var endpointRateMap = /* @__PURE__ */ new Map();
 var ENDPOINT_WINDOW_MS = 5 * 60 * 1e3;
 var ENDPOINT_RATE_MAX = 300;
 function getClientIp5(req) {
-  const hdr = req.headers["x-forwarded-for"];
-  if (typeof hdr === "string") {
-    const parts = hdr.split(",");
-    return parts[parts.length - 1].trim();
-  }
-  if (Array.isArray(hdr)) return hdr[hdr.length - 1].trim();
-  return req.socket.remoteAddress ?? "unknown";
+  return getClientIp3(req);
 }
 async function isLoginLocked(ip, res) {
   const count6 = await getRateLimitCount(loginFailKey(ip), LOCKOUT_WINDOW_MS);
@@ -38689,7 +39163,7 @@ async function getAdminSetting(key) {
     const db = await getDb();
     if (!db) return null;
     const result = await db.execute(
-      sql14`SELECT "value" FROM "yallaAdminSettings" WHERE "key" = ${key}`
+      sql15`SELECT "value" FROM "yallaAdminSettings" WHERE "key" = ${key}`
     );
     const rows = result.rows;
     return rows?.[0]?.value ?? null;
@@ -38700,7 +39174,7 @@ async function getAdminSetting(key) {
 async function setAdminSetting(key, value) {
   const db = await getDb();
   if (!db) throw new Error("Database unavailable");
-  await db.execute(sql14`
+  await db.execute(sql15`
             INSERT INTO "yallaAdminSettings" ("key", "value", "updatedAt")
             VALUES (${key}, ${value}, NOW())
             ON CONFLICT ("key") DO UPDATE SET "value" = EXCLUDED."value", "updatedAt" = NOW()
@@ -38711,7 +39185,7 @@ async function deleteAdminSetting(key) {
     const db = await getDb();
     if (!db) return;
     await db.execute(
-      sql14`DELETE FROM "yallaAdminSettings" WHERE "key" = ${key}`
+      sql15`DELETE FROM "yallaAdminSettings" WHERE "key" = ${key}`
     );
   } catch {
   }
@@ -38736,7 +39210,7 @@ async function createAdminSession(req, res, ip, opts = {}) {
   try {
     const db = await getDb();
     if (db) {
-      await db.execute(sql14`
+      await db.execute(sql15`
                 INSERT INTO "yallaAdminSessions" (id, "adminUsername", "ipAddress", "userAgent", "expiresAt")
                 VALUES (${sessionId}, ${ADMIN_USERNAME}, ${ip}, ${req.headers["user-agent"] ?? null}, ${expiresAt})
             `);
@@ -38801,9 +39275,9 @@ async function auditLog(sessionId, adminUsername, action, ip, target, payload) {
     const db = await getDb();
     if (!db) return;
     const payloadStr = payload ? JSON.stringify(payload) : null;
-    await db.execute(sql14`
+    await db.execute(sql15`
             INSERT INTO "yallaAdminAuditLogs" ("sessionId", "adminUsername", "action", "target", "ipAddress", "payload")
-            VALUES (${sessionId}, ${adminUsername}, ${action}, ${target ?? null}, ${ip}, ${payloadStr ? sql14`CAST(${payloadStr} AS JSON)` : null})
+            VALUES (${sessionId}, ${adminUsername}, ${action}, ${target ?? null}, ${ip}, ${payloadStr ? sql15`CAST(${payloadStr} AS JSON)` : null})
         `);
   } catch {
   }
@@ -38814,13 +39288,13 @@ async function auditAdminAction(sessionId, adminUsername, action, ip, target, pa
 function getAdminCookie(req) {
   const cookieHeader = req.headers.cookie;
   if (!cookieHeader) return void 0;
-  const parsed = parseCookieHeader4(cookieHeader);
+  const parsed = parseCookieHeader5(cookieHeader);
   return parsed[COOKIE_NAME2];
 }
 function getGateCookie(req) {
   const cookieHeader = req.headers.cookie;
   if (!cookieHeader) return void 0;
-  const parsed = parseCookieHeader4(cookieHeader);
+  const parsed = parseCookieHeader5(cookieHeader);
   return parsed[GATE_COOKIE_NAME];
 }
 function getAccessToken(req) {
@@ -38880,7 +39354,7 @@ async function hasUsedOwnerLinkNonce(nonce) {
   }
   try {
     const nonceHash = hashOwnerLinkNonce(nonce);
-    const linkResult = await db.execute(sql14`
+    const linkResult = await db.execute(sql15`
             SELECT id FROM "yallaAdminAccessLinkNonces"
             WHERE "nonceHash" = ${nonceHash}
             LIMIT 1
@@ -38900,7 +39374,7 @@ async function consumeOwnerLinkNonce(req, nonce, expiresAt, redirectTarget) {
   }
   try {
     const nonceHash = hashOwnerLinkNonce(nonce);
-    await db.execute(sql14`
+    await db.execute(sql15`
             INSERT INTO "yallaAdminAccessLinkNonces" ("nonceHash", "redirectTarget", "expiresAt", "consumedByIp")
             VALUES (${nonceHash}, ${redirectTarget}, to_timestamp(${expiresAt}), ${getClientIp5(req)})
         `);
@@ -38955,9 +39429,13 @@ function tokenGate(req, res, next) {
     next();
     return;
   }
-  if (ADMIN_SECRET && req.query.access_token === ADMIN_SECRET) {
-    next();
-    return;
+  if (ADMIN_SECRET && typeof req.query.access_token === "string") {
+    const provided = Buffer.from(req.query.access_token);
+    const expected = Buffer.from(ADMIN_SECRET);
+    if (provided.length === expected.length && timingSafeEqual(provided, expected)) {
+      next();
+      return;
+    }
   }
   res.status(401).json({ error: "Unauthorized" });
 }
@@ -39028,6 +39506,11 @@ function ownerPortalHeaders(_req, res, next) {
 function adminEndpointRateLimit(req, res, next) {
   const ip = getClientIp5(req);
   const now = Date.now();
+  if (endpointRateMap.size > 5e3) {
+    for (const [key, e] of endpointRateMap) {
+      if (now - e.windowStart > ENDPOINT_WINDOW_MS) endpointRateMap.delete(key);
+    }
+  }
   const entry = endpointRateMap.get(ip);
   if (!entry || now - entry.windowStart > ENDPOINT_WINDOW_MS) {
     endpointRateMap.set(ip, { count: 1, windowStart: now });
@@ -39078,7 +39561,7 @@ async function requireSession(req, res, next) {
   try {
     const db = await getDb();
     if (db) {
-      const sessionResult = await db.execute(sql14`
+      const sessionResult = await db.execute(sql15`
                 SELECT "isRevoked" FROM "yallaAdminSessions"
                 WHERE id = ${parsed.sessionId} AND "expiresAt" > NOW()
                 LIMIT 1
@@ -39234,7 +39717,7 @@ async function handleLogout(req, res) {
     try {
       const db = await getDb();
       if (db) {
-        await db.execute(sql14`
+        await db.execute(sql15`
                     UPDATE "yallaAdminSessions" SET "isRevoked" = 1 WHERE id = ${session.sessionId}
                 `);
       }
@@ -39266,7 +39749,7 @@ async function handleMe(req, res) {
   try {
     const db = await getDb();
     if (db) {
-      const sessionResult = await db.execute(sql14`
+      const sessionResult = await db.execute(sql15`
                 SELECT "isRevoked" FROM "yallaAdminSessions"
                 WHERE id = ${session.sessionId} AND "expiresAt" > NOW()
                 LIMIT 1
@@ -39293,39 +39776,39 @@ async function handleOverview(_req, res) {
       return;
     }
     const usersResult = await db.execute(
-      sql14`SELECT COUNT(*) as total FROM "localUsers"`
+      sql15`SELECT COUNT(*) as total FROM "localUsers"`
     );
     const usersRow = usersResult.rows;
     const orgsResult = await db.execute(
-      sql14`SELECT COUNT(*) as total FROM "organizations"`
+      sql15`SELECT COUNT(*) as total FROM "organizations"`
     );
     const orgsRow = orgsResult.rows;
-    const todayLoginsResult = await db.execute(sql14`
+    const todayLoginsResult = await db.execute(sql15`
             SELECT COUNT(*) as total FROM "auditLogs"
             WHERE action = 'auth.login' AND "createdAt" >= CURRENT_DATE
         `);
     const todayLoginsRow = todayLoginsResult.rows;
-    const serviceRequestsResult = await db.execute(sql14`
+    const serviceRequestsResult = await db.execute(sql15`
             SELECT COUNT(*) as total FROM "serviceRequests" WHERE status NOT IN ('completed', 'cancelled')
         `);
     const serviceRequestsRow = serviceRequestsResult.rows;
     const assetsResult = await db.execute(
-      sql14`SELECT COUNT(*) as total FROM "assetInventory"`
+      sql15`SELECT COUNT(*) as total FROM "assetInventory"`
     );
     const assetsRow = assetsResult.rows;
-    const todaySignupsResult = await db.execute(sql14`
+    const todaySignupsResult = await db.execute(sql15`
             SELECT COUNT(*) as total FROM "localUsers" WHERE "createdAt"::date = CURRENT_DATE
         `);
     const todaySignupsRow = todaySignupsResult.rows;
-    const newOrgsResult = await db.execute(sql14`
+    const newOrgsResult = await db.execute(sql15`
             SELECT COUNT(*) as total FROM "organizations" WHERE "createdAt"::date = CURRENT_DATE
         `);
     const newOrgsRow = newOrgsResult.rows;
-    const revenueResult = await db.execute(sql14`
+    const revenueResult = await db.execute(sql15`
             SELECT COUNT(*) as total FROM "organizations" WHERE plan IN ('professional','enterprise') AND "isActive" = 1
         `);
     const revenueRow = revenueResult.rows;
-    const activeSessionsResult = await db.execute(sql14`
+    const activeSessionsResult = await db.execute(sql15`
             SELECT COUNT(*) as total FROM "yallaAdminSessions"
             WHERE "isRevoked" = 0 AND "expiresAt" > NOW()
         `);
@@ -39357,7 +39840,7 @@ async function handleUsers(req, res) {
       200
     );
     const offset = parseInt(req.query.offset ?? "0", 10) || 0;
-    const usersDbResult = await db.execute(sql14`
+    const usersDbResult = await db.execute(sql15`
             SELECT
                 u.id,
                 u.name AS username,
@@ -39388,10 +39871,10 @@ async function handleSystem(_req, res) {
     let tableCount = 0;
     if (db) {
       try {
-        const versionResult = await db.execute(sql14`SELECT version() as v`);
+        const versionResult = await db.execute(sql15`SELECT version() as v`);
         const vRow = versionResult.rows;
         dbVersion = vRow?.[0]?.v ?? "";
-        const tableResult = await db.execute(sql14`
+        const tableResult = await db.execute(sql15`
                     SELECT COUNT(*) as c FROM information_schema.tables
                     WHERE table_schema = 'public'
                 `);
@@ -39437,7 +39920,7 @@ async function handleAudit(req, res) {
     );
     const action = req.query.action;
     const auditResult = await db.execute(
-      action ? sql14`SELECT * FROM "yallaAdminAuditLogs" WHERE action = ${action} ORDER BY "createdAt" DESC LIMIT ${limit}` : sql14`SELECT * FROM "yallaAdminAuditLogs" ORDER BY "createdAt" DESC LIMIT ${limit}`
+      action ? sql15`SELECT * FROM "yallaAdminAuditLogs" WHERE action = ${action} ORDER BY "createdAt" DESC LIMIT ${limit}` : sql15`SELECT * FROM "yallaAdminAuditLogs" ORDER BY "createdAt" DESC LIMIT ${limit}`
     );
     const rows = auditResult.rows;
     res.json(rows ?? []);
@@ -39458,7 +39941,7 @@ async function handlePlatformAudit(req, res) {
     );
     const category = req.query.category;
     const platformAuditResult = await db.execute(
-      category ? sql14`SELECT * FROM "auditLogs" WHERE category = ${category} ORDER BY "createdAt" DESC LIMIT ${limit}` : sql14`SELECT * FROM "auditLogs" ORDER BY "createdAt" DESC LIMIT ${limit}`
+      category ? sql15`SELECT * FROM "auditLogs" WHERE category = ${category} ORDER BY "createdAt" DESC LIMIT ${limit}` : sql15`SELECT * FROM "auditLogs" ORDER BY "createdAt" DESC LIMIT ${limit}`
     );
     const rows = platformAuditResult.rows;
     res.json(rows ?? []);
@@ -39480,7 +39963,7 @@ async function handleInteractions(req, res) {
     const context = req.query.context?.trim();
     const action = req.query.action?.trim();
     const interactionResult = await db.execute(
-      context && action ? sql14`
+      context && action ? sql15`
                     SELECT
                         l.id,
                         l.context,
@@ -39502,7 +39985,7 @@ async function handleInteractions(req, res) {
                     WHERE l.context = ${context} AND l.action = ${action}
                     ORDER BY l."createdAt" DESC
                     LIMIT ${limit}
-                ` : context ? sql14`
+                ` : context ? sql15`
                         SELECT
                             l.id,
                             l.context,
@@ -39524,7 +40007,7 @@ async function handleInteractions(req, res) {
                         WHERE l.context = ${context}
                         ORDER BY l."createdAt" DESC
                         LIMIT ${limit}
-                    ` : action ? sql14`
+                    ` : action ? sql15`
                             SELECT
                                 l.id,
                                 l.context,
@@ -39546,7 +40029,7 @@ async function handleInteractions(req, res) {
                             WHERE l.action = ${action}
                             ORDER BY l."createdAt" DESC
                             LIMIT ${limit}
-                        ` : sql14`
+                        ` : sql15`
                             SELECT
                                 l.id,
                                 l.context,
@@ -39588,7 +40071,7 @@ async function handleIntake(req, res) {
     ]);
     let serviceRequests2 = [];
     if (db) {
-      const srResult = await db.execute(sql14`
+      const srResult = await db.execute(sql15`
                 SELECT
                     sr.id,
                     sr."serviceType",
@@ -39636,13 +40119,13 @@ async function handleOnboarding(req, res) {
       200
     );
     const [countsResult, recentResult] = await Promise.all([
-      db.execute(sql14`
+      db.execute(sql15`
                 SELECT stage, COUNT(*) as total
                 FROM "userOnboarding"
                 GROUP BY stage
                 ORDER BY total DESC
             `),
-      db.execute(sql14`
+      db.execute(sql15`
                 SELECT
                     o.id,
                     o.stage,
@@ -39678,7 +40161,7 @@ async function handleValidationFailures(req, res) {
       parseInt(req.query.limit ?? "100", 10) || 100,
       500
     );
-    const validationResult = await db.execute(sql14`
+    const validationResult = await db.execute(sql15`
             SELECT
                 id,
                 category,
@@ -39713,7 +40196,7 @@ async function handleSubscriptions(req, res) {
       500
     );
     const [subsResult, eventsResult, summaryResult] = await Promise.all([
-      db.execute(sql14`
+      db.execute(sql15`
                 SELECT
                     s.id,
                     s.plan,
@@ -39736,7 +40219,7 @@ async function handleSubscriptions(req, res) {
                 ORDER BY s."updatedAt" DESC
                 LIMIT ${limit}
             `),
-      db.execute(sql14`
+      db.execute(sql15`
                 SELECT
                     be.id,
                     be."eventType",
@@ -39751,7 +40234,7 @@ async function handleSubscriptions(req, res) {
                 ORDER BY be."createdAt" DESC
                 LIMIT ${limit}
             `),
-      db.execute(sql14`
+      db.execute(sql15`
                 SELECT
                     plan,
                     status,
@@ -39786,7 +40269,7 @@ async function handleSignups(req, res) {
       parseInt(req.query.limit ?? "50", 10) || 50,
       200
     );
-    const signupsResult = await db.execute(sql14`
+    const signupsResult = await db.execute(sql15`
             SELECT
                 u.id,
                 u.name AS username,
@@ -39820,7 +40303,7 @@ async function handleOrgs(req, res) {
       parseInt(req.query.limit ?? "100", 10) || 100,
       500
     );
-    const orgsResult = await db.execute(sql14`
+    const orgsResult = await db.execute(sql15`
             SELECT
                 o.id,
                 o.name,
@@ -39857,12 +40340,12 @@ async function handleRealtime(_req, res) {
       return;
     }
     const [sessResult, actResult, newUsersResult] = await Promise.all([
-      db.execute(sql14`SELECT 0 as total`),
+      db.execute(sql15`SELECT 0 as total`),
       db.execute(
-        sql14`SELECT COUNT(*) as total FROM "auditLogs" WHERE "createdAt" >= NOW() - INTERVAL '5 minutes'`
+        sql15`SELECT COUNT(*) as total FROM "auditLogs" WHERE "createdAt" >= NOW() - INTERVAL '5 minutes'`
       ),
       db.execute(
-        sql14`SELECT COUNT(*) as total FROM "localUsers" WHERE "createdAt" >= NOW() - INTERVAL '60 minutes'`
+        sql15`SELECT COUNT(*) as total FROM "localUsers" WHERE "createdAt" >= NOW() - INTERVAL '60 minutes'`
       )
     ]);
     const sessRow = sessResult.rows;
@@ -39893,7 +40376,7 @@ async function handleUserDetail(req, res) {
       return;
     }
     const [userResult, sessionResult, auditResult, interactionResult] = await Promise.all([
-      db.execute(sql14`
+      db.execute(sql15`
                 SELECT u.id, u.name AS username, u.email, u."userType" AS role, u.status, u."mfaEnabled" AS "isMfaEnabled",
                        u."createdAt", u."lastSignedIn" AS "lastLoginAt", o.name AS "organizationName", o.plan AS "organizationPlan"
                 FROM "localUsers" u
@@ -39901,13 +40384,13 @@ async function handleUserDetail(req, res) {
                 LEFT JOIN "organizations" o ON o.id = om."organizationId"
                 WHERE u.id = ${userId} LIMIT 1
             `),
-      db.execute(sql14`SELECT 0 AS id LIMIT 0`),
-      db.execute(sql14`
+      db.execute(sql15`SELECT 0 AS id LIMIT 0`),
+      db.execute(sql15`
                 SELECT category, action, outcome, "createdAt"
                 FROM "auditLogs" WHERE "localUserId" = ${userId}
                 ORDER BY "createdAt" DESC LIMIT 30
             `),
-      db.execute(sql14`
+      db.execute(sql15`
                 SELECT context, action, "entityType", "createdAt", "durationMs"
                 FROM "userInteractionLogs" WHERE "localUserId" = ${userId}
                 ORDER BY "createdAt" DESC LIMIT 30
@@ -39941,12 +40424,12 @@ async function handleOrgDetail(req, res) {
       return;
     }
     const [orgResult, membersResult, subscriptionResult, auditResult] = await Promise.all([
-      db.execute(sql14`
+      db.execute(sql15`
                 SELECT id, name, slug, plan, "isActive", "trialEndsAt", "createdAt", "updatedAt",
                        industry, "billingEmail"
                 FROM "organizations" WHERE id = ${orgId} LIMIT 1
             `),
-      db.execute(sql14`
+      db.execute(sql15`
                 SELECT om.role, u.id AS "userId", u.name AS username, u.email, u.status AS "userStatus",
                        u."lastSignedIn" AS "lastLoginAt", om."createdAt" AS "joinedAt"
                 FROM "organizationMembers" om
@@ -39955,13 +40438,13 @@ async function handleOrgDetail(req, res) {
                 ORDER BY om."createdAt" ASC
                 LIMIT 50
             `),
-      db.execute(sql14`
+      db.execute(sql15`
                 SELECT id, plan, status, "currentPeriodStart", "currentPeriodEnd", "cancelAtPeriodEnd",
                        "createdAt", "updatedAt"
                 FROM "subscriptions" WHERE "organizationId" = ${orgId}
                 ORDER BY "createdAt" DESC LIMIT 1
             `),
-      db.execute(sql14`
+      db.execute(sql15`
                 SELECT category, action, outcome, "createdAt"
                 FROM "auditLogs" WHERE "organizationId" = ${orgId}
                 ORDER BY "createdAt" DESC LIMIT 30
@@ -40002,7 +40485,7 @@ async function handleSuspendUser(req, res) {
       return;
     }
     const userResult = await db.execute(
-      sql14`SELECT id, email, status FROM "localUsers" WHERE id = ${userId} LIMIT 1`
+      sql15`SELECT id, email, status FROM "localUsers" WHERE id = ${userId} LIMIT 1`
     );
     const rows = userResult.rows;
     const user = rows[0];
@@ -40012,7 +40495,7 @@ async function handleSuspendUser(req, res) {
     }
     const newStatus = suspend ? "suspended" : "active";
     await db.execute(
-      sql14`UPDATE "localUsers" SET status = ${newStatus}, "updatedAt" = NOW() WHERE id = ${userId}`
+      sql15`UPDATE "localUsers" SET status = ${newStatus}, "updatedAt" = NOW() WHERE id = ${userId}`
     );
     await auditLog(
       session?.sessionId ?? null,
@@ -40074,7 +40557,7 @@ async function handleSuspendOrg(req, res) {
       return;
     }
     const orgCheckResult = await db.execute(
-      sql14`SELECT id, name, "isActive" FROM "organizations" WHERE id = ${orgId} LIMIT 1`
+      sql15`SELECT id, name, "isActive" FROM "organizations" WHERE id = ${orgId} LIMIT 1`
     );
     const rows = orgCheckResult.rows;
     const org = rows[0];
@@ -40085,7 +40568,7 @@ async function handleSuspendOrg(req, res) {
     const newStatus = suspend ? "suspended" : "active";
     const newIsActive = suspend ? 0 : 1;
     await db.execute(
-      sql14`UPDATE "organizations" SET "isActive" = ${newIsActive}, "updatedAt" = NOW() WHERE id = ${orgId}`
+      sql15`UPDATE "organizations" SET "isActive" = ${newIsActive}, "updatedAt" = NOW() WHERE id = ${orgId}`
     );
     await auditLog(
       session?.sessionId ?? null,
@@ -40178,7 +40661,7 @@ async function handleSessions(req, res) {
       res.json([]);
       return;
     }
-    const result = await db.execute(sql14`
+    const result = await db.execute(sql15`
             SELECT id, "adminUsername", "ipAddress", "userAgent", "createdAt", "expiresAt", "lastSeenAt"
             FROM "yallaAdminSessions"
             WHERE "isRevoked" = 0 AND "expiresAt" > NOW()
@@ -40216,7 +40699,7 @@ async function handleRevokeAdminSession(req, res) {
       res.status(503).json({ error: "Database unavailable" });
       return;
     }
-    const result = await db.execute(sql14`
+    const result = await db.execute(sql15`
             UPDATE "yallaAdminSessions" SET "isRevoked" = 1
             WHERE id = ${targetId} AND "isRevoked" = 0
             RETURNING id
@@ -40293,13 +40776,13 @@ async function handlePasswordChange(req, res) {
   try {
     const db = await getDb();
     if (db && session) {
-      const others = await db.execute(sql14`
+      const others = await db.execute(sql15`
                 SELECT id FROM "yallaAdminSessions"
                 WHERE "isRevoked" = 0 AND id != ${session.sessionId}
             `);
       const otherIds = others.rows ?? [];
       for (const row of otherIds) revokeAdminSession(row.id);
-      await db.execute(sql14`
+      await db.execute(sql15`
                 UPDATE "yallaAdminSessions" SET "isRevoked" = 1
                 WHERE "isRevoked" = 0 AND id != ${session.sessionId}
             `);
@@ -40517,7 +41000,7 @@ async function handleExportCsv(req, res) {
     let headers;
     let filename;
     if (type === "users") {
-      const userExportResult = await db.execute(sql14`
+      const userExportResult = await db.execute(sql15`
                 SELECT id, name, email, "phoneNumber", "userType" AS role, status,
                        "companyName", "jobTitle", industry, "preferredLocale",
                        "mfaEnabled" AS "isMfaEnabled", "createdAt", "lastSignedIn" AS "lastLoginAt"
@@ -40528,7 +41011,7 @@ async function handleExportCsv(req, res) {
       headers = "id,name,email,phoneNumber,role,status,companyName,jobTitle,industry,preferredLocale,isMfaEnabled,createdAt,lastLoginAt";
       filename = "users-export.csv";
     } else if (type === "orgs") {
-      const orgExportResult = await db.execute(sql14`
+      const orgExportResult = await db.execute(sql15`
                 SELECT id, name, plan, "isActive", "trialEndsAt", "createdAt"
                 FROM "organizations" ORDER BY "createdAt" DESC LIMIT 10000
             `);
@@ -40537,7 +41020,7 @@ async function handleExportCsv(req, res) {
       headers = "id,name,plan,isActive,trialEndsAt,createdAt";
       filename = "orgs-export.csv";
     } else if (type === "subscriptions") {
-      const subExportResult = await db.execute(sql14`
+      const subExportResult = await db.execute(sql15`
                 SELECT s.id, s.plan, s.status, s."currentPeriodStart", s."currentPeriodEnd",
                        s."cancelAtPeriodEnd", o.name AS "orgName", s."createdAt"
                 FROM "subscriptions" s
@@ -40549,7 +41032,7 @@ async function handleExportCsv(req, res) {
       headers = "id,plan,status,currentPeriodStart,currentPeriodEnd,cancelAtPeriodEnd,orgName,createdAt";
       filename = "subscriptions-export.csv";
     } else if (type === "audit") {
-      const auditExportResult = await db.execute(sql14`
+      const auditExportResult = await db.execute(sql15`
                 SELECT id, category, action, outcome, "ipHash" AS "ipAddress", "createdAt"
                 FROM "auditLogs" ORDER BY "createdAt" DESC LIMIT 10000
             `);
@@ -40603,7 +41086,7 @@ function scheduleSessionCleanup() {
     try {
       const db = await getDb();
       if (!db) return;
-      await db.execute(sql14`
+      await db.execute(sql15`
                 DELETE FROM "yallaAdminSessions"
                 WHERE "expiresAt" < NOW()
                    OR ("isRevoked" = 1 AND "lastSeenAt" < NOW() - INTERVAL '7 days')
@@ -40702,19 +41185,20 @@ function createYallaAdminRouter() {
 // server/_core/admin-dashboard-router.ts
 init_db();
 init_env();
+init_const();
 init_logger();
 init_rateLimiter();
 import { z as z43 } from "zod";
 import express3, {
   Router
 } from "express";
-import { sql as sql18 } from "drizzle-orm";
+import { sql as sql19 } from "drizzle-orm";
 
 // server/_core/admin-dashboard-store.ts
 init_schema();
 init_db();
 init_local_jwt();
-import { and as and37, count as count4, desc as desc27, eq as eq52, gte as gte3, like as like2, or as or8, sql as sql15 } from "drizzle-orm";
+import { and as and38, count as count4, desc as desc28, eq as eq53, gte as gte3, like as like2, or as or9, sql as sql16 } from "drizzle-orm";
 async function getUnifiedUsers(options) {
   const db = await getDb();
   if (!db) {
@@ -40750,7 +41234,7 @@ async function getUnifiedUsers(options) {
   if (options.search) {
     const term = `%${options.search}%`;
     conditions.push(
-      or8(
+      or9(
         like2(localUsers.name, term),
         like2(localUsers.email, term),
         like2(localUsers.companyName, term),
@@ -40760,39 +41244,39 @@ async function getUnifiedUsers(options) {
   }
   if (options.status) {
     conditions.push(
-      eq52(
+      eq53(
         localUsers.status,
         options.status
       )
     );
   }
   if (options.role) {
-    conditions.push(sql15`${localUsers.userType} = ${options.role}::"userType"`);
+    conditions.push(sql16`${localUsers.userType} = ${options.role}::"userType"`);
   }
-  const whereClause = conditions.length > 0 ? and37(...conditions) : void 0;
+  const whereClause = conditions.length > 0 ? and38(...conditions) : void 0;
   const [total] = await db.select({ count: count4() }).from(localUsers).where(whereClause);
   const rows = await db.select({
     id: localUsers.id,
-    source: sql15`'local'`.as("source"),
+    source: sql16`'local'`.as("source"),
     name: localUsers.name,
     email: localUsers.email,
     phoneNumber: localUsers.phoneNumber,
-    role: sql15`${localUsers.userType}`,
-    status: sql15`${localUsers.status}`,
+    role: sql16`${localUsers.userType}`,
+    status: sql16`${localUsers.status}`,
     companyName: localUsers.companyName,
     jobTitle: localUsers.jobTitle,
     industry: localUsers.industry,
     preferredLocale: localUsers.preferredLocale,
     lastSignedIn: localUsers.lastSignedIn,
     createdAt: localUsers.createdAt
-  }).from(localUsers).where(whereClause).orderBy(desc27(localUsers.createdAt)).limit(options.limit ?? 50).offset(options.offset ?? 0);
+  }).from(localUsers).where(whereClause).orderBy(desc28(localUsers.createdAt)).limit(options.limit ?? 50).offset(options.offset ?? 0);
   const orgCounts = await db.select({
     localUserId: organizationMembers.localUserId,
     orgCount: count4()
   }).from(organizationMembers).where(
-    and37(
-      sql15`${organizationMembers.localUserId} IS NOT NULL`,
-      eq52(organizationMembers.status, "active")
+    and38(
+      sql16`${organizationMembers.localUserId} IS NOT NULL`,
+      eq53(organizationMembers.status, "active")
     )
   ).groupBy(organizationMembers.localUserId);
   const orgCountMap = new Map(orgCounts.map((r) => [r.localUserId, r.orgCount]));
@@ -40819,10 +41303,10 @@ async function getUserStats() {
   }
   const [localCounts] = await db.select({
     total: count4(),
-    active: sql15`COUNT(*) FILTER (WHERE ${localUsers.status} = 'active')`,
-    suspended: sql15`COUNT(*) FILTER (WHERE ${localUsers.status} = 'suspended')`,
-    pending: sql15`COUNT(*) FILTER (WHERE ${localUsers.status} = 'pending')`,
-    newThisMonth: sql15`COUNT(*) FILTER (WHERE ${localUsers.createdAt} >= date_trunc('month', CURRENT_DATE))`
+    active: sql16`COUNT(*) FILTER (WHERE ${localUsers.status} = 'active')`,
+    suspended: sql16`COUNT(*) FILTER (WHERE ${localUsers.status} = 'suspended')`,
+    pending: sql16`COUNT(*) FILTER (WHERE ${localUsers.status} = 'pending')`,
+    newThisMonth: sql16`COUNT(*) FILTER (WHERE ${localUsers.createdAt} >= date_trunc('month', CURRENT_DATE))`
   }).from(localUsers);
   const [oauthCounts] = await db.select({ total: count4() }).from(users);
   const roleCounts = await db.select({
@@ -40847,7 +41331,7 @@ async function getUserStats() {
 async function getUserDetail(userId) {
   const db = await getDb();
   if (!db) return null;
-  const [user] = await db.select().from(localUsers).where(eq52(localUsers.id, userId)).limit(1);
+  const [user] = await db.select().from(localUsers).where(eq53(localUsers.id, userId)).limit(1);
   if (!user) return null;
   const memberships = await db.select({
     orgId: organizations.id,
@@ -40856,11 +41340,11 @@ async function getUserDetail(userId) {
     joinedAt: organizationMembers.createdAt
   }).from(organizationMembers).innerJoin(
     organizations,
-    eq52(organizationMembers.organizationId, organizations.id)
+    eq53(organizationMembers.organizationId, organizations.id)
   ).where(
-    and37(
-      eq52(organizationMembers.localUserId, userId),
-      eq52(organizationMembers.status, "active")
+    and38(
+      eq53(organizationMembers.localUserId, userId),
+      eq53(organizationMembers.status, "active")
     )
   );
   const activity = await db.select({
@@ -40868,7 +41352,7 @@ async function getUserDetail(userId) {
     action: auditLogs.action,
     category: auditLogs.category,
     createdAt: auditLogs.createdAt
-  }).from(auditLogs).where(eq52(auditLogs.localUserId, userId)).orderBy(desc27(auditLogs.createdAt)).limit(50);
+  }).from(auditLogs).where(eq53(auditLogs.localUserId, userId)).orderBy(desc28(auditLogs.createdAt)).limit(50);
   return {
     id: user.id,
     source: "local",
@@ -40891,7 +41375,7 @@ async function getUserDetail(userId) {
 async function toggleUserSuspension(userId, suspend) {
   const db = await getDb();
   if (!db) return false;
-  await db.update(localUsers).set({ status: suspend ? "suspended" : "active", updatedAt: /* @__PURE__ */ new Date() }).where(eq52(localUsers.id, userId));
+  await db.update(localUsers).set({ status: suspend ? "suspended" : "active", updatedAt: /* @__PURE__ */ new Date() }).where(eq53(localUsers.id, userId));
   return true;
 }
 async function updateUserRole(userId, newRole) {
@@ -40900,16 +41384,16 @@ async function updateUserRole(userId, newRole) {
   await db.update(localUsers).set({
     userType: newRole,
     updatedAt: /* @__PURE__ */ new Date()
-  }).where(eq52(localUsers.id, userId));
+  }).where(eq53(localUsers.id, userId));
   return true;
 }
 async function deleteUser(userId) {
   const db = await getDb();
   if (!db) return false;
-  await db.delete(organizationMembers).where(eq52(organizationMembers.localUserId, userId));
-  await db.delete(auditLogs).where(eq52(auditLogs.localUserId, userId));
-  await db.delete(userOnboarding).where(eq52(userOnboarding.localUserId, userId));
-  await db.delete(localUsers).where(eq52(localUsers.id, userId));
+  await db.delete(organizationMembers).where(eq53(organizationMembers.localUserId, userId));
+  await db.delete(auditLogs).where(eq53(auditLogs.localUserId, userId));
+  await db.delete(userOnboarding).where(eq53(userOnboarding.localUserId, userId));
+  await db.delete(localUsers).where(eq53(localUsers.id, userId));
   return true;
 }
 async function getRecentActivity(limit = 100) {
@@ -40925,20 +41409,20 @@ async function getRecentActivity(limit = 100) {
     outcome: auditLogs.outcome,
     ipAddress: auditLogs.ipHash,
     createdAt: auditLogs.createdAt
-  }).from(auditLogs).leftJoin(localUsers, eq52(auditLogs.localUserId, localUsers.id)).orderBy(desc27(auditLogs.createdAt)).limit(limit);
+  }).from(auditLogs).leftJoin(localUsers, eq53(auditLogs.localUserId, localUsers.id)).orderBy(desc28(auditLogs.createdAt)).limit(limit);
 }
 async function getMonthlyRegistrations(months = 12) {
   const db = await getDb();
   if (!db) return [];
   const rows = await db.select({
-    month: sql15`to_char(${localUsers.createdAt}, 'YYYY-MM')`,
+    month: sql16`to_char(${localUsers.createdAt}, 'YYYY-MM')`,
     count: count4()
   }).from(localUsers).where(
     gte3(
       localUsers.createdAt,
-      sql15`CURRENT_DATE - INTERVAL '${sql15.raw(String(months))} months'`
+      sql16`CURRENT_DATE - INTERVAL '${sql16.raw(String(months))} months'`
     )
-  ).groupBy(sql15`1`).orderBy(sql15`1`);
+  ).groupBy(sql16`1`).orderBy(sql16`1`);
   return rows;
 }
 async function getSubscriptionData() {
@@ -40959,8 +41443,8 @@ async function getSubscriptionData() {
     updatedAt: subscriptions.updatedAt
   }).from(subscriptions).innerJoin(
     organizations,
-    eq52(subscriptions.organizationId, organizations.id)
-  ).orderBy(desc27(subscriptions.updatedAt)).limit(500);
+    eq53(subscriptions.organizationId, organizations.id)
+  ).orderBy(desc28(subscriptions.updatedAt)).limit(500);
   return {
     subscriptions: rows.map((r) => ({
       ...r,
@@ -40977,14 +41461,14 @@ async function getOrganizationData() {
     id: organizations.id,
     name: organizations.name,
     plan: organizations.plan,
-    status: sql15`CASE WHEN ${organizations.isActive} = 1 THEN 'active' ELSE 'suspended' END`,
-    memberCount: sql15`COUNT(DISTINCT ${organizationMembers.id})`,
+    status: sql16`CASE WHEN ${organizations.isActive} = 1 THEN 'active' ELSE 'suspended' END`,
+    memberCount: sql16`COUNT(DISTINCT ${organizationMembers.id})`,
     createdAt: organizations.createdAt,
-    lastActivity: sql15`MAX(${organizationMembers.createdAt})`
+    lastActivity: sql16`MAX(${organizationMembers.createdAt})`
   }).from(organizations).leftJoin(
     organizationMembers,
-    eq52(organizations.id, organizationMembers.organizationId)
-  ).groupBy(organizations.id).orderBy(desc27(organizations.createdAt)).limit(500);
+    eq53(organizations.id, organizationMembers.organizationId)
+  ).groupBy(organizations.id).orderBy(desc28(organizations.createdAt)).limit(500);
   return rows.map((r) => ({
     ...r,
     createdAt: r.createdAt?.toISOString() || "",
@@ -41003,12 +41487,12 @@ async function getSecurityEvents(limit = 200) {
     createdAt: auditLogs.createdAt,
     targetEntity: auditLogs.targetEntity
   }).from(auditLogs).where(
-    or8(
-      eq52(auditLogs.category, "auth"),
-      eq52(auditLogs.outcome, "failure"),
-      eq52(auditLogs.outcome, "blocked")
+    or9(
+      eq53(auditLogs.category, "auth"),
+      eq53(auditLogs.outcome, "failure"),
+      eq53(auditLogs.outcome, "blocked")
     )
-  ).orderBy(desc27(auditLogs.createdAt)).limit(limit);
+  ).orderBy(desc28(auditLogs.createdAt)).limit(limit);
   const platformEvents = rows.map((r) => ({
     ...r,
     createdAt: r.createdAt?.toISOString() || "",
@@ -41016,7 +41500,7 @@ async function getSecurityEvents(limit = 200) {
   }));
   let adminEvents = [];
   try {
-    const adminResult = await db.execute(sql15`
+    const adminResult = await db.execute(sql16`
             SELECT id, action, "ipAddress", "createdAt", "target",
                    CASE
                        WHEN action IN ('login.failed', 'login.link_denied',
@@ -41053,7 +41537,7 @@ init_admin_insights_store();
 // server/_core/platform-monitor-store.ts
 init_schema();
 init_db();
-import { desc as desc29, eq as eq54, gte as gte5, sql as sql17 } from "drizzle-orm";
+import { desc as desc30, eq as eq55, gte as gte5, sql as sql18 } from "drizzle-orm";
 var DAY_MS3 = 24 * 60 * 60 * 1e3;
 var INTERVAL_MONTHS = {
   monthly: 1,
@@ -41138,32 +41622,32 @@ async function getTrafficMetrics(days = 30) {
   const since30d = new Date(now - 30 * DAY_MS3);
   const sinceWindow = new Date(now - days * DAY_MS3);
   const [totals] = await db.select({
-    totalEvents: sql17`COUNT(*)::int`,
-    events24h: sql17`COUNT(*) FILTER (WHERE ${analyticsEvents.createdAt} >= ${since24h})::int`,
-    events7d: sql17`COUNT(*) FILTER (WHERE ${analyticsEvents.createdAt} >= ${since7d})::int`
+    totalEvents: sql18`COUNT(*)::int`,
+    events24h: sql18`COUNT(*) FILTER (WHERE ${analyticsEvents.createdAt} >= ${since24h})::int`,
+    events7d: sql18`COUNT(*) FILTER (WHERE ${analyticsEvents.createdAt} >= ${since7d})::int`
   }).from(analyticsEvents);
   const daily = await db.select({
-    date: sql17`to_char(${analyticsEvents.createdAt}, 'YYYY-MM-DD')`,
-    events: sql17`COUNT(*)::int`,
-    users: sql17`COUNT(DISTINCT ${analyticsEvents.userId})::int`
-  }).from(analyticsEvents).where(gte5(analyticsEvents.createdAt, sinceWindow)).groupBy(sql17`to_char(${analyticsEvents.createdAt}, 'YYYY-MM-DD')`).orderBy(sql17`to_char(${analyticsEvents.createdAt}, 'YYYY-MM-DD')`);
+    date: sql18`to_char(${analyticsEvents.createdAt}, 'YYYY-MM-DD')`,
+    events: sql18`COUNT(*)::int`,
+    users: sql18`COUNT(DISTINCT ${analyticsEvents.userId})::int`
+  }).from(analyticsEvents).where(gte5(analyticsEvents.createdAt, sinceWindow)).groupBy(sql18`to_char(${analyticsEvents.createdAt}, 'YYYY-MM-DD')`).orderBy(sql18`to_char(${analyticsEvents.createdAt}, 'YYYY-MM-DD')`);
   const signups = await db.select({
-    date: sql17`to_char(${localUsers.createdAt}, 'YYYY-MM-DD')`,
-    count: sql17`COUNT(*)::int`
-  }).from(localUsers).where(gte5(localUsers.createdAt, sinceWindow)).groupBy(sql17`to_char(${localUsers.createdAt}, 'YYYY-MM-DD')`).orderBy(sql17`to_char(${localUsers.createdAt}, 'YYYY-MM-DD')`);
+    date: sql18`to_char(${localUsers.createdAt}, 'YYYY-MM-DD')`,
+    count: sql18`COUNT(*)::int`
+  }).from(localUsers).where(gte5(localUsers.createdAt, sinceWindow)).groupBy(sql18`to_char(${localUsers.createdAt}, 'YYYY-MM-DD')`).orderBy(sql18`to_char(${localUsers.createdAt}, 'YYYY-MM-DD')`);
   const topEvents = await db.select({
     event: analyticsEvents.event,
     category: analyticsEvents.category,
-    count: sql17`COUNT(*)::int`
-  }).from(analyticsEvents).where(gte5(analyticsEvents.createdAt, sinceWindow)).groupBy(analyticsEvents.event, analyticsEvents.category).orderBy(desc29(sql17`COUNT(*)`)).limit(10);
+    count: sql18`COUNT(*)::int`
+  }).from(analyticsEvents).where(gte5(analyticsEvents.createdAt, sinceWindow)).groupBy(analyticsEvents.event, analyticsEvents.category).orderBy(desc30(sql18`COUNT(*)`)).limit(10);
   const [summary] = await db.select({
-    trackedUsers: sql17`COUNT(*)::int`,
-    totalSessions: sql17`COALESCE(SUM(${userActivitySummary.totalSessions}), 0)::int`,
-    activeUsers24h: sql17`COUNT(*) FILTER (WHERE ${userActivitySummary.lastActiveAt} >= ${since24h})::int`,
-    activeUsers7d: sql17`COUNT(*) FILTER (WHERE ${userActivitySummary.lastActiveAt} >= ${since7d})::int`,
-    activeUsers30d: sql17`COUNT(*) FILTER (WHERE ${userActivitySummary.lastActiveAt} >= ${since30d})::int`,
-    avgActivationScore: sql17`COALESCE(AVG(${userActivitySummary.activationScore}), 0)::int`,
-    avgHealthScore: sql17`COALESCE(AVG(${userActivitySummary.healthScore}), 0)::int`
+    trackedUsers: sql18`COUNT(*)::int`,
+    totalSessions: sql18`COALESCE(SUM(${userActivitySummary.totalSessions}), 0)::int`,
+    activeUsers24h: sql18`COUNT(*) FILTER (WHERE ${userActivitySummary.lastActiveAt} >= ${since24h})::int`,
+    activeUsers7d: sql18`COUNT(*) FILTER (WHERE ${userActivitySummary.lastActiveAt} >= ${since7d})::int`,
+    activeUsers30d: sql18`COUNT(*) FILTER (WHERE ${userActivitySummary.lastActiveAt} >= ${since30d})::int`,
+    avgActivationScore: sql18`COALESCE(AVG(${userActivitySummary.activationScore}), 0)::int`,
+    avgHealthScore: sql18`COALESCE(AVG(${userActivitySummary.healthScore}), 0)::int`
   }).from(userActivitySummary);
   return {
     totalEvents: num(totals?.totalEvents),
@@ -41231,9 +41715,9 @@ async function getRevenueMetrics() {
     if (s.cancelAtPeriodEnd === 1) churnRisk += 1;
   }
   const [billing] = await db.select({
-    failedPayments: sql17`COUNT(*) FILTER (WHERE ${billingEvents.status} = 'failed')::int`,
-    failedAmount: sql17`COALESCE(SUM(${billingEvents.amountCents}) FILTER (WHERE ${billingEvents.status} = 'failed'), 0)::int`,
-    refundedAmount: sql17`COALESCE(SUM(${billingEvents.amountCents}) FILTER (WHERE ${billingEvents.status} = 'refunded'), 0)::int`
+    failedPayments: sql18`COUNT(*) FILTER (WHERE ${billingEvents.status} = 'failed')::int`,
+    failedAmount: sql18`COALESCE(SUM(${billingEvents.amountCents}) FILTER (WHERE ${billingEvents.status} = 'failed'), 0)::int`,
+    refundedAmount: sql18`COALESCE(SUM(${billingEvents.amountCents}) FILTER (WHERE ${billingEvents.status} = 'refunded'), 0)::int`
   }).from(billingEvents).where(gte5(billingEvents.createdAt, since30d));
   const recentBillingEvents = await db.select({
     id: billingEvents.id,
@@ -41243,7 +41727,7 @@ async function getRevenueMetrics() {
     currency: billingEvents.currency,
     organizationName: organizations.name,
     createdAt: billingEvents.createdAt
-  }).from(billingEvents).leftJoin(organizations, eq54(organizations.id, billingEvents.organizationId)).orderBy(desc29(billingEvents.createdAt)).limit(20);
+  }).from(billingEvents).leftJoin(organizations, eq55(organizations.id, billingEvents.organizationId)).orderBy(desc30(billingEvents.createdAt)).limit(20);
   return {
     mrrCents,
     arrCents: mrrCents * 12,
@@ -41275,16 +41759,16 @@ async function getAiJobMetrics() {
   if (!db) return emptyAi();
   const since24h = new Date(Date.now() - DAY_MS3);
   const [counts] = await db.select({
-    total: sql17`COUNT(*)::int`,
-    queued: sql17`COUNT(*) FILTER (WHERE ${aiAgentRuns.status} = 'queued')::int`,
-    running: sql17`COUNT(*) FILTER (WHERE ${aiAgentRuns.status} = 'running')::int`,
-    completed: sql17`COUNT(*) FILTER (WHERE ${aiAgentRuns.status} = 'completed')::int`,
-    failed: sql17`COUNT(*) FILTER (WHERE ${aiAgentRuns.status} = 'failed')::int`,
-    cancelled: sql17`COUNT(*) FILTER (WHERE ${aiAgentRuns.status} = 'cancelled')::int`,
-    last24h: sql17`COUNT(*) FILTER (WHERE ${aiAgentRuns.createdAt} >= ${since24h})::int`,
-    avgDurationMs: sql17`COALESCE(AVG(${aiAgentRuns.durationMs}) FILTER (WHERE ${aiAgentRuns.durationMs} IS NOT NULL), 0)::int`
+    total: sql18`COUNT(*)::int`,
+    queued: sql18`COUNT(*) FILTER (WHERE ${aiAgentRuns.status} = 'queued')::int`,
+    running: sql18`COUNT(*) FILTER (WHERE ${aiAgentRuns.status} = 'running')::int`,
+    completed: sql18`COUNT(*) FILTER (WHERE ${aiAgentRuns.status} = 'completed')::int`,
+    failed: sql18`COUNT(*) FILTER (WHERE ${aiAgentRuns.status} = 'failed')::int`,
+    cancelled: sql18`COUNT(*) FILTER (WHERE ${aiAgentRuns.status} = 'cancelled')::int`,
+    last24h: sql18`COUNT(*) FILTER (WHERE ${aiAgentRuns.createdAt} >= ${since24h})::int`,
+    avgDurationMs: sql18`COALESCE(AVG(${aiAgentRuns.durationMs}) FILTER (WHERE ${aiAgentRuns.durationMs} IS NOT NULL), 0)::int`
   }).from(aiAgentRuns);
-  const durations = await db.select({ durationMs: aiAgentRuns.durationMs }).from(aiAgentRuns).where(sql17`${aiAgentRuns.durationMs} IS NOT NULL`).orderBy(desc29(aiAgentRuns.createdAt)).limit(500);
+  const durations = await db.select({ durationMs: aiAgentRuns.durationMs }).from(aiAgentRuns).where(sql18`${aiAgentRuns.durationMs} IS NOT NULL`).orderBy(desc30(aiAgentRuns.createdAt)).limit(500);
   const sorted = durations.map((d2) => num(d2.durationMs)).filter((d2) => d2 > 0).sort((a, b) => a - b);
   const p95 = sorted.length > 0 ? sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))] : 0;
   const recentFailures = await db.select({
@@ -41293,7 +41777,7 @@ async function getAiJobMetrics() {
     organizationId: aiAgentRuns.organizationId,
     errorMessage: aiAgentRuns.errorMessage,
     createdAt: aiAgentRuns.createdAt
-  }).from(aiAgentRuns).where(eq54(aiAgentRuns.status, "failed")).orderBy(desc29(aiAgentRuns.createdAt)).limit(10);
+  }).from(aiAgentRuns).where(eq55(aiAgentRuns.status, "failed")).orderBy(desc30(aiAgentRuns.createdAt)).limit(10);
   const completed = num(counts?.completed);
   const failed = num(counts?.failed);
   const finished = completed + failed;
@@ -41322,13 +41806,13 @@ async function getEmailMetrics() {
   if (!db) return emptyEmail();
   const since24h = new Date(Date.now() - DAY_MS3);
   const [counts] = await db.select({
-    total: sql17`COUNT(*)::int`,
-    sent: sql17`COUNT(*) FILTER (WHERE ${emailLog.status} = 'sent')::int`,
-    failed: sql17`COUNT(*) FILTER (WHERE ${emailLog.status} = 'failed')::int`,
-    queued: sql17`COUNT(*) FILTER (WHERE ${emailLog.status} = 'queued')::int`,
-    opened: sql17`COUNT(*) FILTER (WHERE ${emailLog.openedAt} IS NOT NULL)::int`,
-    clicked: sql17`COUNT(*) FILTER (WHERE ${emailLog.clickedAt} IS NOT NULL)::int`,
-    last24hSent: sql17`COUNT(*) FILTER (WHERE ${emailLog.createdAt} >= ${since24h} AND ${emailLog.status} = 'sent')::int`
+    total: sql18`COUNT(*)::int`,
+    sent: sql18`COUNT(*) FILTER (WHERE ${emailLog.status} = 'sent')::int`,
+    failed: sql18`COUNT(*) FILTER (WHERE ${emailLog.status} = 'failed')::int`,
+    queued: sql18`COUNT(*) FILTER (WHERE ${emailLog.status} = 'queued')::int`,
+    opened: sql18`COUNT(*) FILTER (WHERE ${emailLog.openedAt} IS NOT NULL)::int`,
+    clicked: sql18`COUNT(*) FILTER (WHERE ${emailLog.clickedAt} IS NOT NULL)::int`,
+    last24hSent: sql18`COUNT(*) FILTER (WHERE ${emailLog.createdAt} >= ${since24h} AND ${emailLog.status} = 'sent')::int`
   }).from(emailLog);
   const recentFailures = await db.select({
     id: emailLog.id,
@@ -41336,7 +41820,7 @@ async function getEmailMetrics() {
     recipient: emailLog.recipient,
     errorMessage: emailLog.errorMessage,
     createdAt: emailLog.createdAt
-  }).from(emailLog).where(eq54(emailLog.status, "failed")).orderBy(desc29(emailLog.createdAt)).limit(10);
+  }).from(emailLog).where(eq55(emailLog.status, "failed")).orderBy(desc30(emailLog.createdAt)).limit(10);
   const sent = num(counts?.sent);
   const opened = num(counts?.opened);
   const clicked = num(counts?.clicked);
@@ -41363,10 +41847,10 @@ async function getSecurityMetrics() {
   const db = await getDb();
   if (!db) return emptySecurity();
   const [row] = await db.select({
-    totalUsers: sql17`COUNT(*)::int`,
-    mfaEnabledUsers: sql17`COUNT(*) FILTER (WHERE ${localUsers.mfaEnabled} = 1)::int`,
-    suspendedUsers: sql17`COUNT(*) FILTER (WHERE ${localUsers.status} = 'suspended')::int`,
-    pendingUsers: sql17`COUNT(*) FILTER (WHERE ${localUsers.status} = 'pending')::int`
+    totalUsers: sql18`COUNT(*)::int`,
+    mfaEnabledUsers: sql18`COUNT(*) FILTER (WHERE ${localUsers.mfaEnabled} = 1)::int`,
+    suspendedUsers: sql18`COUNT(*) FILTER (WHERE ${localUsers.status} = 'suspended')::int`,
+    pendingUsers: sql18`COUNT(*) FILTER (WHERE ${localUsers.status} = 'pending')::int`
   }).from(localUsers);
   const total = num(row?.totalUsers);
   const mfa = num(row?.mfaEnabledUsers);
@@ -41423,7 +41907,7 @@ async function requireAdminSession(req, res, next) {
   try {
     const db = await getDb();
     if (db) {
-      const sessionResult = await db.execute(sql18`
+      const sessionResult = await db.execute(sql19`
                 SELECT "isRevoked" FROM "yallaAdminSessions"
                 WHERE id = ${parsed.sessionId} AND "expiresAt" > NOW()
                 LIMIT 1
@@ -41435,14 +41919,19 @@ async function requireAdminSession(req, res, next) {
       }
     }
   } catch (error) {
-    logger.warn({ error }, "Admin dashboard session DB check failed");
+    logger.error({ error }, "Admin dashboard session DB check failed");
+    res.status(503).json({ error: "Session verification unavailable" });
+    return;
   }
   req.adminSession = parsed;
   touchAdminSession(parsed.sessionId);
   next();
 }
 function corsHeaders(res) {
-  res.setHeader("Access-Control-Allow-Origin", ENV.appUrl || "*");
+  if (ENV.appUrl) {
+    res.setHeader("Access-Control-Allow-Origin", ENV.appUrl);
+    res.setHeader("Vary", "Origin");
+  }
   res.setHeader("Access-Control-Allow-Credentials", "true");
   res.setHeader(
     "Access-Control-Allow-Methods",
@@ -41593,8 +42082,13 @@ function createAdminDashboardRouter() {
         res.status(400).json({ error: "Invalid user ID" });
         return;
       }
-      const { suspend } = req.body;
-      const success = await toggleUserSuspension(userId, suspend === true);
+      const parsed = z43.object({ suspend: z43.boolean().optional() }).safeParse(req.body ?? {});
+      if (!parsed.success) {
+        res.status(400).json({ error: "Invalid request body" });
+        return;
+      }
+      const suspend = parsed.data.suspend === true;
+      const success = await toggleUserSuspension(userId, suspend);
       if (!success) {
         res.status(404).json({ error: "User not found" });
         return;
@@ -41626,7 +42120,7 @@ function createAdminDashboardRouter() {
         return;
       }
       const role = sanitizeString(rawRole, 64);
-      if (!role) {
+      if (!role || !PLATFORM_ROLES.includes(role)) {
         res.status(400).json({ error: "Role is invalid" });
         return;
       }
@@ -41929,24 +42423,13 @@ function createAdminDashboardRouter() {
 // server/_core/index.ts
 init_env();
 init_logger();
-import path5 from "path";
+import path4 from "path";
 import { fileURLToPath } from "url";
 initialiseSentry();
 var RATE_LIMIT_WINDOW_MS = 6e4;
 var RATE_LIMIT_MAX_REQUESTS = 120;
 var AUTH_RATE_LIMIT_MAX = 10;
 var AUTH_RATE_LIMIT_WINDOW_MS = 6e4;
-var AUTH_PROCEDURES = /* @__PURE__ */ new Set([
-  "localAuth.login",
-  "localAuth.register",
-  "localAuth.requestPasswordReset",
-  "localAuth.resetPassword",
-  "localAuth.sendOtp",
-  "localAuth.verifyOtp",
-  "localAuth.verifyTotp",
-  "localAuth.confirm2fa",
-  "localAuth.changePassword"
-]);
 function getClientKey(req) {
   return getClientIp3(req);
 }
@@ -41995,8 +42478,7 @@ function authRateLimit(req, res, next) {
     next();
     return;
   }
-  const procedure = req.path.replace("/api/trpc/", "").split("?")[0];
-  if (!AUTH_PROCEDURES.has(procedure)) {
+  if (!isAuthProcedureRequest(req.path)) {
     next();
     return;
   }
@@ -42302,10 +42784,10 @@ async function createApp() {
     createExpressMiddleware({
       router: appRouter,
       createContext,
-      onError({ error, path: path6, type, input, ctx, req }) {
+      onError({ error, path: path5, type, input, ctx, req }) {
         void recordTrpcFailureEvent({
           ctx,
-          path: path6,
+          path: path5,
           type,
           code: error.code,
           message: error.message,
@@ -42405,7 +42887,7 @@ async function startServer() {
     });
   });
 }
-var isMainModule = process.argv[1] !== void 0 && path5.resolve(process.argv[1]) === path5.resolve(import.meta.filename ?? fileURLToPath(import.meta.url));
+var isMainModule = process.argv[1] !== void 0 && path4.resolve(process.argv[1]) === path4.resolve(import.meta.filename ?? fileURLToPath(import.meta.url));
 if (isMainModule) {
   startServer().catch(console.error);
 }
@@ -42510,8 +42992,8 @@ function getPath(req) {
   return base;
 }
 async function handler(req, res) {
-  const path6 = getPath(req);
-  if (path6.startsWith("/api/status")) {
+  const path5 = getPath(req);
+  if (path5.startsWith("/api/status")) {
     res.setHeader("Cache-Control", "no-store");
     try {
       if (!cachedApp && !initError) cachedApp = await createApp();
@@ -42536,7 +43018,7 @@ async function handler(req, res) {
     }
     return;
   }
-  if (path6.startsWith("/api/health") || path6.startsWith("/health")) {
+  if (path5.startsWith("/api/health") || path5.startsWith("/health")) {
     res.setHeader("Cache-Control", "no-store");
     res.status(200).json({
       ok: true,
@@ -42547,18 +43029,18 @@ async function handler(req, res) {
     });
     return;
   }
-  if (path6.startsWith("/api/_")) {
+  if (path5.startsWith("/api/_")) {
     const authorized = await isOperationalAuthorized(req);
     if (!authorized) {
       res.status(404).json({ error: "Not found" });
       return;
     }
   }
-  if (path6.startsWith("/api/_debug")) {
+  if (path5.startsWith("/api/_debug")) {
     res.status(200).json({
       ok: true,
       url: req.url,
-      path: path6,
+      path: path5,
       method: req.method,
       node: process.version,
       pid: process.pid,
@@ -42566,7 +43048,7 @@ async function handler(req, res) {
     });
     return;
   }
-  if (path6.startsWith("/api/_init")) {
+  if (path5.startsWith("/api/_init")) {
     const steps = {};
     if (!cachedApp && !initError) {
       try {
@@ -42592,7 +43074,7 @@ async function handler(req, res) {
     });
     return;
   }
-  if (path6.startsWith("/api/_stats")) {
+  if (path5.startsWith("/api/_stats")) {
     try {
       if (!cachedApp && !initError) cachedApp = await createApp();
       const db = await Promise.resolve().then(() => (init_db(), db_exports));
@@ -42605,18 +43087,18 @@ async function handler(req, res) {
       };
       if (dbClient) {
         try {
-          const { sql: sql19 } = await import("drizzle-orm");
+          const { sql: sql20 } = await import("drizzle-orm");
           const userCount = await dbClient.execute(
-            sql19`SELECT COUNT(*)::int as count FROM "localUsers"`
+            sql20`SELECT COUNT(*)::int as count FROM "localUsers"`
           );
           const orgCount = await dbClient.execute(
-            sql19`SELECT COUNT(*)::int as count FROM "organizations"`
+            sql20`SELECT COUNT(*)::int as count FROM "organizations"`
           );
           const fwCount = await dbClient.execute(
-            sql19`SELECT COUNT(*)::int as count FROM "frameworks"`
+            sql20`SELECT COUNT(*)::int as count FROM "frameworks"`
           );
           const vendorCount = await dbClient.execute(
-            sql19`SELECT COUNT(*)::int as count FROM "vendors"`
+            sql20`SELECT COUNT(*)::int as count FROM "vendors"`
           );
           stats.users = userCount.rows[0].count;
           stats.organizations = orgCount.rows[0].count;
@@ -42632,7 +43114,7 @@ async function handler(req, res) {
     }
     return;
   }
-  if (path6.startsWith("/api/_db-tables")) {
+  if (path5.startsWith("/api/_db-tables")) {
     try {
       if (!cachedApp && !initError) cachedApp = await createApp();
       const dbModule = await Promise.resolve().then(() => (init_db(), db_exports));
@@ -42641,8 +43123,8 @@ async function handler(req, res) {
         res.status(200).json({ ok: false, error: "Database not connected" });
         return;
       }
-      const { sql: sql19 } = await import("drizzle-orm");
-      const tables = await db.execute(sql19`
+      const { sql: sql20 } = await import("drizzle-orm");
+      const tables = await db.execute(sql20`
         SELECT table_name FROM information_schema.tables
         WHERE table_schema = 'public'
         ORDER BY table_name
@@ -42661,7 +43143,7 @@ async function handler(req, res) {
     }
     return;
   }
-  if (path6.startsWith("/api/_schema-check")) {
+  if (path5.startsWith("/api/_schema-check")) {
     try {
       if (!cachedApp && !initError) cachedApp = await createApp();
       const dbModule = await Promise.resolve().then(() => (init_db(), db_exports));
@@ -42684,11 +43166,11 @@ async function handler(req, res) {
         auditLogs: [],
         otpCodes: []
       };
-      const { sql: sql19 } = await import("drizzle-orm");
+      const { sql: sql20 } = await import("drizzle-orm");
       for (const [table, cols] of Object.entries(expected)) {
         if (cols.length === 0) continue;
         const result = await db.execute(
-          sql19.raw(
+          sql20.raw(
             `SELECT column_name FROM information_schema.columns WHERE table_schema='public' AND table_name='${table}'`
           )
         );
@@ -42707,7 +43189,7 @@ async function handler(req, res) {
     }
     return;
   }
-  if (path6.startsWith("/api/_seed-relationships")) {
+  if (path5.startsWith("/api/_seed-relationships")) {
     try {
       if (!cachedApp && !initError) cachedApp = await createApp();
       const dbModule = await Promise.resolve().then(() => (init_db(), db_exports));
@@ -42718,14 +43200,14 @@ async function handler(req, res) {
       }
       const mod = await Promise.resolve().then(() => (init_compliance_reference_data(), compliance_reference_data_exports));
       const { complianceRelationships: complianceRelationships2 } = mod;
-      const { sql: sql19 } = await import("drizzle-orm");
+      const { sql: sql20 } = await import("drizzle-orm");
       const fwRows = await db.execute(
-        sql19`SELECT "id", "code" FROM "frameworks"`
+        sql20`SELECT "id", "code" FROM "frameworks"`
       );
       const codeToId = /* @__PURE__ */ new Map();
       for (const row of fwRows.rows) codeToId.set(row.code, row.id);
       await db.execute(
-        sql19`CREATE UNIQUE INDEX IF NOT EXISTS "frameworkRelationships_src_tgt_idx" ON "frameworkRelationships" ("sourceFrameworkId", "targetFrameworkId")`
+        sql20`CREATE UNIQUE INDEX IF NOT EXISTS "frameworkRelationships_src_tgt_idx" ON "frameworkRelationships" ("sourceFrameworkId", "targetFrameworkId")`
       );
       const batchSize = 30;
       const offset = parseInt(req.query?.offset || "0", 10);
@@ -42735,11 +43217,11 @@ async function handler(req, res) {
         const srcId = codeToId.get(rel.sourceFrameworkCode);
         const tgtId = codeToId.get(rel.targetFrameworkCode);
         if (!srcId || !tgtId) continue;
-        const exist = await db.execute(sql19`
+        const exist = await db.execute(sql20`
           SELECT 1 FROM "frameworkRelationships" WHERE "sourceFrameworkId" = ${srcId} AND "targetFrameworkId" = ${tgtId} LIMIT 1
         `);
         if (exist.rows.length > 0) continue;
-        await db.execute(sql19`
+        await db.execute(sql20`
           INSERT INTO "frameworkRelationships" ("sourceFrameworkId", "targetFrameworkId", "relationshipType", "description", "severity", "riskLevel", "mitigation")
           VALUES (${srcId}, ${tgtId}, ${rel.relationshipType}, ${rel.description ?? null}, ${rel.severity ?? null}, ${rel.riskLevel ?? null}, ${rel.mitigation ?? null})
         `);
@@ -42759,7 +43241,7 @@ async function handler(req, res) {
     }
     return;
   }
-  if (path6.startsWith("/api/_seed-controls")) {
+  if (path5.startsWith("/api/_seed-controls")) {
     try {
       if (!cachedApp && !initError) cachedApp = await createApp();
       const dbModule = await Promise.resolve().then(() => (init_db(), db_exports));
@@ -42770,14 +43252,14 @@ async function handler(req, res) {
       }
       const mod = await Promise.resolve().then(() => (init_compliance_reference_data(), compliance_reference_data_exports));
       const controls = mod.complianceControls;
-      const { sql: sql19 } = await import("drizzle-orm");
+      const { sql: sql20 } = await import("drizzle-orm");
       const fwRows = await db.execute(
-        sql19`SELECT "id", "code" FROM "frameworks"`
+        sql20`SELECT "id", "code" FROM "frameworks"`
       );
       const codeToId = /* @__PURE__ */ new Map();
       for (const row of fwRows.rows) codeToId.set(row.code, row.id);
       await db.execute(
-        sql19`CREATE UNIQUE INDEX IF NOT EXISTS "complianceControls_frameworkId_controlCode_idx" ON "complianceControls" ("frameworkId", "controlCode")`
+        sql20`CREATE UNIQUE INDEX IF NOT EXISTS "complianceControls_frameworkId_controlCode_idx" ON "complianceControls" ("frameworkId", "controlCode")`
       );
       const batchSize = 50;
       const offset = parseInt(req.query?.offset || "0", 10);
@@ -42786,13 +43268,13 @@ async function handler(req, res) {
       for (const ctrl of batch) {
         const fid = codeToId.get(ctrl.frameworkCode);
         if (!fid) continue;
-        const exist = await db.execute(sql19`
+        const exist = await db.execute(sql20`
           SELECT 1 FROM "complianceControls"
           WHERE "frameworkId" = ${fid} AND "controlCode" = ${ctrl.controlCode}
           LIMIT 1
         `);
         if (exist.rows.length > 0) continue;
-        await db.execute(sql19`
+        await db.execute(sql20`
           INSERT INTO "complianceControls" ("frameworkId", "controlCode", "controlName", "category", "description", "requirement", "applicability")
           VALUES (${fid}, ${ctrl.controlCode}, ${ctrl.controlName}, ${ctrl.category ?? null}, ${ctrl.description ?? null}, ${ctrl.requirement ?? null}, ${ctrl.applicability ?? null})
         `);
@@ -42812,7 +43294,7 @@ async function handler(req, res) {
     }
     return;
   }
-  if (path6.startsWith("/api/_smtp-test")) {
+  if (path5.startsWith("/api/_smtp-test")) {
     try {
       const { ENV: ENV2 } = await Promise.resolve().then(() => (init_env(), env_exports));
       const { sendEmail: sendEmail2 } = await Promise.resolve().then(() => (init_email(), email_exports));
@@ -42836,7 +43318,7 @@ async function handler(req, res) {
     }
     return;
   }
-  if (path6.startsWith("/api/_preflight")) {
+  if (path5.startsWith("/api/_preflight")) {
     try {
       const { ENV: ENV2 } = await Promise.resolve().then(() => (init_env(), env_exports));
       const db = await Promise.resolve().then(() => (init_db(), db_exports));
@@ -42859,7 +43341,7 @@ async function handler(req, res) {
     }
     return;
   }
-  if (path6.startsWith("/api/_migrate")) {
+  if (path5.startsWith("/api/_migrate")) {
     try {
       if (!cachedApp && !initError) cachedApp = await createApp();
       await ensureMigrated();
@@ -42873,7 +43355,7 @@ async function handler(req, res) {
     }
     return;
   }
-  if (path6.startsWith("/api/_dbcheck")) {
+  if (path5.startsWith("/api/_dbcheck")) {
     try {
       if (!cachedApp && !initError) cachedApp = await createApp();
       const dbModule = await Promise.resolve().then(() => (init_db(), db_exports));
