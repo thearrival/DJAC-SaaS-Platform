@@ -210,7 +210,7 @@ export default function ThreatIntelFeed() {
             )}
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
-            className="pl-9 bg-zinc-800 border-zinc-700"
+            className="ps-9 bg-zinc-800 border-zinc-700"
           />
         </div>
         <Select value={severityFilter} onValueChange={setSeverityFilter}>
@@ -263,7 +263,7 @@ export default function ThreatIntelFeed() {
             Clear filters
           </Button>
         )}
-        <span className="text-xs text-zinc-500 ml-auto">
+        <span className="text-xs text-zinc-500 ms-auto">
           {filtered.length} of {items.length} bulletins
         </span>
       </div>

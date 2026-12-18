@@ -477,6 +477,111 @@ export const complianceFrameworks = [
     enforcementAuthority: "ODPC (Office of the Data Protection Commissioner)",
     maxPenalty: "Up to KES 5M or 1% of turnover",
   },
+  {
+    code: "QA-PDPL",
+    name: "Qatar Personal Data Privacy Protection Law",
+    country: "Qatar",
+    description:
+      "Qatar's personal data privacy law (Law No. 13 of 2016) governing lawful processing, data subject rights, and cross-border transfers of personal data.",
+    scope: "Organizations processing personal data in Qatar.",
+    enforcementAuthority:
+      "Ministry of Commerce and Industry (MoCI) / National Cyber Security Agency (NCSA)",
+    maxPenalty: "Administrative fines and enforcement orders",
+  },
+  {
+    code: "QATAR-NIA",
+    name: "Qatar National Information Assurance",
+    country: "Qatar",
+    description:
+      "National information assurance and cybersecurity requirements for government and critical sector entities.",
+    scope: "Government and critical sector organizations in Qatar.",
+    enforcementAuthority: "Qatar National Cyber Security Agency (NCSA)",
+    maxPenalty: "Administrative sanctions and remediation orders",
+  },
+  {
+    code: "QCB-FRAMEWORK",
+    name: "Qatar Central Bank Cybersecurity Framework",
+    country: "Qatar",
+    description:
+      "Cybersecurity and cyber-risk management framework for Qatari banks and payment ecosystem participants.",
+    scope: "Banks and regulated financial institutions in Qatar.",
+    enforcementAuthority: "Qatar Central Bank (QCB)",
+    maxPenalty: "Supervisory action and financial penalties",
+  },
+  {
+    code: "BHR-PDPL",
+    name: "Bahrain Personal Data Protection Law",
+    country: "Bahrain",
+    description:
+      "Bahrain's Personal Data Protection Law (Law No. 30 of 2018) governing processing, data subject rights, and data transfers.",
+    scope: "Controllers and processors in Bahrain.",
+    enforcementAuthority: "Personal Data Protection Authority (PDPA)",
+    maxPenalty: "Administrative fines and enforcement orders",
+  },
+  {
+    code: "OMAN-CYBER",
+    name: "Oman National Cybersecurity Requirements",
+    country: "Oman",
+    description:
+      "National cybersecurity governance and control requirements for government and regulated entities.",
+    scope: "Government and regulated organizations in Oman.",
+    enforcementAuthority: "National Cybersecurity Centre (MTCIT)",
+    maxPenalty: "Administrative sanctions and remediation orders",
+  },
+  {
+    code: "OM-PDPL",
+    name: "Oman Personal Data Protection Law",
+    country: "Oman",
+    description:
+      "Oman's Personal Data Protection Law (Royal Decree 6/2022) governing lawful processing, rights, and cross-border transfers.",
+    scope: "Controllers and processors in Oman.",
+    enforcementAuthority:
+      "Ministry of Transport, Communications and Information Technology (MTCIT)",
+    maxPenalty: "Administrative fines and enforcement orders",
+  },
+  {
+    code: "KUWAIT-CYBER",
+    name: "Kuwait National Cybersecurity Regulations",
+    country: "Kuwait",
+    description:
+      "National cybersecurity obligations and controls for regulated entities and critical sectors in Kuwait.",
+    scope: "Public and regulated organizations in Kuwait.",
+    enforcementAuthority: "Kuwait National Cyber Security Center (NCSC)",
+    maxPenalty: "Administrative sanctions and remediation orders",
+  },
+  {
+    code: "KW-DPPR",
+    name: "Kuwait Data Protection Regulations",
+    country: "Kuwait",
+    description:
+      "CITRA Data Protection Regulations governing personal data processing, consent, and data subject rights in Kuwait.",
+    scope: "Data controllers and processors in Kuwait.",
+    enforcementAuthority:
+      "Communication and Information Technology Regulatory Authority (CITRA)",
+    maxPenalty: "Administrative fines and enforcement orders",
+  },
+  {
+    code: "EGYPT-PDPL",
+    name: "Egypt Personal Data Protection Law",
+    country: "Egypt",
+    description:
+      "Egypt's Personal Data Protection Law (Law No. 151 of 2020) governing lawful processing, rights, and cross-border transfers.",
+    scope: "Controllers and processors in Egypt.",
+    enforcementAuthority:
+      "Personal Data Protection Center (Ministry of Communications and Information Technology)",
+    maxPenalty: "Administrative fines and enforcement orders",
+  },
+  {
+    code: "JO-PDPL",
+    name: "Jordan Personal Data Protection Law",
+    country: "Jordan",
+    description:
+      "Jordan's Personal Data Protection Law (Law No. 24 of 2023) governing lawful processing, data subject rights, and transfers.",
+    scope: "Controllers and processors in Jordan.",
+    enforcementAuthority:
+      "Ministry of Digital Economy and Entrepreneurship / Data Protection Council",
+    maxPenalty: "Administrative fines and enforcement orders",
+  },
 ];
 
 export const complianceControls = [
@@ -1597,6 +1702,781 @@ export const complianceControls = [
     description: "Notify INAI of breaches involving personal data.",
     requirement: "Operate breach detection and INAI notification procedures.",
     applicability: "Private-sector entities in Mexico.",
+  },
+  // UAE - PDPL
+  {
+    frameworkCode: "UAE-PDPL",
+    controlCode: "UAE-PDPL-1",
+    controlName: "Lawful Processing and Consent",
+    category: "Lawful Basis",
+    description:
+      "Personal data may only be processed on a lawful basis such as consent, contract, legal obligation, or legitimate interest.",
+    requirement:
+      "Maintain a register of processing activities and lawful bases, with auditable consent records and purpose limitation.",
+    applicability:
+      "Controllers and processors handling personal data in the UAE.",
+  },
+  {
+    frameworkCode: "UAE-PDPL",
+    controlCode: "UAE-PDPL-2",
+    controlName: "Data Subject Rights",
+    category: "Data Subject Rights",
+    description:
+      "Data subjects may request access, rectification, erasure, restriction, and portability of their personal data.",
+    requirement:
+      "Operate rights-request workflows with identity verification and documented statutory response timelines.",
+    applicability:
+      "Controllers and processors handling personal data in the UAE.",
+  },
+  {
+    frameworkCode: "UAE-PDPL",
+    controlCode: "UAE-PDPL-3",
+    controlName: "Cross-Border Transfer and Breach Notification",
+    category: "Data Transfer",
+    description:
+      "Transfers outside the UAE require appropriate safeguards; high-risk processing requires impact assessments and breach reporting.",
+    requirement:
+      "Document transfer safeguards, conduct DPIAs for high-risk processing, and notify the UAE Data Office of qualifying breaches.",
+    applicability:
+      "Controllers and processors handling personal data in the UAE.",
+  },
+  // EU - GDPR
+  {
+    frameworkCode: "GDPR",
+    controlCode: "GDPR-1",
+    controlName: "Lawful Basis and Transparency",
+    category: "Lawful Basis",
+    description:
+      "Processing must rely on an Art. 6 lawful basis and be transparent to data subjects through clear privacy notices.",
+    requirement:
+      "Maintain records of processing (Art. 30) and publish privacy notices covering purposes, bases, retention, and rights.",
+    applicability:
+      "Controllers and processors offering services in the EU/EEA.",
+  },
+  {
+    frameworkCode: "GDPR",
+    controlCode: "GDPR-2",
+    controlName: "Data Subject Rights and DSAR Workflow",
+    category: "Data Subject Rights",
+    description:
+      "Data subjects can exercise access, rectification, erasure, restriction, portability, and objection rights.",
+    requirement:
+      "Operate a DSAR workflow with identity verification and respond within one month (extendable by two months).",
+    applicability:
+      "Controllers and processors offering services in the EU/EEA.",
+  },
+  {
+    frameworkCode: "GDPR",
+    controlCode: "GDPR-3",
+    controlName: "Security, DPIA and Breach Notification",
+    category: "Security",
+    description:
+      "Controllers must implement appropriate technical and organisational measures, assess high-risk processing, and notify breaches within 72 hours.",
+    requirement:
+      "Run DPIAs (Art. 35), appoint a DPO where required, and maintain a 72-hour breach notification procedure to the supervisory authority.",
+    applicability:
+      "Controllers and processors offering services in the EU/EEA.",
+  },
+  {
+    frameworkCode: "GDPR",
+    controlCode: "GDPR-4",
+    controlName: "International Transfers and Processor Governance",
+    category: "Data Transfer",
+    description:
+      "Transfers outside the EEA require adequacy decisions, SCCs, or BCRs; processors must be bound by Art. 28 agreements.",
+    requirement:
+      "Maintain transfer impact assessments, execute Art. 28 data processing agreements, and monitor sub-processors.",
+    applicability:
+      "Controllers and processors offering services in the EU/EEA.",
+  },
+  // US - CCPA/CPRA
+  {
+    frameworkCode: "CCPA",
+    controlCode: "CCPA-1",
+    controlName: "Consumer Rights and Disclosure",
+    category: "Data Subject Rights",
+    description:
+      "California consumers have rights to know, delete, correct, and limit use of sensitive personal information.",
+    requirement:
+      "Operate consumer request workflows with verification and respond within 45 days; maintain privacy policy disclosures.",
+    applicability:
+      "Businesses meeting CCPA thresholds serving California residents.",
+  },
+  {
+    frameworkCode: "CCPA",
+    controlCode: "CCPA-2",
+    controlName: "Opt-Out of Sale or Sharing",
+    category: "Consent and Opt-Out",
+    description:
+      "Consumers may opt out of the sale or sharing of personal information, including via Global Privacy Control signals.",
+    requirement:
+      "Provide a clear 'Do Not Sell or Share My Personal Information' link and honor Global Privacy Control browser signals.",
+    applicability:
+      "Businesses meeting CCPA thresholds serving California residents.",
+  },
+  {
+    frameworkCode: "CCPA",
+    controlCode: "CCPA-3",
+    controlName: "Data Minimisation and Service Provider Contracts",
+    category: "Governance",
+    description:
+      "Collection must be reasonably necessary and proportionate; service providers and contractors require restrictive contracts.",
+    requirement:
+      "Maintain data inventory with retention schedules and execute compliant service provider/contractor agreements.",
+    applicability:
+      "Businesses meeting CCPA thresholds serving California residents.",
+  },
+  // Brazil - LGPD
+  {
+    frameworkCode: "LGPD",
+    controlCode: "LGPD-1",
+    controlName: "Legal Basis and Transparency",
+    category: "Lawful Basis",
+    description:
+      "Processing must have one of the Art. 7 legal bases with transparent notices and records of processing.",
+    requirement:
+      "Maintain Records of Processing Operations (ROPA) and publish clear privacy notices for data subjects.",
+    applicability: "Controllers and processors operating in Brazil.",
+  },
+  {
+    frameworkCode: "LGPD",
+    controlCode: "LGPD-2",
+    controlName: "Data Subject Rights and ANPD Liaison",
+    category: "Data Subject Rights",
+    description:
+      "Data subjects may confirm processing, access, correct, anonymise, port, and delete their data.",
+    requirement:
+      "Operate rights-request channels with timely response and maintain a DPO (Encarregado) contact for ANPD communications.",
+    applicability: "Controllers and processors operating in Brazil.",
+  },
+  {
+    frameworkCode: "LGPD",
+    controlCode: "LGPD-3",
+    controlName: "Security, Incident Notification and Transfers",
+    category: "Security",
+    description:
+      "Controllers must apply security safeguards, report relevant incidents, and justify international transfers.",
+    requirement:
+      "Maintain incident response with ANPD/data-subject notification and document international transfer mechanisms.",
+    applicability: "Controllers and processors operating in Brazil.",
+  },
+  // Global - ISO/IEC 27701
+  {
+    frameworkCode: "ISO-27701",
+    controlCode: "ISO-27701-1",
+    controlName: "Privacy Information Management System Governance",
+    category: "Governance",
+    description:
+      "Extend the ISMS with a Privacy Information Management System covering roles, policies, and privacy risk assessment.",
+    requirement:
+      "Define PIMS scope, privacy roles and responsibilities, and integrate privacy risk assessment into the ISMS cycle.",
+    applicability: "Organizations implementing ISO/IEC 27701.",
+  },
+  {
+    frameworkCode: "ISO-27701",
+    controlCode: "ISO-27701-2",
+    controlName: "PII Controller Controls",
+    category: "Privacy Operations",
+    description:
+      "Controls for lawful basis, consent, purpose limitation, data subject rights, and privacy by design as a PII controller.",
+    requirement:
+      "Record lawful bases, operate data subject request handling, and apply privacy-by-design and default settings.",
+    applicability:
+      "Organizations acting as PII controllers under ISO/IEC 27701.",
+  },
+  {
+    frameworkCode: "ISO-27701",
+    controlCode: "ISO-27701-3",
+    controlName: "PII Processor and Transfer Controls",
+    category: "Data Transfer",
+    description:
+      "Controls for processor obligations, sub-processor management, and cross-border PII transfers.",
+    requirement:
+      "Execute PII processing agreements, maintain transfer records, and monitor sub-processors and transfer safeguards.",
+    applicability:
+      "Organizations acting as PII processors under ISO/IEC 27701.",
+  },
+  // Thailand - PDPA
+  {
+    frameworkCode: "TH-PDPA",
+    controlCode: "TH-PDPA-1",
+    controlName: "Lawful Basis and Consent",
+    category: "Lawful Basis",
+    description:
+      "Processing requires consent or another statutory basis with purpose limitation and transparency.",
+    requirement:
+      "Capture verifiable consent where required and publish privacy notices covering purposes and rights.",
+    applicability: "Data controllers and processors in Thailand.",
+  },
+  {
+    frameworkCode: "TH-PDPA",
+    controlCode: "TH-PDPA-2",
+    controlName: "Data Subject Rights and DPO",
+    category: "Data Subject Rights",
+    description:
+      "Data subjects may access, correct, delete, restrict, and port their personal data; a DPO is required where applicable.",
+    requirement:
+      "Operate rights-request workflows and appoint a Data Protection Officer when statutory criteria are met.",
+    applicability: "Data controllers and processors in Thailand.",
+  },
+  {
+    frameworkCode: "TH-PDPA",
+    controlCode: "TH-PDPA-3",
+    controlName: "Security and Breach Notification",
+    category: "Security",
+    description:
+      "Controllers must apply security measures and notify the PDPC of breaches within 72 hours where required.",
+    requirement:
+      "Maintain incident response and breach notification procedures with PDPC reporting within statutory timelines.",
+    applicability: "Data controllers and processors in Thailand.",
+  },
+  // Indonesia - PDP Law
+  {
+    frameworkCode: "ID-PDP",
+    controlCode: "ID-PDP-1",
+    controlName: "Lawful Basis and Consent",
+    category: "Lawful Basis",
+    description:
+      "Processing requires a valid legal basis with explicit consent for specific purposes and transparent notices.",
+    requirement:
+      "Maintain consent records, purpose limitation, and privacy notices in accessible language.",
+    applicability: "Controllers and processors in Indonesia.",
+  },
+  {
+    frameworkCode: "ID-PDP",
+    controlCode: "ID-PDP-2",
+    controlName: "Data Subject Rights",
+    category: "Data Subject Rights",
+    description:
+      "Data subjects may access, correct, delete, withdraw consent, and object to automated decisions.",
+    requirement:
+      "Operate rights-request workflows with identity verification and statutory response timelines.",
+    applicability: "Controllers and processors in Indonesia.",
+  },
+  {
+    frameworkCode: "ID-PDP",
+    controlCode: "ID-PDP-3",
+    controlName: "Security, DPIA and Breach Notification",
+    category: "Security",
+    description:
+      "Controllers must apply security safeguards, conduct impact assessments for high-risk processing, and report breaches within 3x24 hours.",
+    requirement:
+      "Run DPIAs for high-risk processing and notify authorities and affected subjects within 3x24 hours of a breach.",
+    applicability: "Controllers and processors in Indonesia.",
+  },
+  // Malaysia - PDPA
+  {
+    frameworkCode: "MY-PDPA",
+    controlCode: "MY-PDPA-1",
+    controlName: "Consent and Notice",
+    category: "Lawful Basis",
+    description:
+      "Personal data may only be processed with consent or a statutory basis and after issuing a privacy notice.",
+    requirement:
+      "Issue bilingual privacy notices and maintain consent and disclosure records for processed personal data.",
+    applicability: "Data users processing personal data in Malaysia.",
+  },
+  {
+    frameworkCode: "MY-PDPA",
+    controlCode: "MY-PDPA-2",
+    controlName: "Data Subject Access and Correction",
+    category: "Data Subject Rights",
+    description:
+      "Data subjects may request access to and correction of their personal data.",
+    requirement:
+      "Operate access and correction request processes with statutory response timelines and documented reasons for refusal.",
+    applicability: "Data users processing personal data in Malaysia.",
+  },
+  {
+    frameworkCode: "MY-PDPA",
+    controlCode: "MY-PDPA-3",
+    controlName: "Security and Breach Notification",
+    category: "Security",
+    description:
+      "Data users must implement security safeguards and notify the Commissioner of personal data breaches within 72 hours.",
+    requirement:
+      "Maintain breach detection and notification procedures and apply practical security measures to personal data.",
+    applicability: "Data users processing personal data in Malaysia.",
+  },
+  // Philippines - Data Privacy Act
+  {
+    frameworkCode: "PH-DPA",
+    controlCode: "PH-DPA-1",
+    controlName: "Lawful Processing and Privacy Impact Assessment",
+    category: "Lawful Basis",
+    description:
+      "Processing must satisfy a lawful criterion and high-risk processing requires a Privacy Impact Assessment.",
+    requirement:
+      "Maintain records of processing, publish privacy notices, and conduct PIAs for high-risk processing.",
+    applicability:
+      "Personal information controllers and processors in the Philippines.",
+  },
+  {
+    frameworkCode: "PH-DPA",
+    controlCode: "PH-DPA-2",
+    controlName: "Data Subject Rights and DPO",
+    category: "Data Subject Rights",
+    description:
+      "Data subjects may exercise access, correction, erasure, objection, and portability rights; a DPO is mandatory.",
+    requirement:
+      "Operate rights-request workflows and appoint and register a Data Protection Officer with the NPC.",
+    applicability:
+      "Personal information controllers and processors in the Philippines.",
+  },
+  {
+    frameworkCode: "PH-DPA",
+    controlCode: "PH-DPA-3",
+    controlName: "Security and Breach Notification",
+    category: "Security",
+    description:
+      "Controllers must implement security measures and notify the NPC and affected subjects of breaches within 72 hours.",
+    requirement:
+      "Maintain incident response procedures and submit breach notifications to the NPC within 72 hours of discovery.",
+    applicability:
+      "Personal information controllers and processors in the Philippines.",
+  },
+  // Vietnam - PDPD
+  {
+    frameworkCode: "VN-PDPD",
+    controlCode: "VN-PDPD-1",
+    controlName: "Consent and Purpose Limitation",
+    category: "Lawful Basis",
+    description:
+      "Processing requires consent or another permitted basis, limited to notified purposes.",
+    requirement:
+      "Obtain explicit consent where required, publish notices, and maintain processing records.",
+    applicability: "Organizations processing personal data in Vietnam.",
+  },
+  {
+    frameworkCode: "VN-PDPD",
+    controlCode: "VN-PDPD-2",
+    controlName: "Data Subject Rights and DPO",
+    category: "Data Subject Rights",
+    description:
+      "Data subjects may access, correct, delete, restrict, withdraw consent, and object to processing.",
+    requirement:
+      "Operate rights-request workflows and appoint a Data Protection Officer where required.",
+    applicability: "Organizations processing personal data in Vietnam.",
+  },
+  {
+    frameworkCode: "VN-PDPD",
+    controlCode: "VN-PDPD-3",
+    controlName:
+      "Cross-Border Transfer Impact Assessment and Breach Notification",
+    category: "Data Transfer",
+    description:
+      "Cross-border transfers require a transfer impact assessment dossier and breach notification within 72 hours.",
+    requirement:
+      "Prepare transfer impact assessment documentation and notify authorities of breaches within 72 hours.",
+    applicability: "Organizations processing personal data in Vietnam.",
+  },
+  // Nigeria - NDPA
+  {
+    frameworkCode: "NDPA-NG",
+    controlCode: "NDPA-NG-1",
+    controlName: "Lawful Basis and Records of Processing",
+    category: "Lawful Basis",
+    description:
+      "Processing must rely on a lawful basis with accountability records and privacy notices.",
+    requirement:
+      "Maintain records of processing activities, publish privacy notices, and document lawful bases.",
+    applicability: "Data controllers and processors in Nigeria.",
+  },
+  {
+    frameworkCode: "NDPA-NG",
+    controlCode: "NDPA-NG-2",
+    controlName: "Data Subject Rights and DPO",
+    category: "Data Subject Rights",
+    description:
+      "Data subjects may access, correct, delete, restrict, and object to processing; a DPO is required where applicable.",
+    requirement:
+      "Operate rights-request workflows and designate a Data Protection Officer with published contact details.",
+    applicability: "Data controllers and processors in Nigeria.",
+  },
+  {
+    frameworkCode: "NDPA-NG",
+    controlCode: "NDPA-NG-3",
+    controlName: "Security and Breach Notification",
+    category: "Security",
+    description:
+      "Controllers must implement security measures and notify the NDPC and affected data subjects of breaches within 72 hours.",
+    requirement:
+      "Maintain breach detection and notification procedures with NDPC reporting within 72 hours.",
+    applicability: "Data controllers and processors in Nigeria.",
+  },
+  // Kenya - Data Protection Act
+  {
+    frameworkCode: "KENYA-DPA",
+    controlCode: "KENYA-DPA-1",
+    controlName: "Lawful Processing and Registration",
+    category: "Lawful Basis",
+    description:
+      "Processing requires a lawful basis, transparency, and registration as a data controller/processor where required.",
+    requirement:
+      "Maintain processing records, publish privacy notices, and complete ODPC registration where applicable.",
+    applicability: "Data controllers and processors in Kenya.",
+  },
+  {
+    frameworkCode: "KENYA-DPA",
+    controlCode: "KENYA-DPA-2",
+    controlName: "Data Subject Rights",
+    category: "Data Subject Rights",
+    description:
+      "Data subjects may access, correct, erase, and object to processing, and withdraw consent.",
+    requirement:
+      "Operate rights-request workflows with identity verification and statutory response timelines.",
+    applicability: "Data controllers and processors in Kenya.",
+  },
+  {
+    frameworkCode: "KENYA-DPA",
+    controlCode: "KENYA-DPA-3",
+    controlName: "Security, DPIA and Breach Notification",
+    category: "Security",
+    description:
+      "Controllers must apply security safeguards, conduct DPIAs for high-risk processing, and notify the ODPC of breaches within 72 hours.",
+    requirement:
+      "Run DPIAs for high-risk processing and maintain 72-hour breach notification procedures to the ODPC.",
+    applicability: "Data controllers and processors in Kenya.",
+  },
+  // Qatar - PDPL
+  {
+    frameworkCode: "QA-PDPL",
+    controlCode: "QA-PDPL-1",
+    controlName: "Consent and Lawful Processing",
+    category: "Lawful Basis",
+    description:
+      "Personal data may only be processed with consent or another permitted basis, for specified purposes.",
+    requirement:
+      "Maintain consent records, purpose limitation, and privacy notices for data subjects in Qatar.",
+    applicability: "Organizations processing personal data in Qatar.",
+  },
+  {
+    frameworkCode: "QA-PDPL",
+    controlCode: "QA-PDPL-2",
+    controlName: "Data Subject Rights",
+    category: "Data Subject Rights",
+    description:
+      "Data subjects may access, correct, delete, and object to the processing of their personal data.",
+    requirement:
+      "Operate rights-request workflows with identity verification and documented response timelines.",
+    applicability: "Organizations processing personal data in Qatar.",
+  },
+  {
+    frameworkCode: "QA-PDPL",
+    controlCode: "QA-PDPL-3",
+    controlName: "Security and Cross-Border Transfers",
+    category: "Data Transfer",
+    description:
+      "Controllers must implement security safeguards and apply appropriate safeguards to cross-border transfers.",
+    requirement:
+      "Apply technical and organisational security measures and document transfer safeguards for data leaving Qatar.",
+    applicability: "Organizations processing personal data in Qatar.",
+  },
+  // Qatar - National Information Assurance
+  {
+    frameworkCode: "QATAR-NIA",
+    controlCode: "QATAR-NIA-1",
+    controlName: "Cybersecurity Governance and Risk Management",
+    category: "Governance",
+    description:
+      "Establish cybersecurity governance, policies, and risk management aligned with national assurance requirements.",
+    requirement:
+      "Maintain a cybersecurity risk register, assigned ownership, and approved security policies reviewed periodically.",
+    applicability: "Government and critical sector entities in Qatar.",
+  },
+  {
+    frameworkCode: "QATAR-NIA",
+    controlCode: "QATAR-NIA-2",
+    controlName: "Security Controls and Continuous Monitoring",
+    category: "Security Operations",
+    description:
+      "Implement technical controls for access, asset management, logging, and continuous monitoring.",
+    requirement:
+      "Apply access control, patching, logging, and monitoring controls with periodic vulnerability assessments.",
+    applicability: "Government and critical sector entities in Qatar.",
+  },
+  {
+    frameworkCode: "QATAR-NIA",
+    controlCode: "QATAR-NIA-3",
+    controlName: "Incident Response and Resilience",
+    category: "Incident Response",
+    description:
+      "Maintain incident response, business continuity, and recovery capabilities for critical systems.",
+    requirement:
+      "Operate a tested incident response plan, report significant incidents to NCSA, and maintain recovery backups.",
+    applicability: "Government and critical sector entities in Qatar.",
+  },
+  // Qatar Central Bank Framework
+  {
+    frameworkCode: "QCB-FRAMEWORK",
+    controlCode: "QCB-FRAMEWORK-1",
+    controlName: "Cyber Risk Governance",
+    category: "Governance",
+    description:
+      "Board-approved cyber risk governance with clear roles and risk appetite for financial institutions.",
+    requirement:
+      "Approve a cyber risk strategy, assign a senior security officer, and report cyber risk to the board.",
+    applicability: "Banks and regulated financial institutions in Qatar.",
+  },
+  {
+    frameworkCode: "QCB-FRAMEWORK",
+    controlCode: "QCB-FRAMEWORK-2",
+    controlName: "Third-Party and Cloud Risk Management",
+    category: "Third-Party Risk",
+    description:
+      "Manage cyber risk from third parties, cloud providers, and outsourcing arrangements.",
+    requirement:
+      "Perform due diligence, contractual security terms, and ongoing monitoring of material third parties.",
+    applicability: "Banks and regulated financial institutions in Qatar.",
+  },
+  {
+    frameworkCode: "QCB-FRAMEWORK",
+    controlCode: "QCB-FRAMEWORK-3",
+    controlName: "Resilience and Incident Reporting",
+    category: "Incident Response",
+    description:
+      "Maintain operational resilience, incident response, and regulatory reporting for cyber incidents.",
+    requirement:
+      "Maintain tested continuity and incident response plans and report material incidents to QCB.",
+    applicability: "Banks and regulated financial institutions in Qatar.",
+  },
+  // Bahrain - PDPL
+  {
+    frameworkCode: "BHR-PDPL",
+    controlCode: "BHR-PDPL-1",
+    controlName: "Consent and Privacy Notice",
+    category: "Lawful Basis",
+    description:
+      "Personal data must be processed with consent or a statutory basis and clear notice to data subjects.",
+    requirement:
+      "Maintain consent records, lawful basis documentation, and accessible privacy notices.",
+    applicability: "Controllers and processors in Bahrain.",
+  },
+  {
+    frameworkCode: "BHR-PDPL",
+    controlCode: "BHR-PDPL-2",
+    controlName: "Data Subject Rights",
+    category: "Data Subject Rights",
+    description:
+      "Data subjects may access, correct, erase, restrict, and object to processing.",
+    requirement:
+      "Operate rights-request workflows with identity verification and statutory response timelines.",
+    applicability: "Controllers and processors in Bahrain.",
+  },
+  {
+    frameworkCode: "BHR-PDPL",
+    controlCode: "BHR-PDPL-3",
+    controlName: "Security, Transfers and Breach Notification",
+    category: "Security",
+    description:
+      "Apply security safeguards, safeguard cross-border transfers, and notify the PDPA of breaches.",
+    requirement:
+      "Implement security measures, document transfer safeguards, and maintain breach notification procedures.",
+    applicability: "Controllers and processors in Bahrain.",
+  },
+  // Oman - National Cybersecurity
+  {
+    frameworkCode: "OMAN-CYBER",
+    controlCode: "OMAN-CYBER-1",
+    controlName: "Cybersecurity Governance",
+    category: "Governance",
+    description:
+      "Establish governance, policies, and risk management for national cybersecurity requirements.",
+    requirement:
+      "Maintain security policies, risk assessments, and assigned cybersecurity roles with management oversight.",
+    applicability: "Government and regulated organizations in Oman.",
+  },
+  {
+    frameworkCode: "OMAN-CYBER",
+    controlCode: "OMAN-CYBER-2",
+    controlName: "Security Controls and Monitoring",
+    category: "Security Operations",
+    description:
+      "Apply baseline technical controls, asset management, access control, and event monitoring.",
+    requirement:
+      "Implement hardening, logging, vulnerability management, and continuous monitoring controls.",
+    applicability: "Government and regulated organizations in Oman.",
+  },
+  {
+    frameworkCode: "OMAN-CYBER",
+    controlCode: "OMAN-CYBER-3",
+    controlName: "Incident Response and Reporting",
+    category: "Incident Response",
+    description:
+      "Maintain incident response capability and report significant incidents to the National Cybersecurity Centre.",
+    requirement:
+      "Operate a tested incident response plan and report material cyber incidents through official channels.",
+    applicability: "Government and regulated organizations in Oman.",
+  },
+  // Oman - PDPL
+  {
+    frameworkCode: "OM-PDPL",
+    controlCode: "OM-PDPL-1",
+    controlName: "Consent and Lawful Basis",
+    category: "Lawful Basis",
+    description:
+      "Processing requires consent or another lawful basis, for specified purposes and with transparency.",
+    requirement:
+      "Maintain consent and lawful-basis records and publish clear privacy notices.",
+    applicability: "Controllers and processors in Oman.",
+  },
+  {
+    frameworkCode: "OM-PDPL",
+    controlCode: "OM-PDPL-2",
+    controlName: "Data Subject Rights",
+    category: "Data Subject Rights",
+    description:
+      "Data subjects may access, correct, delete, restrict, and object to processing.",
+    requirement:
+      "Operate rights-request workflows with identity verification and documented response timelines.",
+    applicability: "Controllers and processors in Oman.",
+  },
+  {
+    frameworkCode: "OM-PDPL",
+    controlCode: "OM-PDPL-3",
+    controlName: "Security, Transfers and Breach Notification",
+    category: "Security",
+    description:
+      "Apply security safeguards, regulate cross-border transfers, and notify authorities of breaches.",
+    requirement:
+      "Implement security measures, document transfer safeguards, and operate breach notification procedures.",
+    applicability: "Controllers and processors in Oman.",
+  },
+  // Kuwait - National Cybersecurity
+  {
+    frameworkCode: "KUWAIT-CYBER",
+    controlCode: "KUWAIT-CYBER-1",
+    controlName: "Cybersecurity Governance and Risk",
+    category: "Governance",
+    description:
+      "Establish cybersecurity governance, policies, and risk management for regulated entities.",
+    requirement:
+      "Maintain security policies, risk assessments, and assigned ownership with periodic review.",
+    applicability: "Public and regulated organizations in Kuwait.",
+  },
+  {
+    frameworkCode: "KUWAIT-CYBER",
+    controlCode: "KUWAIT-CYBER-2",
+    controlName: "Security Controls and Monitoring",
+    category: "Security Operations",
+    description:
+      "Implement technical controls for access, assets, logging, and continuous monitoring.",
+    requirement:
+      "Apply access control, patch management, logging, and vulnerability management controls.",
+    applicability: "Public and regulated organizations in Kuwait.",
+  },
+  {
+    frameworkCode: "KUWAIT-CYBER",
+    controlCode: "KUWAIT-CYBER-3",
+    controlName: "Incident Response and Reporting",
+    category: "Incident Response",
+    description:
+      "Maintain incident response capability and report significant incidents to the National Cyber Security Center.",
+    requirement:
+      "Operate a tested incident response plan and report material incidents through official channels.",
+    applicability: "Public and regulated organizations in Kuwait.",
+  },
+  // Kuwait - CITRA Data Protection Regulations
+  {
+    frameworkCode: "KW-DPPR",
+    controlCode: "KW-DPPR-1",
+    controlName: "Consent and Privacy Notice",
+    category: "Lawful Basis",
+    description:
+      "Personal data processing requires consent or a permitted basis with clear notices.",
+    requirement:
+      "Maintain consent records and publish privacy notices describing purposes, retention, and rights.",
+    applicability: "Controllers and processors in Kuwait.",
+  },
+  {
+    frameworkCode: "KW-DPPR",
+    controlCode: "KW-DPPR-2",
+    controlName: "Data Subject Rights",
+    category: "Data Subject Rights",
+    description:
+      "Data subjects may access, correct, delete, and restrict processing of their personal data.",
+    requirement:
+      "Operate rights-request workflows with identity verification and documented response timelines.",
+    applicability: "Controllers and processors in Kuwait.",
+  },
+  {
+    frameworkCode: "KW-DPPR",
+    controlCode: "KW-DPPR-3",
+    controlName: "Security and Breach Notification",
+    category: "Security",
+    description:
+      "Apply security safeguards and notify the regulator of personal data breaches.",
+    requirement:
+      "Implement technical and organisational security measures and maintain breach reporting procedures.",
+    applicability: "Controllers and processors in Kuwait.",
+  },
+  // Egypt - PDPL
+  {
+    frameworkCode: "EGYPT-PDPL",
+    controlCode: "EGYPT-PDPL-1",
+    controlName: "Lawful Basis, Consent and Licensing",
+    category: "Lawful Basis",
+    description:
+      "Processing requires consent or a statutory basis, with licensing or permits where required by the Data Protection Center.",
+    requirement:
+      "Maintain consent and lawful-basis records and obtain required licences for regulated processing activities.",
+    applicability: "Controllers and processors in Egypt.",
+  },
+  {
+    frameworkCode: "EGYPT-PDPL",
+    controlCode: "EGYPT-PDPL-2",
+    controlName: "Data Subject Rights",
+    category: "Data Subject Rights",
+    description:
+      "Data subjects may access, correct, erase, restrict, and object to processing.",
+    requirement:
+      "Operate rights-request workflows with identity verification and documented response timelines.",
+    applicability: "Controllers and processors in Egypt.",
+  },
+  {
+    frameworkCode: "EGYPT-PDPL",
+    controlCode: "EGYPT-PDPL-3",
+    controlName: "Cross-Border Transfers and Security",
+    category: "Data Transfer",
+    description:
+      "Cross-border transfers require a licence or adequate safeguards; controllers must implement security measures.",
+    requirement:
+      "Document transfer safeguards or licences and apply security and breach notification controls.",
+    applicability: "Controllers and processors in Egypt.",
+  },
+  // Jordan - PDPL
+  {
+    frameworkCode: "JO-PDPL",
+    controlCode: "JO-PDPL-1",
+    controlName: "Lawful Processing and Consent",
+    category: "Lawful Basis",
+    description:
+      "Processing requires consent or another lawful basis with purpose limitation and transparency.",
+    requirement:
+      "Maintain consent and lawful-basis records and publish clear privacy notices.",
+    applicability: "Controllers and processors in Jordan.",
+  },
+  {
+    frameworkCode: "JO-PDPL",
+    controlCode: "JO-PDPL-2",
+    controlName: "Data Subject Rights",
+    category: "Data Subject Rights",
+    description:
+      "Data subjects may access, correct, delete, restrict, and object to processing.",
+    requirement:
+      "Operate rights-request workflows with identity verification and documented response timelines.",
+    applicability: "Controllers and processors in Jordan.",
+  },
+  {
+    frameworkCode: "JO-PDPL",
+    controlCode: "JO-PDPL-3",
+    controlName: "Security, Transfers and Breach Notification",
+    category: "Security",
+    description:
+      "Apply security safeguards, regulate cross-border transfers, and notify authorities of breaches.",
+    requirement:
+      "Implement security measures, document transfer safeguards, and maintain breach notification procedures.",
+    applicability: "Controllers and processors in Jordan.",
   },
 ];
 

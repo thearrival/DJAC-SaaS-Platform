@@ -1244,7 +1244,7 @@ export default function ReportCenter() {
                       </h2>
                     </div>
                   </div>
-                  <div className="space-y-1 text-sm text-muted-foreground sm:text-right">
+                  <div className="space-y-1 text-sm text-muted-foreground sm:text-end">
                     <div>
                       {t("reportCenter.toastReportId", "Report ID")}:{" "}
                       {result.reportId}

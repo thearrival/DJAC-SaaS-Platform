@@ -2970,10 +2970,7 @@ export default function VendorAssessment() {
   };
 
   return (
-    <div
-      dir={direction}
-      className={`djac-page ${direction === "rtl" ? "text-right" : "text-left"}`}
-    >
+    <div dir={direction} className="djac-page text-start">
       <div className="max-w-6xl mx-auto w-full">
         {/* Header */}
         <div
@@ -3654,7 +3651,7 @@ export default function VendorAssessment() {
                           {infrastructure.otherCloudProviders.map(provider => (
                             <Badge
                               key={`cloud-provider-${provider}`}
-                              className="bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 gap-1 pr-1"
+                              className="bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 gap-1 pe-1"
                             >
                               <span>{provider}</span>
                               <Tooltip>
@@ -3665,7 +3662,7 @@ export default function VendorAssessment() {
                                     onClick={() =>
                                       removeOtherCloudProvider(provider)
                                     }
-                                    className="ml-1 inline-flex h-5 w-5 items-center justify-center rounded-full text-gray-600 dark:text-gray-400 transition-colors hover:bg-gray-200 dark:hover:bg-gray-700 hover:text-gray-900 dark:hover:text-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-400"
+                                    className="ms-1 inline-flex h-5 w-5 items-center justify-center rounded-full text-gray-600 dark:text-gray-400 transition-colors hover:bg-gray-200 dark:hover:bg-gray-700 hover:text-gray-900 dark:hover:text-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-400"
                                   >
                                     <X className="h-3 w-3" aria-hidden="true" />
                                   </button>
@@ -3806,7 +3803,7 @@ export default function VendorAssessment() {
                             location => (
                               <Badge
                                 key={`hosting-location-${location}`}
-                                className="bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 gap-1 pr-1"
+                                className="bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 gap-1 pe-1"
                               >
                                 <span>{location}</span>
                                 <Tooltip>
@@ -3817,7 +3814,7 @@ export default function VendorAssessment() {
                                       onClick={() =>
                                         removeOtherDataHostingLocation(location)
                                       }
-                                      className="ml-1 inline-flex h-5 w-5 items-center justify-center rounded-full text-gray-600 dark:text-gray-400 transition-colors hover:bg-gray-200 dark:hover:bg-gray-700 hover:text-gray-900 dark:hover:text-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-400"
+                                      className="ms-1 inline-flex h-5 w-5 items-center justify-center rounded-full text-gray-600 dark:text-gray-400 transition-colors hover:bg-gray-200 dark:hover:bg-gray-700 hover:text-gray-900 dark:hover:text-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-400"
                                     >
                                       <X
                                         className="h-3 w-3"
@@ -4113,7 +4110,7 @@ export default function VendorAssessment() {
             {/* Required Fields Notice */}
             {!formComplete && (
               <div
-                className="rounded-lg border-l-4 border-yellow-400 dark:border-yellow-600 bg-yellow-50 dark:bg-yellow-950/30 p-4"
+                className="rounded-lg border-s-4 border-yellow-400 dark:border-yellow-600 bg-yellow-50 dark:bg-yellow-950/30 p-4"
                 role="alert"
               >
                 <div className="flex items-center gap-2">

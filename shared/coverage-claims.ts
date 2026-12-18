@@ -30,13 +30,13 @@
 
 export const COVERAGE = {
   /** Countries/territories with at least one framework pack. */
-  jurisdictions: 30,
+  jurisdictions: 31,
   /** Cross-border/supranational scopes, reported separately. */
   supranationalScopes: 4,
   /** Framework packs with curated, profile-aware detail. */
-  frameworkPacks: 107,
+  frameworkPacks: 108,
   /** Frameworks with control-level detail (assessment engine coverage). */
-  controlFrameworks: 46,
+  controlFrameworks: 56,
 } as const;
 
 /**

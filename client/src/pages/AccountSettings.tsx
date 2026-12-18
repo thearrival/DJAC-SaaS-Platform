@@ -80,7 +80,7 @@ function PasswordInput({
         onChange={e => onChange(e.target.value)}
         placeholder={placeholder}
         autoComplete={autoComplete}
-        className="pr-9"
+        className="pe-9"
       />
       <button
         type="button"
@@ -289,7 +289,7 @@ function ProfileTab() {
           </div>
           <Button type="submit" disabled={updateMut.isPending}>
             {updateMut.isPending ? (
-              <Loader2 size={14} className="animate-spin mr-2" />
+              <Loader2 size={14} className="animate-spin me-2" />
             ) : null}
             {t("accountSettings.saveProfile", "Save Profile")}
           </Button>
@@ -386,7 +386,7 @@ function PasswordTab() {
             disabled={changePwMut.isPending || !current || !next || !confirm}
           >
             {changePwMut.isPending ? (
-              <Loader2 size={14} className="animate-spin mr-2" />
+              <Loader2 size={14} className="animate-spin me-2" />
             ) : null}
             {t("accountSettings.updatePassword", "Update Password")}
           </Button>
@@ -503,7 +503,7 @@ function SecurityTab() {
           </span>
           {mfaEnabled ? (
             <Badge>
-              <ShieldCheck size={12} className="mr-1" />
+              <ShieldCheck size={12} className="me-1" />
               {t("accountSettings.2faActive", "Active")}
             </Badge>
           ) : (
@@ -529,9 +529,9 @@ function SecurityTab() {
               disabled={setupMut.isPending}
             >
               {setupMut.isPending ? (
-                <Loader2 size={14} className="animate-spin mr-2" />
+                <Loader2 size={14} className="animate-spin me-2" />
               ) : (
-                <QrCode size={14} className="mr-2" />
+                <QrCode size={14} className="me-2" />
               )}
               {t("accountSettings.2faSetup", "Set Up 2FA")}
             </Button>
@@ -585,7 +585,7 @@ function SecurityTab() {
                 disabled={code.length !== 6 || confirmMut.isPending}
               >
                 {confirmMut.isPending ? (
-                  <Loader2 size={14} className="animate-spin mr-2" />
+                  <Loader2 size={14} className="animate-spin me-2" />
                 ) : null}
                 {t("accountSettings.2faVerify", "Verify & Enable")}
               </Button>
@@ -641,9 +641,9 @@ function SecurityTab() {
             </p>
             <Button variant="outline" size="sm" onClick={copyBackupCodes}>
               {copied ? (
-                <Check size={14} className="mr-2 text-green-500" />
+                <Check size={14} className="me-2 text-green-500" />
               ) : (
-                <Copy size={14} className="mr-2" />
+                <Copy size={14} className="me-2" />
               )}
               {copied
                 ? t("accountSettings.copied", "Copied!")
@@ -661,7 +661,7 @@ function SecurityTab() {
             <AlertDialog>
               <AlertDialogTrigger asChild>
                 <Button variant="destructive">
-                  <ShieldOff size={14} className="mr-2" />
+                  <ShieldOff size={14} className="me-2" />
                   {t("accountSettings.2faDisable", "Disable 2FA")}
                 </Button>
               </AlertDialogTrigger>
@@ -708,7 +708,7 @@ function SecurityTab() {
                     className="bg-destructive hover:bg-destructive/90"
                   >
                     {disableMut.isPending ? (
-                      <Loader2 size={14} className="animate-spin mr-2" />
+                      <Loader2 size={14} className="animate-spin me-2" />
                     ) : null}
                     {t("accountSettings.2faDisableConfirm", "Yes, disable 2FA")}
                   </AlertDialogAction>
@@ -822,9 +822,9 @@ function PreferencesTab() {
             disabled={tourRestarted}
           >
             {tourRestarted ? (
-              <Check size={14} className="mr-2 text-green-500" />
+              <Check size={14} className="me-2 text-green-500" />
             ) : (
-              <PlayCircle size={14} className="mr-2" />
+              <PlayCircle size={14} className="me-2" />
             )}
             {tourRestarted
               ? t("accountSettings.tourPending", "Tour queued...")

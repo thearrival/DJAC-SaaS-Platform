@@ -190,7 +190,7 @@ function AuditTrailTab() {
           size="sm"
           onClick={() => auditQuery.refetch()}
         >
-          <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
+          <RefreshCw className="me-1.5 h-3.5 w-3.5" />
           {t("superAdmin.refresh", "Refresh")}
         </Button>
         <Button
@@ -213,7 +213,7 @@ function AuditTrailTab() {
             );
           }}
         >
-          <Download className="mr-1.5 h-3.5 w-3.5" />
+          <Download className="me-1.5 h-3.5 w-3.5" />
           {t("superAdmin.audit.exportCsv", "Export CSV")}
         </Button>
         <span className="text-xs text-muted-foreground">
@@ -229,19 +229,19 @@ function AuditTrailTab() {
         <table className="w-full text-xs">
           <thead className="bg-muted/50 text-muted-foreground">
             <tr>
-              <th className="px-3 py-2 text-left font-medium w-[140px]">
+              <th className="px-3 py-2 text-start font-medium w-[140px]">
                 {t("superAdmin.audit.colTimestamp", "Timestamp")}
               </th>
-              <th className="px-3 py-2 text-left font-medium">
+              <th className="px-3 py-2 text-start font-medium">
                 {t("superAdmin.audit.colCategory", "Category")}
               </th>
-              <th className="px-3 py-2 text-left font-medium">
+              <th className="px-3 py-2 text-start font-medium">
                 {t("superAdmin.audit.colAction", "Action")}
               </th>
-              <th className="px-3 py-2 text-left font-medium">
+              <th className="px-3 py-2 text-start font-medium">
                 {t("superAdmin.audit.colTarget", "Target")}
               </th>
-              <th className="px-3 py-2 text-left font-medium">
+              <th className="px-3 py-2 text-start font-medium">
                 {t("superAdmin.audit.colRole", "Actor Role")}
               </th>
               <th className="px-3 py-2 text-center font-medium w-[70px]">
@@ -511,7 +511,7 @@ function RoleManagementTab() {
               "superAdmin.roles.searchPlaceholder",
               "Search users…"
             )}
-            className="h-8 w-44 pl-8 text-xs"
+            className="h-8 w-44 ps-8 text-xs"
           />
         </div>
         <Button
@@ -519,7 +519,7 @@ function RoleManagementTab() {
           size="sm"
           onClick={() => usersQuery.refetch()}
         >
-          <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
+          <RefreshCw className="me-1.5 h-3.5 w-3.5" />
           {t("superAdmin.refresh", "Refresh")}
         </Button>
       </div>
@@ -528,19 +528,19 @@ function RoleManagementTab() {
         <table className="w-full text-sm">
           <thead className="bg-muted/50 text-xs uppercase text-muted-foreground">
             <tr>
-              <th className="px-4 py-2 text-left font-medium">
+              <th className="px-4 py-2 text-start font-medium">
                 {t("companyDash.colName", "Name")}
               </th>
-              <th className="px-4 py-2 text-left font-medium">
+              <th className="px-4 py-2 text-start font-medium">
                 {t("companyDash.colEmail", "Email")}
               </th>
-              <th className="px-4 py-2 text-left font-medium">
+              <th className="px-4 py-2 text-start font-medium">
                 {t("superAdmin.roles.lastSeen", "Last Signed In")}
               </th>
-              <th className="px-4 py-2 text-left font-medium">
+              <th className="px-4 py-2 text-start font-medium">
                 {t("companyDash.colCurrentRole", "Current Role")}
               </th>
-              <th className="px-4 py-2 text-left font-medium">
+              <th className="px-4 py-2 text-start font-medium">
                 {t("companyDash.colAssignRole", "Assign Role")}
               </th>
             </tr>
@@ -617,7 +617,7 @@ function RoleManagementTab() {
                     >
                       <SelectTrigger className="h-7 w-44 text-xs">
                         <SelectValue />
-                        <ChevronDown className="ml-auto h-3 w-3 opacity-50" />
+                        <ChevronDown className="ms-auto h-3 w-3 opacity-50" />
                       </SelectTrigger>
                       <SelectContent>
                         {Object.entries(ROLE_LABELS).map(([v, l]) => (
@@ -635,7 +635,7 @@ function RoleManagementTab() {
         </table>
       </div>
       {!usersQuery.isLoading && users.length > 0 && (
-        <p className="text-xs text-muted-foreground text-right">
+        <p className="text-xs text-muted-foreground text-end">
           {userSearch
             ? `${filteredUsers.length} / ${users.length} users match`
             : `${users.length} user${users.length === 1 ? "" : "s"} total`}
@@ -678,7 +678,7 @@ function SystemHealthTab() {
           size="sm"
           onClick={() => readinessQuery.refetch()}
         >
-          <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
+          <RefreshCw className="me-1.5 h-3.5 w-3.5" />
           {t("superAdmin.refresh", "Refresh")}
         </Button>
       </div>

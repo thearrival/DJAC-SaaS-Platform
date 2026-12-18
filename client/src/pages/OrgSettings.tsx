@@ -304,13 +304,13 @@ export default function OrgSettings() {
             variant="outline"
             className={`text-xs px-2.5 py-1 ${PLAN_COLORS[org.plan] ?? ""}`}
           >
-            <CreditCard size={11} className="mr-1.5" />
+            <CreditCard size={11} className="me-1.5" />
             {t(
               `orgSettings.plan.${org.plan}`,
               PLAN_LABELS[org.plan] ?? org.plan
             )}
             {trial !== null && (
-              <span className="ml-1.5 opacity-75">
+              <span className="ms-1.5 opacity-75">
                 ·{" "}
                 {t("orgSettings.daysLeft", "{days}d left").replace(
                   "{days}",
@@ -401,7 +401,7 @@ export default function OrgSettings() {
                       }
                     )}
                     {trial !== null && trial <= 7 && (
-                      <span className="ml-2 text-amber-600 dark:text-amber-400 text-xs font-semibold">
+                      <span className="ms-2 text-amber-600 dark:text-amber-400 text-xs font-semibold">
                         ({trial}d remaining)
                       </span>
                     )}

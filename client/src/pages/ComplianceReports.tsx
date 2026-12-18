@@ -130,13 +130,13 @@ function SummaryCard({
             <Icon className="w-3.5 h-3.5" />
           </div>
           {label}
-          <Badge variant="outline" className="ml-auto text-xs">
+          <Badge variant="outline" className="ms-auto text-xs">
             {total}
           </Badge>
           {href && (
             <Link
               href={href}
-              className="text-muted-foreground hover:text-primary transition-colors ml-0.5"
+              className="text-muted-foreground hover:text-primary transition-colors ms-0.5"
               onClick={(e: React.MouseEvent) => e.stopPropagation()}
             >
               <ArrowRight className="w-3.5 h-3.5" />
@@ -330,7 +330,7 @@ export default function ComplianceReports() {
               "Org-wide compliance snapshot and module-level data export"
             )}
             {summary?.generatedAt && (
-              <span className="ml-2 opacity-60">
+              <span className="ms-2 opacity-60">
                 · {t("reports.asOf", "as of")}{" "}
                 {new Date(summary.generatedAt).toLocaleString(
                   storedLocaleTag()
@@ -534,7 +534,7 @@ export default function ComplianceReports() {
                   value={rowSearch}
                   onChange={e => setRowSearch(e.target.value)}
                   placeholder={t("reports.searchRows", "Search rows…")}
-                  className="h-8 pl-8 text-xs w-44"
+                  className="h-8 ps-8 text-xs w-44"
                 />
               </div>
               <Select
@@ -603,7 +603,7 @@ export default function ComplianceReports() {
                     {Object.keys(displayRows[0]).map(col => (
                       <th
                         key={col}
-                        className="text-left font-semibold px-4 py-2 whitespace-nowrap text-muted-foreground"
+                        className="text-start font-semibold px-4 py-2 whitespace-nowrap text-muted-foreground"
                       >
                         {col}
                       </th>

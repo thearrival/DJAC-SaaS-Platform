@@ -195,16 +195,16 @@ function DeadlineCard({
 
   return (
     <Card
-      className={`transition-opacity ${isCompleted ? "opacity-60" : ""} border-l-4 ${
+      className={`transition-opacity ${isCompleted ? "opacity-60" : ""} border-s-4 ${
         isOverdue && !isCompleted
-          ? "border-l-red-500"
+          ? "border-s-red-500"
           : days <= 7 && !isCompleted
-            ? "border-l-orange-500"
+            ? "border-s-orange-500"
             : days <= 30 && !isCompleted
-              ? "border-l-yellow-500"
+              ? "border-s-yellow-500"
               : isCompleted
-                ? "border-l-emerald-500"
-                : "border-l-blue-500"
+                ? "border-s-emerald-500"
+                : "border-s-blue-500"
       }`}
     >
       <CardContent className="pt-4 pb-3 px-4">
@@ -247,7 +247,7 @@ function DeadlineCard({
           {/* Days counter */}
           {!isCompleted && (
             <div
-              className={`shrink-0 text-right text-xs font-bold tabular-nums ${
+              className={`shrink-0 text-end text-xs font-bold tabular-nums ${
                 isOverdue
                   ? "text-red-500"
                   : days <= 7
@@ -651,7 +651,7 @@ export default function ComplianceCalendar() {
                       {orgMembersQuery.data?.map(member => (
                         <SelectItem key={member.id} value={String(member.id)}>
                           {member.name || member.email}
-                          <span className="ml-1.5 text-xs text-muted-foreground capitalize">
+                          <span className="ms-1.5 text-xs text-muted-foreground capitalize">
                             {member.role.replace("_", " ")}
                           </span>
                         </SelectItem>
@@ -728,7 +728,7 @@ export default function ComplianceCalendar() {
               >
                 {createMutation.isPending ? (
                   <>
-                    <LoaderCircle className="h-3.5 w-3.5 animate-spin mr-1.5" />
+                    <LoaderCircle className="h-3.5 w-3.5 animate-spin me-1.5" />
                     {t("calendar.saving", "Saving...")}
                   </>
                 ) : (
@@ -836,7 +836,7 @@ export default function ComplianceCalendar() {
             {summary?.upcoming ? (
               <Badge
                 variant="secondary"
-                className="ml-1.5 h-4 px-1.5 text-[10px]"
+                className="ms-1.5 h-4 px-1.5 text-[10px]"
               >
                 {summary.upcoming}
               </Badge>
@@ -845,7 +845,7 @@ export default function ComplianceCalendar() {
           <TabsTrigger value="overdue">
             {t("calendar.tabOverdue", "Overdue")}
             {summary?.overdue ? (
-              <Badge className="ml-1.5 h-4 px-1.5 text-[10px] bg-red-500 hover:bg-red-500">
+              <Badge className="ms-1.5 h-4 px-1.5 text-[10px] bg-red-500 hover:bg-red-500">
                 {summary.overdue}
               </Badge>
             ) : null}

@@ -188,7 +188,7 @@ function HeatMap({ risks }: { risks: RiskRow[] }) {
           <table className="border-collapse text-xs">
             <thead>
               <tr>
-                <th className="w-16 text-right pr-2 pb-1 text-muted-foreground font-normal">
+                <th className="w-16 text-end pe-2 pb-1 text-muted-foreground font-normal">
                   {t("risk.impact", "Impact")} ↑
                 </th>
                 {[1, 2, 3, 4, 5].map(l => (
@@ -204,7 +204,7 @@ function HeatMap({ risks }: { risks: RiskRow[] }) {
             <tbody>
               {[5, 4, 3, 2, 1].map(imp => (
                 <tr key={imp}>
-                  <td className="text-right pr-2 py-0.5 text-muted-foreground font-medium w-16">
+                  <td className="text-end pe-2 py-0.5 text-muted-foreground font-medium w-16">
                     {imp}
                   </td>
                   {[1, 2, 3, 4, 5].map(l => {
@@ -324,7 +324,7 @@ function RiskCard({
   };
 
   return (
-    <Card className={`border-l-4 ${col.border}`}>
+    <Card className={`border-s-4 ${col.border}`}>
       <CardContent className="pt-4 pb-3 px-4">
         <div className="flex items-start justify-between gap-2">
           <div className="flex-1 min-w-0">
@@ -1007,14 +1007,14 @@ export default function RiskRegister() {
           </p>
         </div>
         <Button onClick={openNew} className="shrink-0">
-          <Plus size={14} className="mr-1" />
+          <Plus size={14} className="me-1" />
           {t("risk.addRisk", "Add Risk")}
         </Button>
       </div>
 
       {hasLoadError && (
         <Card className="border-destructive/40 bg-destructive/5">
-          <CardContent className="flex flex-col gap-3 py-4 text-center sm:flex-row sm:items-center sm:justify-between sm:text-left">
+          <CardContent className="flex flex-col gap-3 py-4 text-center sm:flex-row sm:items-center sm:justify-between sm:text-start">
             <p className="text-sm text-muted-foreground">
               {loadErrorMessage ??
                 t("risk.loadError", "Failed to load risk register data.")}

@@ -79,7 +79,7 @@ export function GlobalCoverageExplorer() {
               "Search frameworks, authorities, jurisdictions…"
             )}
             aria-label={t("home.coverageSearch", "Search frameworks")}
-            className="w-full rounded-lg border border-white/10 bg-white/5 py-2.5 pl-9 pr-3 text-sm text-white placeholder:text-slate-500 focus:border-cyan-400/50 focus:outline-none"
+            className="w-full rounded-lg border border-white/10 bg-white/5 py-2.5 ps-9 pe-3 text-sm text-white placeholder:text-slate-500 focus:border-cyan-400/50 focus:outline-none"
           />
         </div>
         <div className="flex flex-wrap gap-1.5">
@@ -115,7 +115,7 @@ export function GlobalCoverageExplorer() {
               key={f.code}
               type="button"
               onClick={() => setOpen(isOpen ? null : f.code)}
-              className="group flex flex-col rounded-xl border border-white/10 bg-white/[0.03] p-4 text-left transition hover:border-cyan-400/40 hover:bg-white/[0.06]"
+              className="group flex flex-col rounded-xl border border-white/10 bg-white/[0.03] p-4 text-start transition hover:border-cyan-400/40 hover:bg-white/[0.06]"
               aria-expanded={isOpen}
             >
               <div className="flex items-start justify-between gap-2">

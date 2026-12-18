@@ -126,7 +126,7 @@ export function RecommendationCard({
             <div className="flex flex-wrap gap-1.5">
               {data.frameworks.map(fw => (
                 <Badge key={fw.code} variant="outline" className="text-xs">
-                  <Zap size={10} className="mr-1 text-amber-500" />
+                  <Zap size={10} className="me-1 text-amber-500" />
                   {fw.code}
                 </Badge>
               ))}

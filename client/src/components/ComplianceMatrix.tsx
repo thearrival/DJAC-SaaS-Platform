@@ -198,7 +198,7 @@ export function ComplianceMatrix() {
         <table className="w-full text-xs">
           <thead>
             <tr className="border-b border-border">
-              <th className="text-left py-2 px-2 text-muted-foreground font-mono uppercase tracking-wider text-[10px]">
+              <th className="text-start py-2 px-2 text-muted-foreground font-mono uppercase tracking-wider text-[10px]">
                 {copy.control}
               </th>
               {[

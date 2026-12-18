@@ -917,6 +917,18 @@ export const GLOBAL_FRAMEWORK_PACKS: GlobalFrameworkPack[] = [
     authority: "Egyptian Data Protection Center",
   },
   {
+    code: "JO-PDPL",
+    name: "Jordan Personal Data Protection Law",
+    region: "Middle East",
+    jurisdiction: "Jordan",
+    category: "privacy",
+    description:
+      "Jordanian personal data protection law (Law No. 24 of 2023) governing processing, rights, and transfers.",
+    scope: "Data controllers and processors in Jordan.",
+    authority:
+      "Ministry of Digital Economy and Entrepreneurship / Data Protection Council",
+  },
+  {
     code: "AU-CYBER-PRIVACY",
     name: "African Union Cyber Security and Personal Data Protection Convention",
     region: "Africa",

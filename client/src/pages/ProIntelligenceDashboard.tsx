@@ -181,7 +181,7 @@ function StatTile({
         style={{
           position: "absolute",
           top: -30,
-          right: -30,
+          insetInlineEnd: -30,
           width: 90,
           height: 90,
           background: `${color}18`,
@@ -201,11 +201,11 @@ function StatTile({
       >
         <span
           style={{
-            fontSize: 9,
+            fontSize: 10.5,
             fontWeight: 800,
-            color: `${color}CC`,
+            color: color,
             textTransform: "uppercase",
-            letterSpacing: "0.11em",
+            letterSpacing: "0.08em",
           }}
         >
           {label}
@@ -256,10 +256,10 @@ function StatTile({
         {sublabel && (
           <span
             style={{
-              fontSize: 9,
+              fontSize: 10.5,
               color: "var(--djac-muted)",
               lineHeight: 1.4,
-              maxWidth: "70%",
+              maxWidth: "72%",
             }}
           >
             {sublabel}
@@ -273,7 +273,7 @@ function StatTile({
           style={{
             position: "absolute",
             bottom: 10,
-            right: 11,
+            insetInlineEnd: 11,
             width: 7,
             height: 7,
             borderRadius: "50%",
@@ -394,9 +394,11 @@ function ThreatBar({ level, isDark }: { level: ThreatLevel; isDark: boolean }) {
 
 // ── Ticker Tape with edge gradient fades ──────────────────────────────────────
 function TickerTape({ isDark, color }: { isDark: boolean; color: string }) {
+  const { t } = useLocale();
   const items = [...TICKER_ITEMS, ...TICKER_ITEMS];
   return (
     <div
+      dir="ltr"
       style={{
         background: isDark ? "rgba(0,247,255,0.04)" : "rgba(2,132,199,0.04)",
         border: `1px solid ${color}20`,
@@ -439,7 +441,7 @@ function TickerTape({ isDark, color }: { isDark: boolean; color: string }) {
             whiteSpace: "nowrap",
           }}
         >
-          REG FEED
+          {t("proIntel.tickerLabel", "REG FEED")}
         </span>
       </div>
       {/* Scrolling wrapper with edge fades */}
@@ -620,7 +622,7 @@ function FrameworkRadar({ C, isDark }: { C: Colors; isDark: boolean }) {
         <span
           style={{ fontSize: 11.5, fontWeight: 800, color: "var(--djac-text)" }}
         >
-          Framework Coverage
+          {t("proIntel.cardFrameworkCoverage", "Framework Coverage")}
         </span>
         <div style={{ flex: 1, height: 1, background: `${C.cyan}15` }} />
         <span
@@ -634,7 +636,7 @@ function FrameworkRadar({ C, isDark }: { C: Colors; isDark: boolean }) {
             padding: "2px 8px",
           }}
         >
-          RADAR
+          {t("proIntel.radarBadge", "RADAR")}
         </span>
       </div>
       <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
@@ -829,6 +831,7 @@ function AIJobsActivity({
   isDark: boolean;
   jobCount: number;
 }) {
+  const { t } = useLocale();
   const bars = useRef<number[]>(
     Array.from({ length: 14 }, () => Math.floor(Math.random() * 70 + 20))
   );
@@ -862,7 +865,7 @@ function AIJobsActivity({
         <span
           style={{ fontSize: 11.5, fontWeight: 800, color: "var(--djac-text)" }}
         >
-          AI Pipeline Activity (illustrative)
+          {t("proIntel.aiActivityTitle", "AI Pipeline Activity (illustrative)")}
         </span>
         <div style={{ flex: 1, height: 1, background: `${C.purple}15` }} />
         {jobCount > 0 && (
@@ -1105,15 +1108,30 @@ const ProIntelligenceDashboard = memo(function ProIntelligenceDashboard() {
 
   const C: Colors = useMemo(
     () => ({
-      cyan: isDark ? "#00d2ff" : "#00d2ff",
-      green: isDark ? "#10b981" : "#10b981",
-      orange: isDark ? "#f59e0b" : "#f59e0b",
-      purple: isDark ? "#d900ff" : "#d900ff",
-      red: isDark ? "#ef4444" : "#ef4444",
-      yellow: isDark ? "#f59e0b" : "#f59e0b",
+      // Neon accents on dark; deeper, WCAG-friendlier tones on light so text
+      // and KPI values remain legible on white surfaces.
+      cyan: isDark ? "#00d2ff" : "#0369a1",
+      green: isDark ? "#10b981" : "#047857",
+      orange: isDark ? "#f59e0b" : "#b45309",
+      purple: isDark ? "#d900ff" : "#7e22ce",
+      red: isDark ? "#ef4444" : "#b91c1c",
+      yellow: isDark ? "#f59e0b" : "#a16207",
     }),
     [isDark]
   );
+
+  // Theme-aware surfaces/text for the inline-styled panels/chips.
+  const surfaceBg = isDark ? "rgba(2,10,25,0.55)" : "rgba(255,255,255,0.92)";
+  const chipBg = isDark ? "rgba(2,10,25,0.5)" : "rgba(255,255,255,0.88)";
+  const panelText = isDark ? "#dbeafe" : "#0f172a";
+  const softText = isDark ? "#cfe3ff" : "#1e293b";
+  const mutedText = isDark ? "#9fb4d4" : "#475569";
+  const labelText = isDark ? "#94a3b8" : "#64748b";
+  const chipBorder = isDark
+    ? "rgba(148,163,184,0.3)"
+    : "rgba(100,116,139,0.35)";
+  const dangerText = isDark ? "#fca5a5" : "#b91c1c";
+  const dangerAccent = isDark ? "#f87171" : "#b91c1c";
 
   // Live data
   const jobsQuery = trpc.ai.listAssessmentJobs.useQuery(undefined, {
@@ -1751,7 +1769,11 @@ const ProIntelligenceDashboard = memo(function ProIntelligenceDashboard() {
                   label: t("proIntel.badgePulse", "Reg Pulse"),
                   color: C.orange,
                 },
-                { icon: Shield, label: "Radar", color: C.purple },
+                {
+                  icon: Shield,
+                  label: t("proIntel.navRadar", "Radar"),
+                  color: C.purple,
+                },
               ] as const
             ).map(({ icon: Icon, label, color }) => (
               <span
@@ -1883,7 +1905,7 @@ const ProIntelligenceDashboard = memo(function ProIntelligenceDashboard() {
           }}
         >
           <StatTile
-            label="Frameworks Monitored"
+            label={t("proIntel.kpiFrameworks", "Frameworks Monitored")}
             value={6}
             icon={Shield}
             color={C.cyan}
@@ -1892,35 +1914,38 @@ const ProIntelligenceDashboard = memo(function ProIntelligenceDashboard() {
             sparkValues={[60, 75, 55, 90, 70, 85, 80, 65, 92, 78]}
           />
           <StatTile
-            label="Active Corridors"
+            label={t("proIntel.kpiActiveCorridors", "Active Corridors")}
             value={7}
             icon={Globe2}
             color={C.green}
             isDark={isDark}
-            sublabel="Sino-Gulf cross-border routes"
+            sublabel={t(
+              "proIntel.kpiCorridorsSub",
+              "Sino-Gulf cross-border routes"
+            )}
             sparkValues={[80, 65, 90, 72, 85, 60, 95, 70, 88, 75]}
           />
           <StatTile
-            label="Compliance Gaps"
+            label={t("vendorDetail.gapsTitle", "Compliance Gaps")}
             value={gapCount}
             icon={AlertTriangle}
             color={C.orange}
             isDark={isDark}
             sublabel={
               gapCount === 0
-                ? "No critical gaps detected"
-                : "Critical / High severity"
+                ? t("proIntel.kpiGapsNone", "No critical gaps detected")
+                : t("proIntel.kpiGapsSeverity", "Critical / High severity")
             }
             pulse={gapCount > 0}
             sparkValues={[30, 45, 20, 60, 35, 50, 25, 40, 55, 30]}
           />
           <StatTile
-            label="AI Jobs Running"
+            label={t("proIntel.kpiJobs", "AI Jobs Running")}
             value={liveJobCount}
             icon={Cpu}
             color={C.purple}
             isDark={isDark}
-            sublabel="Active pipeline assessments"
+            sublabel={t("proIntel.kpiJobsSub", "Active pipeline assessments")}
             pulse={liveJobCount > 0}
             sparkValues={[50, 70, 45, 80, 60, 75, 55, 85, 65, 90]}
           />
@@ -1945,7 +1970,7 @@ const ProIntelligenceDashboard = memo(function ProIntelligenceDashboard() {
               style={{
                 position: "absolute",
                 top: -30,
-                right: -30,
+                insetInlineEnd: -30,
                 width: 90,
                 height: 90,
                 background: `${C.green}18`,
@@ -1963,14 +1988,14 @@ const ProIntelligenceDashboard = memo(function ProIntelligenceDashboard() {
             >
               <span
                 style={{
-                  fontSize: 9,
+                  fontSize: 10.5,
                   fontWeight: 800,
-                  color: `${C.green}CC`,
+                  color: C.green,
                   textTransform: "uppercase",
-                  letterSpacing: "0.11em",
+                  letterSpacing: "0.08em",
                 }}
               >
-                Session Uptime
+                {t("proIntel.sessionUptime", "Session Uptime")}
               </span>
               <div
                 style={{
@@ -1999,14 +2024,14 @@ const ProIntelligenceDashboard = memo(function ProIntelligenceDashboard() {
             >
               {uptimeFmt}
             </span>
-            <span style={{ fontSize: 9, color: "var(--djac-muted)" }}>
-              hh:mm:ss · dashboard live
+            <span style={{ fontSize: 10.5, color: "var(--djac-muted)" }}>
+              {t("proIntel.sessionUptimeSub", "hh:mm:ss · dashboard live")}
             </span>
             <span
               style={{
                 position: "absolute",
                 bottom: 10,
-                right: 11,
+                insetInlineEnd: 11,
                 width: 7,
                 height: 7,
                 borderRadius: "50%",
@@ -2032,7 +2057,10 @@ const ProIntelligenceDashboard = memo(function ProIntelligenceDashboard() {
             icon={Globe2}
             label={t("proIntel.badgeGlobe", "Global Regulatory Network")}
             color={C.cyan}
-            sublabel="Regulatory hubs and cross-border corridors (illustrative sample corridors)"
+            sublabel={t(
+              "proIntel.subGlobe",
+              "Regulatory hubs and cross-border corridors (illustrative sample corridors)"
+            )}
           />
           <div
             style={{
@@ -2051,7 +2079,7 @@ const ProIntelligenceDashboard = memo(function ProIntelligenceDashboard() {
               {
                 v: globeKpis.corridors,
                 l: t("proIntel.kpiCorridors", "Corridors"),
-                c: "#94a3b8",
+                c: labelText,
               },
               {
                 v: globeKpis.cleared,
@@ -2073,7 +2101,7 @@ const ProIntelligenceDashboard = memo(function ProIntelligenceDashboard() {
                 <div style={{ fontSize: 20, fontWeight: 800, color: k.c }}>
                   {k.v}
                 </div>
-                <div style={{ fontSize: 10.5, color: "#94a3b8" }}>{k.l}</div>
+                <div style={{ fontSize: 10.5, color: labelText }}>{k.l}</div>
               </div>
             ))}
           </div>
@@ -2082,10 +2110,10 @@ const ProIntelligenceDashboard = memo(function ProIntelligenceDashboard() {
               style={{
                 marginBottom: 12,
                 border: `1px solid ${C.cyan}44`,
-                background: "rgba(2,10,25,0.55)",
+                background: surfaceBg,
                 borderRadius: 12,
                 padding: "12px 16px",
-                color: "#dbeafe",
+                color: panelText,
               }}
             >
               <div
@@ -2109,7 +2137,7 @@ const ProIntelligenceDashboard = memo(function ProIntelligenceDashboard() {
                   style={{
                     background: "transparent",
                     border: "none",
-                    color: "#9fb4d4",
+                    color: mutedText,
                     cursor: "pointer",
                     fontSize: 16,
                     lineHeight: 1,
@@ -2119,6 +2147,7 @@ const ProIntelligenceDashboard = memo(function ProIntelligenceDashboard() {
                 </button>
               </div>
               <div
+                className="pro-intel-grid"
                 style={{
                   display: "grid",
                   gridTemplateColumns:
@@ -2130,12 +2159,12 @@ const ProIntelligenceDashboard = memo(function ProIntelligenceDashboard() {
                   <div key={d.j}>
                     <div style={{ fontSize: 13, fontWeight: 600 }}>{d.j}</div>
                     <div style={{ fontSize: 12, color: C.cyan }}>
-                      {d.count} frameworks
+                      {d.count} {t("proIntel.frameworksUnit", "frameworks")}
                     </div>
                     <div
                       style={{
                         fontSize: 11,
-                        color: "#9fb4d4",
+                        color: mutedText,
                         marginTop: 4,
                       }}
                     >
@@ -2146,7 +2175,7 @@ const ProIntelligenceDashboard = memo(function ProIntelligenceDashboard() {
               </div>
               {compare.length === 2 ? (
                 <p
-                  style={{ margin: "10px 0 0", fontSize: 12, color: "#9fb4d4" }}
+                  style={{ margin: "10px 0 0", fontSize: 12, color: mutedText }}
                 >
                   {t("proIntel.shared", "Shared frameworks")}:{" "}
                   {sharedCodes.length ? sharedCodes.join(" · ") : "—"}
@@ -2156,7 +2185,7 @@ const ProIntelligenceDashboard = memo(function ProIntelligenceDashboard() {
                   style={{
                     margin: "8px 0 0",
                     fontSize: 11.5,
-                    color: "#94a3b8",
+                    color: labelText,
                   }}
                 >
                   {t(
@@ -2178,21 +2207,30 @@ const ProIntelligenceDashboard = memo(function ProIntelligenceDashboard() {
                 padding: "8px 14px",
                 borderRadius: 10,
                 border: `1px solid ${C.cyan}33`,
-                background: "rgba(2,10,25,0.5)",
+                background: chipBg,
                 fontSize: 12,
-                color: "#cfe3ff",
+                color: softText,
               }}
               aria-label={t("proIntel.regionSummary", "Region summary")}
             >
               <span style={{ color: C.cyan, fontWeight: 600 }}>
                 {regionFilter}
               </span>
-              <span>{regionSummary.hubs} hubs</span>
-              <span>{regionSummary.corridors} corridors</span>
-              <span>{regionSummary.frameworks} frameworks</span>
+              <span>
+                {regionSummary.hubs} {t("proIntel.kpiHubs", "Hubs")}
+              </span>
+              <span>
+                {regionSummary.corridors}{" "}
+                {t("proIntel.kpiCorridors", "Corridors")}
+              </span>
+              <span>
+                {regionSummary.frameworks}{" "}
+                {t("proIntel.frameworksUnit", "frameworks")}
+              </span>
             </div>
           )}
           <div
+            className="pro-intel-grid"
             style={{
               display: "grid",
               gridTemplateColumns: globeSel
@@ -2246,10 +2284,10 @@ const ProIntelligenceDashboard = memo(function ProIntelligenceDashboard() {
                       ? CORRIDOR_STATUS_META[globeSel.status].color
                       : C.cyan
                   }55`,
-                  background: "rgba(2,10,25,0.55)",
+                  background: surfaceBg,
                   borderRadius: 14,
                   padding: "18px 20px",
-                  color: "#dbeafe",
+                  color: panelText,
                 }}
               >
                 <div
@@ -2269,7 +2307,7 @@ const ProIntelligenceDashboard = memo(function ProIntelligenceDashboard() {
                       <CountUp
                         value={globeSel.value ?? selectedFrameworks.length}
                       />{" "}
-                      frameworks
+                      {t("proIntel.frameworksUnit", "frameworks")}
                     </span>
                   ) : globeSel.status ? (
                     <span
@@ -2289,7 +2327,7 @@ const ProIntelligenceDashboard = memo(function ProIntelligenceDashboard() {
                       marginInlineStart: "auto",
                       background: "transparent",
                       border: "none",
-                      color: "#9fb4d4",
+                      color: mutedText,
                       cursor: "pointer",
                       fontSize: 18,
                       lineHeight: 1,
@@ -2326,7 +2364,7 @@ const ProIntelligenceDashboard = memo(function ProIntelligenceDashboard() {
                           >
                             {f.code}
                           </span>
-                          <span style={{ color: "#9fb4d4" }}>{f.name}</span>
+                          <span style={{ color: mutedText }}>{f.name}</span>
                         </li>
                       ))}
                     </ul>
@@ -2337,7 +2375,7 @@ const ProIntelligenceDashboard = memo(function ProIntelligenceDashboard() {
                             fontSize: 11,
                             textTransform: "uppercase",
                             letterSpacing: "0.06em",
-                            color: "#94a3b8",
+                            color: labelText,
                             marginBottom: 6,
                           }}
                         >
@@ -2377,8 +2415,8 @@ const ProIntelligenceDashboard = memo(function ProIntelligenceDashboard() {
                                   borderRadius: 999,
                                   cursor: "pointer",
                                   border: "1px solid rgba(148,163,184,0.3)",
-                                  background: "rgba(2,10,25,0.5)",
-                                  color: "#9fb4d4",
+                                  background: chipBg,
+                                  color: mutedText,
                                 }}
                               >
                                 <span style={{ color: col }}>●</span> {id}
@@ -2398,7 +2436,7 @@ const ProIntelligenceDashboard = memo(function ProIntelligenceDashboard() {
                             fontSize: 11,
                             textTransform: "uppercase",
                             letterSpacing: "0.06em",
-                            color: "#94a3b8",
+                            color: labelText,
                           }}
                         >
                           {t("proIntel.dataCategories", "Data categories")}
@@ -2411,7 +2449,7 @@ const ProIntelligenceDashboard = memo(function ProIntelligenceDashboard() {
                     <p
                       style={{
                         fontSize: 12,
-                        color: "#9fb4d4",
+                        color: mutedText,
                         margin: "0 0 4px",
                       }}
                     >
@@ -2444,7 +2482,10 @@ const ProIntelligenceDashboard = memo(function ProIntelligenceDashboard() {
                           )
                         }
                       >
-                        Open in Global Registry
+                        {t(
+                          "proIntel.openGlobalRegistry",
+                          "Open in Global Registry"
+                        )}
                       </Button>
                       {toDataFlowJurisdiction(globeSel.id) && (
                         <Button
@@ -2458,7 +2499,7 @@ const ProIntelligenceDashboard = memo(function ProIntelligenceDashboard() {
                             )
                           }
                         >
-                          Open data flow
+                          {t("proIntel.openDataFlow", "Open data flow")}
                         </Button>
                       )}
                     </>
@@ -2483,7 +2524,7 @@ const ProIntelligenceDashboard = memo(function ProIntelligenceDashboard() {
                           }
                         }}
                       >
-                        Open analysis
+                        {t("proIntel.openAnalysis", "Open analysis")}
                       </Button>
                       {corridorEndpoints.map(e =>
                         e.hub ? (
@@ -2499,7 +2540,8 @@ const ProIntelligenceDashboard = memo(function ProIntelligenceDashboard() {
                               )
                             }
                           >
-                            {e.label} frameworks
+                            {e.label}{" "}
+                            {t("proIntel.frameworksUnit", "frameworks")}
                           </Button>
                         ) : null
                       )}
@@ -2512,7 +2554,7 @@ const ProIntelligenceDashboard = memo(function ProIntelligenceDashboard() {
                       void navigator.clipboard?.writeText(window.location.href);
                     }}
                   >
-                    Copy link
+                    {t("proIntel.copyLink", "Copy link")}
                   </Button>
                 </div>
               </div>
@@ -2529,7 +2571,7 @@ const ProIntelligenceDashboard = memo(function ProIntelligenceDashboard() {
             role="group"
             aria-label={t("proIntel.corridorFilter", "Filter corridors")}
           >
-            <span style={{ fontSize: 11, color: "#94a3b8" }}>
+            <span style={{ fontSize: 11, color: labelText }}>
               {t("proIntel.corridors", "Corridors")}:
             </span>
             {(
@@ -2556,9 +2598,9 @@ const ProIntelligenceDashboard = memo(function ProIntelligenceDashboard() {
                     padding: "3px 10px",
                     borderRadius: 999,
                     cursor: "pointer",
-                    border: `1px solid ${active ? col : "rgba(148,163,184,0.3)"}`,
-                    background: active ? `${col}22` : "rgba(2,10,25,0.5)",
-                    color: active ? col : "#9fb4d4",
+                    border: `1px solid ${active ? col : chipBorder}`,
+                    background: active ? `${col}22` : chipBg,
+                    color: active ? col : mutedText,
                   }}
                 >
                   {label}
@@ -2574,13 +2616,9 @@ const ProIntelligenceDashboard = memo(function ProIntelligenceDashboard() {
                 padding: "3px 10px",
                 borderRadius: 999,
                 cursor: "pointer",
-                border: `1px solid ${
-                  whatIf ? "#ef4444" : "rgba(148,163,184,0.3)"
-                }`,
-                background: whatIf
-                  ? "rgba(239,68,68,0.15)"
-                  : "rgba(2,10,25,0.5)",
-                color: whatIf ? "#fca5a5" : "#9fb4d4",
+                border: `1px solid ${whatIf ? "#ef4444" : chipBorder}`,
+                background: whatIf ? "rgba(239,68,68,0.15)" : chipBg,
+                color: whatIf ? dangerText : mutedText,
               }}
             >
               {t("proIntel.whatIf", "What-if: stricter rules")}
@@ -2594,11 +2632,9 @@ const ProIntelligenceDashboard = memo(function ProIntelligenceDashboard() {
                 padding: "3px 10px",
                 borderRadius: 999,
                 cursor: "pointer",
-                border: `1px solid ${
-                  timelapse ? C.cyan : "rgba(148,163,184,0.3)"
-                }`,
-                background: timelapse ? `${C.cyan}22` : "rgba(2,10,25,0.5)",
-                color: timelapse ? C.cyan : "#9fb4d4",
+                border: `1px solid ${timelapse ? C.cyan : chipBorder}`,
+                background: timelapse ? `${C.cyan}22` : chipBg,
+                color: timelapse ? C.cyan : mutedText,
               }}
             >
               {t("proIntel.timelapse", "Time-lapse")}
@@ -2612,8 +2648,8 @@ const ProIntelligenceDashboard = memo(function ProIntelligenceDashboard() {
                 borderRadius: 999,
                 cursor: "pointer",
                 border: "1px solid rgba(148,163,184,0.3)",
-                background: "rgba(2,10,25,0.5)",
-                color: "#9fb4d4",
+                background: chipBg,
+                color: mutedText,
               }}
             >
               {t("proIntel.exportCsv", "Export CSV")}
@@ -2636,8 +2672,8 @@ const ProIntelligenceDashboard = memo(function ProIntelligenceDashboard() {
                 borderRadius: 999,
                 cursor: "pointer",
                 border: "1px solid rgba(148,163,184,0.3)",
-                background: "rgba(2,10,25,0.5)",
-                color: "#9fb4d4",
+                background: chipBg,
+                color: mutedText,
               }}
             >
               {t("proIntel.copySummary", "Copy summary")}
@@ -2654,11 +2690,9 @@ const ProIntelligenceDashboard = memo(function ProIntelligenceDashboard() {
                 padding: "3px 10px",
                 borderRadius: 999,
                 cursor: "pointer",
-                border: `1px solid ${
-                  copied ? C.cyan : "rgba(148,163,184,0.3)"
-                }`,
-                background: copied ? `${C.cyan}22` : "rgba(2,10,25,0.5)",
-                color: copied ? C.cyan : "#9fb4d4",
+                border: `1px solid ${copied ? C.cyan : chipBorder}`,
+                background: copied ? `${C.cyan}22` : chipBg,
+                color: copied ? C.cyan : mutedText,
               }}
             >
               {copied
@@ -2674,11 +2708,9 @@ const ProIntelligenceDashboard = memo(function ProIntelligenceDashboard() {
                 padding: "3px 10px",
                 borderRadius: 999,
                 cursor: "pointer",
-                border: `1px solid ${
-                  showLabels ? C.cyan : "rgba(148,163,184,0.3)"
-                }`,
-                background: showLabels ? `${C.cyan}22` : "rgba(2,10,25,0.5)",
-                color: showLabels ? C.cyan : "#9fb4d4",
+                border: `1px solid ${showLabels ? C.cyan : chipBorder}`,
+                background: showLabels ? `${C.cyan}22` : chipBg,
+                color: showLabels ? C.cyan : mutedText,
               }}
             >
               {t("proIntel.labels", "Labels")}
@@ -2692,11 +2724,9 @@ const ProIntelligenceDashboard = memo(function ProIntelligenceDashboard() {
                 padding: "3px 10px",
                 borderRadius: 999,
                 cursor: "pointer",
-                border: `1px solid ${
-                  autoRotate ? C.cyan : "rgba(148,163,184,0.3)"
-                }`,
-                background: autoRotate ? `${C.cyan}22` : "rgba(2,10,25,0.5)",
-                color: autoRotate ? C.cyan : "#9fb4d4",
+                border: `1px solid ${autoRotate ? C.cyan : chipBorder}`,
+                background: autoRotate ? `${C.cyan}22` : chipBg,
+                color: autoRotate ? C.cyan : mutedText,
               }}
             >
               {t("proIntel.spin", "Spin")}
@@ -2713,11 +2743,9 @@ const ProIntelligenceDashboard = memo(function ProIntelligenceDashboard() {
                 padding: "3px 10px",
                 borderRadius: 999,
                 cursor: "pointer",
-                border: `1px solid ${
-                  compareMode ? C.cyan : "rgba(148,163,184,0.3)"
-                }`,
-                background: compareMode ? `${C.cyan}22` : "rgba(2,10,25,0.5)",
-                color: compareMode ? C.cyan : "#9fb4d4",
+                border: `1px solid ${compareMode ? C.cyan : chipBorder}`,
+                background: compareMode ? `${C.cyan}22` : chipBg,
+                color: compareMode ? C.cyan : mutedText,
               }}
             >
               {t("proIntel.compareBtn", "Compare")}
@@ -2731,11 +2759,9 @@ const ProIntelligenceDashboard = memo(function ProIntelligenceDashboard() {
                 padding: "3px 10px",
                 borderRadius: 999,
                 cursor: "pointer",
-                border: `1px solid ${
-                  highRiskOnly ? "#f87171" : "rgba(148,163,184,0.3)"
-                }`,
-                background: highRiskOnly ? "#f8717122" : "rgba(2,10,25,0.5)",
-                color: highRiskOnly ? "#f87171" : "#9fb4d4",
+                border: `1px solid ${highRiskOnly ? dangerAccent : chipBorder}`,
+                background: highRiskOnly ? "#f8717122" : chipBg,
+                color: highRiskOnly ? dangerAccent : mutedText,
               }}
             >
               {t("proIntel.highRisk", "High-risk only")}
@@ -2749,8 +2775,8 @@ const ProIntelligenceDashboard = memo(function ProIntelligenceDashboard() {
                 borderRadius: 999,
                 cursor: "pointer",
                 border: "1px solid rgba(148,163,184,0.3)",
-                background: "rgba(2,10,25,0.5)",
-                color: "#9fb4d4",
+                background: chipBg,
+                color: mutedText,
               }}
             >
               {t("proIntel.saveView", "Save view")}
@@ -2778,14 +2804,14 @@ const ProIntelligenceDashboard = memo(function ProIntelligenceDashboard() {
                   borderRadius: 999,
                   cursor: "pointer",
                   border: "1px solid rgba(148,163,184,0.3)",
-                  background: "rgba(2,10,25,0.5)",
-                  color: "#9fb4d4",
+                  background: chipBg,
+                  color: mutedText,
                 }}
               >
                 {t("proIntel.resetFilters", "Reset filters")}
               </button>
             )}
-            <span style={{ fontSize: 11, color: "#94a3b8" }}>
+            <span style={{ fontSize: 11, color: labelText }}>
               {t("proIntel.showing", "Showing")} {visibleCorridorCount}/
               {GLOBE_ARCS.length}
             </span>
@@ -2802,7 +2828,7 @@ const ProIntelligenceDashboard = memo(function ProIntelligenceDashboard() {
               role="group"
               aria-label={t("proIntel.savedViews", "Saved views")}
             >
-              <span style={{ fontSize: 11, color: "#94a3b8" }}>
+              <span style={{ fontSize: 11, color: labelText }}>
                 {t("proIntel.savedViews", "Saved views")}:
               </span>
               {presets.map((p, i) => (
@@ -2815,7 +2841,7 @@ const ProIntelligenceDashboard = memo(function ProIntelligenceDashboard() {
                     fontSize: 11,
                     borderRadius: 999,
                     border: "1px solid rgba(148,163,184,0.3)",
-                    background: "rgba(2,10,25,0.5)",
+                    background: chipBg,
                     padding: "2px 6px 2px 10px",
                   }}
                 >
@@ -2825,7 +2851,7 @@ const ProIntelligenceDashboard = memo(function ProIntelligenceDashboard() {
                     style={{
                       background: "transparent",
                       border: "none",
-                      color: "#cfe3ff",
+                      color: softText,
                       cursor: "pointer",
                       fontSize: 11,
                       padding: 0,
@@ -2842,7 +2868,7 @@ const ProIntelligenceDashboard = memo(function ProIntelligenceDashboard() {
                     style={{
                       background: "transparent",
                       border: "none",
-                      color: "#9fb4d4",
+                      color: mutedText,
                       cursor: "pointer",
                       fontSize: 13,
                       lineHeight: 1,
@@ -2866,7 +2892,7 @@ const ProIntelligenceDashboard = memo(function ProIntelligenceDashboard() {
             role="group"
             aria-label={t("proIntel.categoryFilter", "Filter by data category")}
           >
-            <span style={{ fontSize: 11, color: "#94a3b8" }}>
+            <span style={{ fontSize: 11, color: labelText }}>
               {t("proIntel.dataType", "Data type")}:
             </span>
             {["all", ...corridorCategories].map(cat => {
@@ -2882,11 +2908,9 @@ const ProIntelligenceDashboard = memo(function ProIntelligenceDashboard() {
                     padding: "3px 10px",
                     borderRadius: 999,
                     cursor: "pointer",
-                    border: `1px solid ${
-                      active ? C.cyan : "rgba(148,163,184,0.3)"
-                    }`,
-                    background: active ? `${C.cyan}22` : "rgba(2,10,25,0.5)",
-                    color: active ? C.cyan : "#9fb4d4",
+                    border: `1px solid ${active ? C.cyan : chipBorder}`,
+                    background: active ? `${C.cyan}22` : chipBg,
+                    color: active ? C.cyan : mutedText,
                   }}
                 >
                   {cat === "all" ? t("common.all", "All") : cat}
@@ -2905,7 +2929,7 @@ const ProIntelligenceDashboard = memo(function ProIntelligenceDashboard() {
             role="group"
             aria-label={t("proIntel.regionFilter", "Filter by region")}
           >
-            <span style={{ fontSize: 11, color: "#94a3b8" }}>
+            <span style={{ fontSize: 11, color: labelText }}>
               {t("proIntel.region", "Region")}:
             </span>
             {["all", ...globeRegions].map(r => {
@@ -2921,11 +2945,9 @@ const ProIntelligenceDashboard = memo(function ProIntelligenceDashboard() {
                     padding: "3px 10px",
                     borderRadius: 999,
                     cursor: "pointer",
-                    border: `1px solid ${
-                      active ? C.cyan : "rgba(148,163,184,0.3)"
-                    }`,
-                    background: active ? `${C.cyan}22` : "rgba(2,10,25,0.5)",
-                    color: active ? C.cyan : "#9fb4d4",
+                    border: `1px solid ${active ? C.cyan : chipBorder}`,
+                    background: active ? `${C.cyan}22` : chipBg,
+                    color: active ? C.cyan : mutedText,
                   }}
                 >
                   {r === "all" ? t("common.all", "All") : r}
@@ -2934,7 +2956,7 @@ const ProIntelligenceDashboard = memo(function ProIntelligenceDashboard() {
             })}
           </div>
           {whatIf && (
-            <p style={{ margin: "8px 0 0", fontSize: 11.5, color: "#fca5a5" }}>
+            <p style={{ margin: "8px 0 0", fontSize: 11.5, color: dangerText }}>
               {t(
                 "proIntel.whatIfCaption",
                 "Stress test: approval-required corridors are shown as blocked."
@@ -2975,13 +2997,9 @@ const ProIntelligenceDashboard = memo(function ProIntelligenceDashboard() {
                         padding: "3px 9px",
                         borderRadius: 999,
                         cursor: "pointer",
-                        border: `1px solid ${
-                          active ? C.cyan : "rgba(148,163,184,0.3)"
-                        }`,
-                        background: active
-                          ? "rgba(0,210,255,0.15)"
-                          : "rgba(2,10,25,0.5)",
-                        color: active ? "#bae6fd" : "#9fb4d4",
+                        border: `1px solid ${active ? C.cyan : chipBorder}`,
+                        background: active ? "rgba(0,210,255,0.15)" : chipBg,
+                        color: active ? "#bae6fd" : mutedText,
                       }}
                     >
                       {m.label}
@@ -3007,10 +3025,10 @@ const ProIntelligenceDashboard = memo(function ProIntelligenceDashboard() {
             }}
             aria-label={t("proIntel.globeCorridors", "Cross-border corridors")}
           >
-            <span style={{ fontSize: 11, color: "#94a3b8" }}>
+            <span style={{ fontSize: 11, color: labelText }}>
               {t("proIntel.corridorList", "Cross-border corridors")}:
             </span>
-            <span style={{ fontSize: 11, color: "#94a3b8" }}>
+            <span style={{ fontSize: 11, color: labelText }}>
               {t("proIntel.sortBy", "Sort")}:
             </span>
             {CORRIDOR_SORTS.map(([k, lab]) => (
@@ -3025,11 +3043,10 @@ const ProIntelligenceDashboard = memo(function ProIntelligenceDashboard() {
                   borderRadius: 999,
                   cursor: "pointer",
                   border: `1px solid ${
-                    corridorSort === k ? C.cyan : "rgba(148,163,184,0.3)"
+                    corridorSort === k ? C.cyan : chipBorder
                   }`,
-                  background:
-                    corridorSort === k ? `${C.cyan}22` : "rgba(2,10,25,0.5)",
-                  color: corridorSort === k ? C.cyan : "#9fb4d4",
+                  background: corridorSort === k ? `${C.cyan}22` : chipBg,
+                  color: corridorSort === k ? C.cyan : mutedText,
                 }}
               >
                 {lab}
@@ -3060,11 +3077,9 @@ const ProIntelligenceDashboard = memo(function ProIntelligenceDashboard() {
                     padding: "3px 9px",
                     borderRadius: 999,
                     cursor: "pointer",
-                    border: `1px solid ${
-                      active ? col : "rgba(148,163,184,0.3)"
-                    }`,
-                    background: active ? `${col}22` : "rgba(2,10,25,0.5)",
-                    color: active ? col : "#9fb4d4",
+                    border: `1px solid ${active ? col : chipBorder}`,
+                    background: active ? `${col}22` : chipBg,
+                    color: active ? col : mutedText,
                   }}
                 >
                   <span style={{ color: col }}>●</span> {id}
@@ -3085,14 +3100,17 @@ const ProIntelligenceDashboard = memo(function ProIntelligenceDashboard() {
             icon={Globe2}
             label={t("proIntel.badgeHeatmap", "Regulatory Corridor Heatmap")}
             color={C.cyan}
-            sublabel="Sino-Gulf cross-border data architecture"
+            sublabel={t(
+              "proIntel.subHeatmap",
+              "Sino-Gulf cross-border data architecture"
+            )}
           />
           <SinoGulfArchitecture />
         </section>
 
         {/* ── Row 2: Pipeline + Pulse ───────────────────────────────── */}
         <div
-          className="djac-section-4"
+          className="djac-section-4 pro-intel-grid"
           style={{
             display: "grid",
             gridTemplateColumns: "minmax(0,3fr) minmax(0,2fr)",
@@ -3108,7 +3126,10 @@ const ProIntelligenceDashboard = memo(function ProIntelligenceDashboard() {
               icon={Bot}
               label={t("proIntel.badgePipeline", "AI Orchestration Pipeline")}
               color={C.green}
-              sublabel="Glass-box assessment engine"
+              sublabel={t(
+                "proIntel.subPipeline",
+                "Glass-box assessment engine"
+              )}
             />
             <AIOrchestrationFeed />
           </section>
@@ -3119,7 +3140,10 @@ const ProIntelligenceDashboard = memo(function ProIntelligenceDashboard() {
               icon={Brain}
               label={t("proIntel.badgePulse", "Regulatory Pulse Matrix")}
               color={C.orange}
-              sublabel="Enforcement · Penalty exposure · PIPL calculator"
+              sublabel={t(
+                "proIntel.subPulse",
+                "Enforcement · Penalty exposure · PIPL calculator"
+              )}
             />
             <RegulatoryPulseMatrix />
           </section>
@@ -3127,7 +3151,7 @@ const ProIntelligenceDashboard = memo(function ProIntelligenceDashboard() {
 
         {/* ── Row 3: Framework Radar + AI Activity ─────────────────── */}
         <div
-          className="djac-section-5"
+          className="djac-section-5 pro-intel-grid"
           style={{
             display: "grid",
             gridTemplateColumns: "minmax(0,1fr) minmax(0,1fr)",
@@ -3165,11 +3189,31 @@ const ProIntelligenceDashboard = memo(function ProIntelligenceDashboard() {
           >
             {(
               [
-                { label: "AI Engine", ok: true, color: C.green },
-                { label: "DB Layer", ok: true, color: C.green },
-                { label: "Compliance API", ok: true, color: C.green },
-                { label: "Redis Queue", ok: liveJobCount >= 0, color: C.green },
-                { label: "Threat Monitor", ok: true, color: C.cyan },
+                {
+                  label: t("proIntel.footerAiEngine", "AI Engine"),
+                  ok: !jobsQuery.isError,
+                  color: C.green,
+                },
+                {
+                  label: t("proIntel.footerDbLayer", "DB Layer"),
+                  ok: !matrixQuery.isError && !globalFwQuery.isError,
+                  color: C.green,
+                },
+                {
+                  label: t("proIntel.footerComplianceApi", "Compliance API"),
+                  ok: !matrixQuery.isError && !globalFwQuery.isError,
+                  color: C.green,
+                },
+                {
+                  label: t("proIntel.footerRedisQueue", "Redis Queue"),
+                  ok: !jobsQuery.isError,
+                  color: C.green,
+                },
+                {
+                  label: t("proIntel.footerThreatMonitor", "Threat Monitor"),
+                  ok: !hasLiveDataError,
+                  color: C.cyan,
+                },
               ] as const
             ).map(({ label, ok, color }) => (
               <div
@@ -3205,7 +3249,9 @@ const ProIntelligenceDashboard = memo(function ProIntelligenceDashboard() {
                     fontWeight: 800,
                   }}
                 >
-                  {ok ? "OK" : "DOWN"}
+                  {ok
+                    ? t("proIntel.statusOk", "OK")
+                    : t("proIntel.statusDown", "DOWN")}
                 </span>
               </div>
             ))}

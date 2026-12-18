@@ -1468,7 +1468,7 @@ export default function ClientWorkspace() {
                     }))
                   }
                 >
-                  <Plus className="mr-1 h-3.5 w-3.5" />{" "}
+                  <Plus className="me-1 h-3.5 w-3.5" />{" "}
                   {t("client.addComponent", "Add Component")}
                 </Button>
               </div>
@@ -1602,7 +1602,7 @@ export default function ClientWorkspace() {
                         }))
                       }
                     >
-                      <Trash2 className="mr-1 h-3.5 w-3.5" />{" "}
+                      <Trash2 className="me-1 h-3.5 w-3.5" />{" "}
                       {t("client.remove", "Remove")}
                     </Button>
                   ) : null}
@@ -1635,7 +1635,7 @@ export default function ClientWorkspace() {
                   <>{t("client.previewing", "Analysing...")}</>
                 ) : (
                   <>
-                    <Eye className="mr-1.5 h-4 w-4" />
+                    <Eye className="me-1.5 h-4 w-4" />
                     {t("client.previewScore", "Preview Compliance Score")}
                   </>
                 )}
@@ -2295,7 +2295,7 @@ export default function ClientWorkspace() {
                 variant="outline"
                 onClick={() => vendorListQuery.refetch()}
               >
-                <RefreshCw className="mr-1 h-3.5 w-3.5" />{" "}
+                <RefreshCw className="me-1 h-3.5 w-3.5" />{" "}
                 {t("client.refresh", "Refresh")}
               </Button>
             </CardTitle>

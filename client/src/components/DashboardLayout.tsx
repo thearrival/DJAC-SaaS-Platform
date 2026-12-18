@@ -649,7 +649,7 @@ function DashboardLayoutContent({
         <Sidebar
           collapsible="icon"
           side={direction === "rtl" ? "right" : "left"}
-          className="border-r-0 rtl:border-l-0"
+          className="border-e-0 rtl:border-s-0"
           disableTransition={isResizing}
         >
           <SidebarHeader className="h-16 justify-center border-b border-sidebar-border/60 bg-gradient-to-r rtl:bg-gradient-to-l from-sidebar via-sidebar to-sidebar-accent/30">

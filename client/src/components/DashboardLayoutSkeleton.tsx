@@ -4,7 +4,7 @@ export function DashboardLayoutSkeleton() {
   return (
     <div className="flex min-h-screen bg-background">
       {/* Sidebar skeleton */}
-      <div className="w-[280px] border-r border-border bg-sidebar flex flex-col p-4 gap-6 shrink-0">
+      <div className="w-[280px] border-e border-border bg-sidebar flex flex-col p-4 gap-6 shrink-0">
         {/* Logo area */}
         <div className="flex items-center gap-3 px-2 h-8">
           <Skeleton className="h-8 w-8 rounded-md shrink-0" />

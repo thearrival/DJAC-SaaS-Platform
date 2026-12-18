@@ -480,7 +480,7 @@ export default function AdminThreatIntel() {
               disabled={isLoading}
             >
               <RefreshCw
-                className={`h-4 w-4 mr-2 ${isLoading ? "animate-spin" : ""}`}
+                className={`h-4 w-4 me-2 ${isLoading ? "animate-spin" : ""}`}
               />
               {t("adminThreatIntel.refresh", "Refresh")}
             </Button>
@@ -489,7 +489,7 @@ export default function AdminThreatIntel() {
               className="bg-orange-500 hover:bg-orange-600 text-white"
               onClick={openCreate}
             >
-              <Plus className="h-4 w-4 mr-2" />
+              <Plus className="h-4 w-4 me-2" />
               {t("adminThreatIntel.publishBulletin", "Publish Bulletin")}
             </Button>
           </div>
@@ -523,7 +523,7 @@ export default function AdminThreatIntel() {
                   }}
                   className="mt-3"
                 >
-                  <RefreshCw className="h-4 w-4 mr-2" />
+                  <RefreshCw className="h-4 w-4 me-2" />
                   {t("adminThreatIntel.retry", "Retry")}
                 </Button>
               </div>
@@ -573,7 +573,7 @@ export default function AdminThreatIntel() {
                       <TableHead>
                         {t("adminThreatIntel.col.published", "Published")}
                       </TableHead>
-                      <TableHead className="text-right">
+                      <TableHead className="text-end">
                         {t("adminThreatIntel.col.actions", "Actions")}
                       </TableHead>
                     </TableRow>
@@ -587,7 +587,7 @@ export default function AdminThreatIntel() {
                         <TableCell className="font-medium max-w-xs truncate">
                           {item.title}
                           {item.cveId && (
-                            <span className="ml-2 text-xs text-cyan-400 font-mono">
+                            <span className="ms-2 text-xs text-cyan-400 font-mono">
                               {item.cveId}
                             </span>
                           )}
@@ -612,7 +612,7 @@ export default function AdminThreatIntel() {
                         <TableCell className="text-sm text-muted-foreground">
                           {fmt(item.publishedAt)}
                         </TableCell>
-                        <TableCell className="text-right">
+                        <TableCell className="text-end">
                           <div className="flex items-center justify-end gap-1">
                             <Button
                               size="icon"
@@ -709,9 +709,9 @@ export default function AdminThreatIntel() {
                 className="bg-orange-500 hover:bg-orange-600 text-white"
               >
                 {isPending ? (
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  <Loader2 className="h-4 w-4 me-2 animate-spin" />
                 ) : (
-                  <CheckCircle2 className="h-4 w-4 mr-2" />
+                  <CheckCircle2 className="h-4 w-4 me-2" />
                 )}
                 {editItem
                   ? t("adminThreatIntel.saveChanges", "Save Changes")

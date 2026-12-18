@@ -72,7 +72,7 @@ class ErrorBoundary extends Component<Props, State> {
 
             {/* Stack trace — development only */}
             {isDev && this.state.error && (
-              <details className="w-full mb-5 text-left">
+              <details className="w-full mb-5 text-start">
                 <summary className="text-xs text-muted-foreground cursor-pointer select-none mb-1">
                   Stack trace (dev only)
                 </summary>

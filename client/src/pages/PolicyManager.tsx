@@ -990,7 +990,7 @@ function PolicyCard({
                     className="h-7 text-xs"
                     onClick={() => onStatusChange(policy.id, next)}
                   >
-                    <FileCheck className="h-3 w-3 mr-1" />→{" "}
+                    <FileCheck className="h-3 w-3 me-1" />→{" "}
                     {t(`policy.status.${next}`, next)}
                   </Button>
                 ))}

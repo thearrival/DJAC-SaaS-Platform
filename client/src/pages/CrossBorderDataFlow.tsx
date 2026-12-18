@@ -70,7 +70,7 @@ export default function CrossBorderDataFlow() {
           </div>
         </div>
         <div className="flex items-center justify-center py-20 text-muted-foreground">
-          <LoaderCircle className="h-6 w-6 animate-spin mr-2" />
+          <LoaderCircle className="h-6 w-6 animate-spin me-2" />
           {t("crossBorder.loading", "Loading cross-border data…")}
         </div>
       </div>
@@ -153,15 +153,15 @@ export default function CrossBorderDataFlow() {
       <Tabs value={viewMode} onValueChange={setViewMode}>
         <TabsList>
           <TabsTrigger value="matrix">
-            <LayoutGrid className="h-4 w-4 mr-1" />
+            <LayoutGrid className="h-4 w-4 me-1" />
             {t("crossBorder.tab.matrix", "Matrix")}
           </TabsTrigger>
           <TabsTrigger value="heatmap">
-            <Globe className="h-4 w-4 mr-1" />
+            <Globe className="h-4 w-4 me-1" />
             {t("crossBorder.tab.heatmap", "Heatmap")}
           </TabsTrigger>
           <TabsTrigger value="analyzer">
-            <GitBranch className="h-4 w-4 mr-1" />
+            <GitBranch className="h-4 w-4 me-1" />
             {t("crossBorder.tab.analyzer", "Route Analyzer")}
           </TabsTrigger>
         </TabsList>
@@ -334,7 +334,7 @@ export default function CrossBorderDataFlow() {
                   <table className="w-full text-xs">
                     <thead>
                       <tr>
-                        <th className="p-1 text-left text-muted-foreground font-medium">
+                        <th className="p-1 text-start text-muted-foreground font-medium">
                           {t("crossBorder.sourceTarget", "Source \\ Target")}
                         </th>
                         {jurs10.map(j => (

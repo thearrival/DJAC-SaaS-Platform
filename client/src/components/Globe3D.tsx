@@ -334,24 +334,30 @@ export function Globe3D({
     );
     globe.add(earth);
 
-    // Fresnel atmosphere
+    // Fresnel atmosphere — thin rim glow close to the globe. abs(dot) keeps the
+    // back-side shell transparent across its centre and glowing only at the
+    // limb; radius 1.06 stays well inside the camera frustum.
+    const isDarkAtInit =
+      typeof document !== "undefined" &&
+      document.documentElement.classList.contains("dark");
     scene.add(
       new THREE.Mesh(
-        new THREE.SphereGeometry(RADIUS * 1.2, 64, 64),
+        new THREE.SphereGeometry(RADIUS * 1.06, 64, 64),
         new THREE.ShaderMaterial({
           transparent: true,
           side: THREE.BackSide,
           blending: THREE.AdditiveBlending,
           depthWrite: false,
           uniforms: {
-            glowColor: { value: new THREE.Color(0x00d2ff) },
-            c: { value: 0.45 },
-            p: { value: 3.4 },
+            glowColor: {
+              value: new THREE.Color(isDarkAtInit ? 0x00d2ff : 0x0284c7),
+            },
+            strength: { value: isDarkAtInit ? 0.55 : 0.28 },
           },
           vertexShader:
             "varying vec3 vN; varying vec3 vV; void main(){ vN = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position,1.0); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }",
           fragmentShader:
-            "varying vec3 vN; varying vec3 vV; uniform vec3 glowColor; uniform float c; uniform float p; void main(){ float i = pow(max(c - dot(vN, vV), 0.0), p); gl_FragColor = vec4(glowColor, i); }",
+            "varying vec3 vN; varying vec3 vV; uniform vec3 glowColor; uniform float strength; void main(){ float rim = clamp(1.0 - abs(dot(normalize(vN), normalize(vV))), 0.0, 1.0); float i = pow(rim, 4.0) * strength; gl_FragColor = vec4(glowColor, i); }",
         })
       )
     );

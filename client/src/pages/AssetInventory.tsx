@@ -465,7 +465,7 @@ export default function AssetInventory() {
                       key={asset.id}
                       className="group hover:bg-zinc-800/30 transition-colors"
                     >
-                      <td className="py-3 pr-4">
+                      <td className="py-3 pe-4">
                         <div className="font-medium text-white">
                           {asset.name}
                         </div>
@@ -475,16 +475,16 @@ export default function AssetInventory() {
                           </div>
                         )}
                       </td>
-                      <td className="py-3 pr-4 text-zinc-400">
+                      <td className="py-3 pe-4 text-zinc-400">
                         {t(
                           `assetInventory.type.${asset.assetType}`,
                           getAssetLabel(asset.assetType)
                         )}
                       </td>
-                      <td className="py-3 pr-4 text-zinc-400">
+                      <td className="py-3 pe-4 text-zinc-400">
                         {asset.owner ?? "—"}
                       </td>
-                      <td className="py-3 pr-4">
+                      <td className="py-3 pe-4">
                         <Badge
                           className={`text-xs ${getCriticalityStyle(asset.criticality)}`}
                         >
@@ -494,20 +494,20 @@ export default function AssetInventory() {
                           )}
                         </Badge>
                       </td>
-                      <td className="py-3 pr-4 text-zinc-400 capitalize">
+                      <td className="py-3 pe-4 text-zinc-400 capitalize">
                         {t(
                           `assetInventory.exposure.${asset.exposure}`,
                           asset.exposure.replace(/_/g, " ")
                         )}
                       </td>
-                      <td className="py-3 pr-4 text-right">
+                      <td className="py-3 pe-4 text-end">
                         <Badge
                           className={`text-xs ${riskBadgeClass(asset.riskScore)}`}
                         >
                           {asset.riskScore}
                         </Badge>
                       </td>
-                      <td className="py-3 text-right">
+                      <td className="py-3 text-end">
                         <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                           <Button
                             variant="ghost"

@@ -169,7 +169,7 @@ export default function ComplianceSimulation() {
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <ScrollArea className="h-[400px] pr-2">
+                  <ScrollArea className="h-[400px] pe-2">
                     <div className="space-y-2">
                       {scenarios.map(scenario => (
                         <Card
@@ -267,9 +267,9 @@ export default function ComplianceSimulation() {
                     }
                   >
                     {running ? (
-                      <LoaderCircle className="h-4 w-4 animate-spin mr-2" />
+                      <LoaderCircle className="h-4 w-4 animate-spin me-2" />
                     ) : (
-                      <Zap className="h-4 w-4 mr-2" />
+                      <Zap className="h-4 w-4 me-2" />
                     )}
                     {t("simulation.run", "Run Simulation")}
                   </Button>
@@ -360,7 +360,7 @@ export default function ComplianceSimulation() {
                     />
                   </div>
                   <Button className="w-full" onClick={handleDigitalTwin}>
-                    <TrendingUp className="h-4 w-4 mr-2" />
+                    <TrendingUp className="h-4 w-4 me-2" />
                     {t("simulation.projectImpact", "Project Impact")}
                   </Button>
                 </CardContent>
@@ -374,7 +374,7 @@ export default function ComplianceSimulation() {
                 <Card>
                   <CardContent className="p-8 flex items-center justify-center">
                     <LoaderCircle className="h-6 w-6 animate-spin text-muted-foreground" />
-                    <span className="ml-2 text-muted-foreground">
+                    <span className="ms-2 text-muted-foreground">
                       {t("simulation.running", "Running simulation...")}
                     </span>
                   </CardContent>
@@ -493,7 +493,7 @@ export default function ComplianceSimulation() {
                               </div>
                               <ReadinessBar score={j.readiness} />
                             </div>
-                            <div className="text-right">
+                            <div className="text-end">
                               <div
                                 className={`text-sm font-bold ${ReadinessColor(j.readiness)}`}
                               >

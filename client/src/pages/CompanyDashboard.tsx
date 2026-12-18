@@ -188,7 +188,7 @@ function CompanyDashboardContent() {
             if (isPlatformAdmin) usersWithRoles.refetch();
           }}
         >
-          <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
+          <RefreshCw className="me-1.5 h-3.5 w-3.5" />
           {t("companyDash.refresh", "Refresh")}
         </Button>
       </div>
@@ -282,7 +282,7 @@ function CompanyDashboardContent() {
               {t("companyDash.upcomingDeadlines", "Upcoming Deadlines")}
               <Link
                 href="/compliance-calendar"
-                className="ml-auto text-xs font-normal text-primary flex items-center gap-0.5 hover:opacity-75 transition-opacity"
+                className="ms-auto text-xs font-normal text-primary flex items-center gap-0.5 hover:opacity-75 transition-opacity"
               >
                 {t("companyDash.viewAll", "View all")} <ArrowRight size={12} />
               </Link>
@@ -325,7 +325,7 @@ function CompanyDashboardContent() {
                         {d.frameworkCode} · {d.jurisdiction}
                         {d.deadlineDate && (
                           <span
-                            className={`ml-2 font-medium ${
+                            className={`ms-2 font-medium ${
                               d.status === "overdue"
                                 ? "text-destructive"
                                 : d.status === "completed"
@@ -365,7 +365,7 @@ function CompanyDashboardContent() {
               {t("companyDash.vendorsList", "Registered Vendors")}
               <Link
                 href="/vendor-assessment"
-                className="ml-auto text-xs font-normal text-primary flex items-center gap-0.5 hover:opacity-75 transition-opacity"
+                className="ms-auto text-xs font-normal text-primary flex items-center gap-0.5 hover:opacity-75 transition-opacity"
               >
                 {t("companyDash.viewAll", "View all")} <ArrowRight size={12} />
               </Link>
@@ -491,16 +491,16 @@ function CompanyDashboardContent() {
                 <table className="w-full text-sm">
                   <thead className="bg-muted/50 text-xs uppercase text-muted-foreground">
                     <tr>
-                      <th className="px-4 py-2 text-left font-medium">
+                      <th className="px-4 py-2 text-start font-medium">
                         {t("companyDash.colName", "Name")}
                       </th>
-                      <th className="px-4 py-2 text-left font-medium">
+                      <th className="px-4 py-2 text-start font-medium">
                         {t("companyDash.colEmail", "Email")}
                       </th>
-                      <th className="px-4 py-2 text-left font-medium">
+                      <th className="px-4 py-2 text-start font-medium">
                         {t("companyDash.colCurrentRole", "Current Role")}
                       </th>
-                      <th className="px-4 py-2 text-left font-medium">
+                      <th className="px-4 py-2 text-start font-medium">
                         {t("companyDash.colAssignRole", "Assign Role")}
                       </th>
                     </tr>
@@ -533,7 +533,7 @@ function CompanyDashboardContent() {
                           >
                             <SelectTrigger className="h-7 w-40 text-xs">
                               <SelectValue />
-                              <ChevronDown className="ml-auto h-3 w-3 opacity-50" />
+                              <ChevronDown className="ms-auto h-3 w-3 opacity-50" />
                             </SelectTrigger>
                             <SelectContent>
                               {Object.entries(ROLE_LABELS).map(([v, l]) => (

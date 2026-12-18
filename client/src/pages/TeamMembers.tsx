@@ -588,7 +588,7 @@ export default function TeamMembers() {
 
       {hasCoreLoadError && (
         <Card className="border-destructive/40 bg-destructive/5">
-          <CardContent className="flex flex-col gap-3 py-4 text-center sm:flex-row sm:items-center sm:justify-between sm:text-left">
+          <CardContent className="flex flex-col gap-3 py-4 text-center sm:flex-row sm:items-center sm:justify-between sm:text-start">
             <p className="text-sm text-muted-foreground">
               {coreLoadErrorMessage ??
                 t(
@@ -698,7 +698,7 @@ export default function TeamMembers() {
             >
               {inviteMut.isPending ? (
                 <>
-                  <Loader2 size={14} className="animate-spin mr-2" />
+                  <Loader2 size={14} className="animate-spin me-2" />
                   {t("team.inviteSending", "Sending...")}
                 </>
               ) : (
@@ -844,7 +844,7 @@ export default function TeamMembers() {
             })()}
           </Badge>
           {canManage && (
-            <span className="ml-auto text-xs text-primary font-medium">
+            <span className="ms-auto text-xs text-primary font-medium">
               {t("team.canManageHint", "You can manage team members.")}
             </span>
           )}
@@ -899,11 +899,11 @@ export default function TeamMembers() {
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="text-base font-semibold text-foreground">
             {t("team.memberListTitle", "Organization Members")}
-            <span className="ml-2 text-sm font-normal text-muted-foreground">
+            <span className="ms-2 text-sm font-normal text-muted-foreground">
               ({members.length})
             </span>
           </h2>
-          <div className="ml-auto flex flex-wrap items-center gap-2">
+          <div className="ms-auto flex flex-wrap items-center gap-2">
             {/* Search */}
             <div className="relative">
               <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
@@ -911,7 +911,7 @@ export default function TeamMembers() {
                 value={memberSearch}
                 onChange={e => setMemberSearch(e.target.value)}
                 placeholder={t("team.searchPlaceholder", "Search members...")}
-                className="h-8 w-44 pl-8 text-xs"
+                className="h-8 w-44 ps-8 text-xs"
               />
             </div>
             {/* Role filter pills */}
@@ -979,7 +979,7 @@ export default function TeamMembers() {
                 );
               }}
             >
-              <Download size={13} className="mr-1.5" />
+              <Download size={13} className="me-1.5" />
               {t("team.exportCsv", "Export CSV")}
             </Button>
           </div>
@@ -1022,7 +1022,7 @@ export default function TeamMembers() {
                 />
               ))}
             </div>
-            <p className="text-xs text-muted-foreground text-right">
+            <p className="text-xs text-muted-foreground text-end">
               {memberSearch || roleFilter !== "all" || statusFilter !== "all"
                 ? `${filteredMembers.length} / ${members.length} members`
                 : `${members.length} member${members.length === 1 ? "" : "s"} total`}

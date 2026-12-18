@@ -880,6 +880,11 @@ html[dir="rtl"] [data-sidebar="menu-button"][data-active="true"]::before {
   animation: djac-fade-up 0.35s 0.155s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* 2c — Pro Intelligence globe section (follows section-2b) */
+.djac-section-2c {
+  animation: djac-fade-up 0.35s 0.16s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 .djac-section-3 {
   animation: djac-fade-up 0.35s 0.19s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -992,6 +997,7 @@ html[dir="rtl"] [data-sidebar="menu-button"][data-active="true"]::before {
   .djac-section-1,
   .djac-section-2,
   .djac-section-2b,
+  .djac-section-2c,
   .djac-section-3,
   .djac-section-4,
   .djac-section-5,
@@ -3220,7 +3226,7 @@ html[dir="rtl"] [data-sidebar="menu-button"][data-active="true"]::before {
 }
 
 .djac-pro-eyebrow-text {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;

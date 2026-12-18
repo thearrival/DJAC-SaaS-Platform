@@ -207,7 +207,7 @@ function GapItem({
   return (
     <div className="rounded-lg border bg-card overflow-hidden">
       <button
-        className="w-full flex items-start gap-3 px-4 py-3 text-left hover:bg-accent/40 transition-colors"
+        className="w-full flex items-start gap-3 px-4 py-3 text-start hover:bg-accent/40 transition-colors"
         onClick={() => setExpanded(e => !e)}
         aria-expanded={expanded}
       >
@@ -435,7 +435,7 @@ export default function VendorDetail() {
         </p>
         <Button variant="outline" size="sm" asChild>
           <Link href="/vendor-risk">
-            <ArrowLeft className="h-4 w-4 mr-1.5" />
+            <ArrowLeft className="h-4 w-4 me-1.5" />
             {t("vendorDetail.backToList", "Back to Vendor Risk")}
           </Link>
         </Button>
@@ -477,7 +477,7 @@ export default function VendorDetail() {
         <div className="flex items-center gap-2">
           <Button variant="outline" size="sm" asChild>
             <Link href="/vendor-risk">
-              <ArrowLeft className="h-4 w-4 mr-1.5" />
+              <ArrowLeft className="h-4 w-4 me-1.5" />
               {t("vendorDetail.backToList", "Back to Vendor Risk")}
             </Link>
           </Button>
@@ -718,7 +718,7 @@ export default function VendorDetail() {
             <ShieldCheck className="h-3.5 w-3.5" />
             {t("vendorDetail.tabAssessment", "Assessment")}
             {criticalGaps.length + highGaps.length > 0 && (
-              <Badge className="ml-1 h-4 px-1.5 text-[10px] bg-red-500 hover:bg-red-500">
+              <Badge className="ms-1 h-4 px-1.5 text-[10px] bg-red-500 hover:bg-red-500">
                 {criticalGaps.length + highGaps.length}
               </Badge>
             )}
@@ -729,7 +729,7 @@ export default function VendorDetail() {
             {techStack.length > 0 && (
               <Badge
                 variant="secondary"
-                className="ml-1 h-4 px-1.5 text-[10px]"
+                className="ms-1 h-4 px-1.5 text-[10px]"
               >
                 {techStack.length}
               </Badge>
@@ -928,7 +928,7 @@ export default function VendorDetail() {
             <h2 className="text-sm font-semibold mb-3 flex items-center gap-2">
               <ShieldAlert className="h-4 w-4 text-orange-500" />
               {t("vendorDetail.gapsTitle", "Compliance Gaps")}
-              <Badge variant="outline" className="ml-1 text-xs">
+              <Badge variant="outline" className="ms-1 text-xs">
                 {assessment.gaps.length}
               </Badge>
             </h2>
@@ -1035,7 +1035,7 @@ export default function VendorDetail() {
       <div className="pt-2">
         <Button variant="outline" size="sm" asChild>
           <Link href="/vendor-risk">
-            <ArrowLeft className="h-4 w-4 mr-1.5" />
+            <ArrowLeft className="h-4 w-4 me-1.5" />
             {t("vendorDetail.backToList", "Back to Vendor Risk")}
           </Link>
         </Button>
@@ -1213,7 +1213,7 @@ export default function VendorDetail() {
               }
             >
               {patchMutation.isPending && (
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                <Loader2 className="h-4 w-4 me-2 animate-spin" />
               )}
               {t("vendorDetail.saveChanges", "Save Changes")}
             </Button>
@@ -1245,7 +1245,7 @@ export default function VendorDetail() {
               disabled={deleteMutation.isPending}
             >
               {deleteMutation.isPending && (
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                <Loader2 className="h-4 w-4 me-2 animate-spin" />
               )}
               {t("vendorDetail.deleteConfirm", "Yes, Delete")}
             </AlertDialogAction>

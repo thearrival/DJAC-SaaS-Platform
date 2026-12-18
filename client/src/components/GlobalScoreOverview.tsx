@@ -75,7 +75,7 @@ export function GlobalScoreOverview({
               }}
             >
               <span className="font-semibold">{label}</span>
-              <span className="ml-1" style={{ color: scoreColor(score) }}>
+              <span className="ms-1" style={{ color: scoreColor(score) }}>
                 {typeof score === "number" ? score : "—"}
               </span>
             </div>

@@ -186,7 +186,7 @@ function ObligationCard({
             {" · "}
             {obligation.authority}
             {obligation.deadline && (
-              <span className="ml-2 font-semibold text-primary">
+              <span className="ms-2 font-semibold text-primary">
                 📅 {obligation.deadline}
               </span>
             )}
@@ -208,7 +208,7 @@ function ObligationCard({
               <p className="text-xs font-medium uppercase text-muted-foreground mb-1">
                 {t("tracker.references", "References")}
               </p>
-              <ul className="list-disc pl-4 space-y-0.5">
+              <ul className="list-disc ps-4 space-y-0.5">
                 {obligation.references.map(ref => (
                   <li key={ref} className="text-xs text-muted-foreground">
                     {ref}
@@ -351,7 +351,7 @@ function CountryTab({ country }: { country: string }) {
               "tracker.searchPlaceholder",
               "Search obligations..."
             )}
-            className="h-8 w-52 pl-8 text-xs"
+            className="h-8 w-52 ps-8 text-xs"
           />
         </div>
         <div className="flex items-center gap-1.5 flex-wrap">
@@ -375,7 +375,7 @@ function CountryTab({ country }: { country: string }) {
         <Button
           variant="outline"
           size="sm"
-          className="ml-auto h-8"
+          className="ms-auto h-8"
           disabled={filteredData.length === 0}
           onClick={() => {
             const rows = filteredData.map(o => ({
@@ -394,7 +394,7 @@ function CountryTab({ country }: { country: string }) {
             );
           }}
         >
-          <Download className="mr-1.5 h-3.5 w-3.5" />
+          <Download className="me-1.5 h-3.5 w-3.5" />
           {t("tracker.exportCsv", "Export CSV")}
         </Button>
       </div>
@@ -441,7 +441,7 @@ function CountryTab({ country }: { country: string }) {
           )}
         </div>
       )}
-      <p className="text-xs text-muted-foreground text-right">
+      <p className="text-xs text-muted-foreground text-end">
         {search || riskFilter !== "all"
           ? `${filteredData.length} / ${data.length} obligations`
           : `${data.length} obligation${data.length === 1 ? "" : "s"}`}
@@ -542,7 +542,7 @@ function ComparisonTab() {
               "tracker.comparisonSearchPlaceholder",
               "Search topics..."
             )}
-            className="h-8 w-44 pl-8 text-xs"
+            className="h-8 w-44 ps-8 text-xs"
           />
         </div>
       </div>
@@ -550,16 +550,16 @@ function ComparisonTab() {
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b bg-muted/50">
-              <th className="px-4 py-3 text-left font-semibold text-foreground w-1/5">
+              <th className="px-4 py-3 text-start font-semibold text-foreground w-1/5">
                 {t("tracker.topicHeader", "Topic")}
               </th>
-              <th className="px-4 py-3 text-left font-semibold text-green-700 dark:text-green-400 w-[30%]">
+              <th className="px-4 py-3 text-start font-semibold text-green-700 dark:text-green-400 w-[30%]">
                 🇸🇦 {t("home.saudi", "Saudi Arabia")}
               </th>
-              <th className="px-4 py-3 text-left font-semibold text-red-700 dark:text-red-400 w-[30%]">
+              <th className="px-4 py-3 text-start font-semibold text-red-700 dark:text-red-400 w-[30%]">
                 🇨🇳 {t("home.china", "China")}
               </th>
-              <th className="px-4 py-3 text-left font-semibold text-muted-foreground w-1/5">
+              <th className="px-4 py-3 text-start font-semibold text-muted-foreground w-1/5">
                 {t("tracker.notesHeader", "Notes")}
               </th>
             </tr>
@@ -607,7 +607,7 @@ function ComparisonTab() {
         </table>
       </div>
       {data && data.length > 0 && (
-        <p className="text-xs text-muted-foreground text-right">
+        <p className="text-xs text-muted-foreground text-end">
           {search
             ? `${filteredRows.length} / ${data.length} topics`
             : `${data.length} topics`}

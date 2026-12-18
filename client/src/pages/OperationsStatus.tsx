@@ -258,17 +258,17 @@ export default function OperationsStatus() {
         <div className="flex items-center gap-2">
           {readiness?.ok ? (
             <Badge className="bg-green-100 dark:bg-green-950/50 text-green-800 dark:text-green-300">
-              <CheckCircle2 className="h-3.5 w-3.5 mr-1" />
+              <CheckCircle2 className="h-3.5 w-3.5 me-1" />
               {t("ops.systemHealthy", "System Healthy")}
             </Badge>
           ) : (
             <Badge className="bg-red-100 dark:bg-red-950/50 text-red-800 dark:text-red-300">
-              <ServerCrash className="h-3.5 w-3.5 mr-1" />
+              <ServerCrash className="h-3.5 w-3.5 me-1" />
               {t("ops.degraded", "Degraded")}
             </Badge>
           )}
           <Button variant="outline" size="sm" onClick={handleRefresh}>
-            <RefreshCw className="h-4 w-4 mr-2" />
+            <RefreshCw className="h-4 w-4 me-2" />
             {t("ops.refresh", "Refresh")}
           </Button>
         </div>
@@ -305,7 +305,7 @@ export default function OperationsStatus() {
 
       {hasCoreLoadError && (
         <Card className="mb-6 border-destructive/40 bg-destructive/5">
-          <CardContent className="flex flex-col gap-3 py-4 text-center sm:flex-row sm:items-center sm:justify-between sm:text-left">
+          <CardContent className="flex flex-col gap-3 py-4 text-center sm:flex-row sm:items-center sm:justify-between sm:text-start">
             <p className="text-sm text-muted-foreground">
               {coreLoadErrorMessage ??
                 t(
@@ -539,7 +539,7 @@ export default function OperationsStatus() {
                 !history?.supportsClear || clearHistoryMutation.isPending
               }
             >
-              <Trash2 className="h-4 w-4 mr-2" />
+              <Trash2 className="h-4 w-4 me-2" />
               {clearHistoryMutation.isPending
                 ? t("ops.clearingHistory", "Clearing...")
                 : t("ops.clearHistory", "Clear Persisted History")}
@@ -721,7 +721,7 @@ export default function OperationsStatus() {
           ) : (
             <div className="overflow-x-auto rounded-md border">
               <table className="min-w-full text-sm">
-                <thead className="bg-muted text-left text-foreground">
+                <thead className="bg-muted text-start text-foreground">
                   <tr>
                     <th className="px-3 py-2 font-medium">
                       {t("ops.job", "Job")}

@@ -755,7 +755,7 @@ export const AIOrchestrationFeed = memo(function AIOrchestrationFeed() {
             }}
           >
             <Zap
-              className="h-2.5 w-2.5 inline mr-1"
+              className="h-2.5 w-2.5 inline me-1"
               style={{ color: C.cyan, verticalAlign: "middle" }}
             />
             {t("orchFeed.schemaLog", "Schema Enforcement Log")}

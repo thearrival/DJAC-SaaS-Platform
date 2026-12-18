@@ -1314,7 +1314,7 @@ export default function VendorRiskDashboard() {
               disabled={deleteMutation.isPending}
             >
               {deleteMutation.isPending && (
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                <Loader2 className="h-4 w-4 me-2 animate-spin" />
               )}
               {t("vendorDetail.deleteConfirm", "Yes, Delete")}
             </AlertDialogAction>

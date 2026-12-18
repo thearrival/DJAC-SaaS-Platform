@@ -140,7 +140,7 @@ export default function MultiEntity() {
               type="submit"
               disabled={name.trim().length < 2 || create.isPending}
             >
-              <Plus size={14} className="mr-1.5" />
+              <Plus size={14} className="me-1.5" />
               {create.isPending
                 ? t("entities.creating", "Creating…")
                 : t("entities.create", "Create entity")}
@@ -171,20 +171,20 @@ export default function MultiEntity() {
               {t("entities.empty", "No child entities yet.")}
             </p>
           ) : (
-            <table className="w-full text-left text-sm">
+            <table className="w-full text-start text-sm">
               <thead>
                 <tr className="border-b text-xs text-muted-foreground">
-                  <th className="py-2 pr-4">
+                  <th className="py-2 pe-4">
                     {t("entities.colEntity", "Entity")}
                   </th>
-                  <th className="py-2 pr-4">{t("entities.colPlan", "Plan")}</th>
-                  <th className="py-2 pr-4">
+                  <th className="py-2 pe-4">{t("entities.colPlan", "Plan")}</th>
+                  <th className="py-2 pe-4">
                     {t("entities.colVendors", "Vendors")}
                   </th>
-                  <th className="py-2 pr-4">
+                  <th className="py-2 pe-4">
                     {t("entities.colMembers", "Members")}
                   </th>
-                  <th className="py-2 pr-4">
+                  <th className="py-2 pe-4">
                     {t("entities.colCreated", "Created")}
                   </th>
                 </tr>
@@ -192,13 +192,13 @@ export default function MultiEntity() {
               <tbody>
                 {entities.map(e => (
                   <tr key={e.id} className="border-b last:border-0">
-                    <td className="py-2 pr-4 font-medium">{e.name}</td>
-                    <td className="py-2 pr-4">
+                    <td className="py-2 pe-4 font-medium">{e.name}</td>
+                    <td className="py-2 pe-4">
                       <Badge variant="outline">{e.plan}</Badge>
                     </td>
-                    <td className="py-2 pr-4">{e.vendors}</td>
-                    <td className="py-2 pr-4">{e.members}</td>
-                    <td className="py-2 pr-4 text-muted-foreground">
+                    <td className="py-2 pe-4">{e.vendors}</td>
+                    <td className="py-2 pe-4">{e.members}</td>
+                    <td className="py-2 pe-4 text-muted-foreground">
                       {String(e.createdAt).slice(0, 10)}
                     </td>
                   </tr>

@@ -475,7 +475,7 @@ export default function DataSubjectRequests() {
       <div className="djac-page-header">
         <div>
           <h1 className="djac-page-title">
-            <UserCheck className="inline-block h-7 w-7 mr-2 text-primary align-middle" />
+            <UserCheck className="inline-block h-7 w-7 me-2 text-primary align-middle" />
             {t("dsr.pageTitle", "Data Subject Request Tracker")}
           </h1>
           <p className="djac-page-subtitle">
@@ -650,7 +650,7 @@ export default function DataSubjectRequests() {
           <CardTitle className="text-base font-semibold">
             {t("dsr.pageTitle", "DSR Requests")}
             {!isLoading && (
-              <span className="ml-2 text-sm font-normal text-muted-foreground">
+              <span className="ms-2 text-sm font-normal text-muted-foreground">
                 ({items.length})
               </span>
             )}
@@ -987,7 +987,7 @@ export default function DataSubjectRequests() {
             <div className="space-y-1.5">
               <Label htmlFor="dsr-desc">
                 {t("dsr.description", "Description")}
-                <span className="text-muted-foreground ml-1">
+                <span className="text-muted-foreground ms-1">
                   {t("common.optional", "(optional)")}
                 </span>
               </Label>
@@ -1009,7 +1009,7 @@ export default function DataSubjectRequests() {
             <div className="space-y-1.5">
               <Label htmlFor="dsr-notes">
                 {t("dsr.notes", "Internal Notes")}
-                <span className="text-muted-foreground ml-1">
+                <span className="text-muted-foreground ms-1">
                   {t("common.optional", "(optional)")}
                 </span>
               </Label>

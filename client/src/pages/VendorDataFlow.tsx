@@ -234,25 +234,25 @@ export default function VendorDataFlow() {
         </CardHeader>
         <CardContent>
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+            <table className="w-full text-start text-sm">
               <thead>
                 <tr className="border-b text-xs text-muted-foreground">
-                  <th className="py-2 pr-4">
+                  <th className="py-2 pe-4">
                     {t("vendorFlow.colVendor", "Vendor")}
                   </th>
-                  <th className="py-2 pr-4">
+                  <th className="py-2 pe-4">
                     {t("vendorFlow.colRisk", "Risk")}
                   </th>
-                  <th className="py-2 pr-4">
+                  <th className="py-2 pe-4">
                     {t("vendorFlow.colHosting", "Hosting")}
                   </th>
-                  <th className="py-2 pr-4">
+                  <th className="py-2 pe-4">
                     {t("vendorFlow.colJurisdictions", "Jurisdictions")}
                   </th>
-                  <th className="py-2 pr-4">
+                  <th className="py-2 pe-4">
                     {t("vendorFlow.colLocations", "Data locations")}
                   </th>
-                  <th className="py-2 pr-4">
+                  <th className="py-2 pe-4">
                     {t("vendorFlow.colActivities", "Activities")}
                   </th>
                 </tr>
@@ -260,8 +260,8 @@ export default function VendorDataFlow() {
               <tbody>
                 {data.vendors.map(v => (
                   <tr key={v.id} className="border-b align-top last:border-0">
-                    <td className="py-2 pr-4 font-medium">{v.name}</td>
-                    <td className="py-2 pr-4">
+                    <td className="py-2 pe-4 font-medium">{v.name}</td>
+                    <td className="py-2 pe-4">
                       {v.riskTier ? (
                         <Badge
                           variant="outline"
@@ -273,16 +273,16 @@ export default function VendorDataFlow() {
                         <span className="text-xs text-muted-foreground">—</span>
                       )}
                     </td>
-                    <td className="py-2 pr-4 text-xs text-muted-foreground">
+                    <td className="py-2 pe-4 text-xs text-muted-foreground">
                       {v.hosting ?? v.cloudProvider ?? "—"}
                     </td>
-                    <td className="py-2 pr-4">
+                    <td className="py-2 pe-4">
                       <Chips items={v.jurisdictions} />
                     </td>
-                    <td className="py-2 pr-4">
+                    <td className="py-2 pe-4">
                       <Chips items={v.locations} />
                     </td>
-                    <td className="py-2 pr-4">
+                    <td className="py-2 pe-4">
                       <Chips items={v.categories} />
                     </td>
                   </tr>

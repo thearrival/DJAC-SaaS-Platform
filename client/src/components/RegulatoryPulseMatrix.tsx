@@ -338,7 +338,7 @@ export function RegulatoryPulseMatrix() {
               color: C.orange,
             }}
           >
-            <AlertTriangle className="h-2.5 w-2.5 mr-1" />
+            <AlertTriangle className="h-2.5 w-2.5 me-1" />
             {gapCount} gaps
           </Badge>
         )}
@@ -549,7 +549,7 @@ export function RegulatoryPulseMatrix() {
               }}
             >
               <TrendingUp
-                className="h-3 w-3 inline mr-1.5"
+                className="h-3 w-3 inline me-1.5"
                 style={{ verticalAlign: "middle", color: C.orange }}
               />
               {t("regPulse.riskTrend", "Penalty Exposure Trend (12-month)")}

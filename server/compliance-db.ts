@@ -293,11 +293,26 @@ async function loadFallbackData(): Promise<ComplianceFallbackData> {
  * Compliance Framework Queries
  */
 
+/**
+ * Merge frameworks present in the reference library but not yet seeded into
+ * the database, so newly added frameworks are immediately available without
+ * waiting for a reseed. Existing DB rows keep their ids.
+ */
+function mergeMissingReferenceFrameworks(
+  rows: FrameworkRow[],
+  fallbackFrameworks: FrameworkRow[]
+): FrameworkRow[] {
+  const have = new Set(rows.map(row => row.code));
+  const missing = fallbackFrameworks.filter(f => !have.has(f.code));
+  return missing.length > 0 ? [...rows, ...missing] : rows;
+}
+
 export async function getAllFrameworks() {
   return withReferenceCache("frameworks:all", async () => {
     const db = await getDb();
+    const fallback = await loadFallbackData();
     if (!db) {
-      return (await loadFallbackData()).frameworks;
+      return fallback.frameworks;
     }
 
     const rows = await db.select().from(frameworks);
@@ -307,10 +322,10 @@ export async function getAllFrameworks() {
       .limit(1);
 
     if (rows.length === 0 || relationshipRows.length === 0) {
-      return (await loadFallbackData()).frameworks;
+      return fallback.frameworks;
     }
 
-    return rows;
+    return mergeMissingReferenceFrameworks(rows, fallback.frameworks);
   });
 }
 
@@ -352,11 +367,14 @@ export async function getFrameworksByCountry(country: string) {
         .select()
         .from(frameworks)
         .where(eq(frameworks.country, country));
+      const fallback = await loadFallbackData();
       if (rows.length > 0) {
-        return rows;
+        const countryFallback = fallback.frameworks.filter(
+          framework => framework.country === country
+        );
+        return mergeMissingReferenceFrameworks(rows, countryFallback);
       }
 
-      const fallback = await loadFallbackData();
       return fallback.frameworks.filter(
         framework => framework.country === country
       );

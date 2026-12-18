@@ -402,7 +402,7 @@ export function NotificationCenter() {
                         {n.actionHref && (
                           <a
                             href={n.actionHref}
-                            className="ml-1 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100"
+                            className="ms-1 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100"
                             onClick={e => e.stopPropagation()}
                             aria-label={n.actionLabel}
                           >

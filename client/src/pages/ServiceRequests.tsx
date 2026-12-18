@@ -362,7 +362,7 @@ export default function ServiceRequests() {
                         )}
                       </div>
                       {req.clientResponse && (
-                        <p className="mt-2 text-xs text-zinc-300 bg-zinc-800 rounded p-2 border-l-2 border-teal-500">
+                        <p className="mt-2 text-xs text-zinc-300 bg-zinc-800 rounded p-2 border-s-2 border-teal-500">
                           {req.clientResponse}
                         </p>
                       )}
@@ -375,7 +375,7 @@ export default function ServiceRequests() {
                         disabled={cancelMutation.isPending}
                         onClick={() => cancelMutation.mutate({ id: req.id })}
                       >
-                        <XCircle className="size-4 mr-1" />
+                        <XCircle className="size-4 me-1" />
                         Cancel
                       </Button>
                     )}

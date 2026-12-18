@@ -101,11 +101,11 @@ export default function GlobalIndustryEditions() {
         <Tabs value={activeTab} onValueChange={setActiveTab}>
           <TabsList>
             <TabsTrigger value="overview">
-              <Rocket className="h-4 w-4 mr-2" />
+              <Rocket className="h-4 w-4 me-2" />
               All Editions
             </TabsTrigger>
             <TabsTrigger value="detail" disabled={!selected}>
-              <Building2 className="h-4 w-4 mr-2" />
+              <Building2 className="h-4 w-4 me-2" />
               {selected ? selected.name : "Edition Detail"}
             </TabsTrigger>
           </TabsList>
@@ -182,7 +182,7 @@ export default function GlobalIndustryEditions() {
                           Active Frameworks (
                           {selected.defaultFrameworkCodes.length})
                         </h4>
-                        <ScrollArea className="h-[300px] pr-2">
+                        <ScrollArea className="h-[300px] pe-2">
                           <div className="space-y-2">
                             {selected.defaultFrameworkCodes.map(code => {
                               const fw = frameworks.find(f => f.code === code);
@@ -211,7 +211,7 @@ export default function GlobalIndustryEditions() {
                           <Bot className="h-4 w-4 text-rose-500" />
                           Active AI Agents ({selected.defaultAgentCodes.length})
                         </h4>
-                        <ScrollArea className="h-[300px] pr-2">
+                        <ScrollArea className="h-[300px] pe-2">
                           <div className="space-y-2">
                             {selected.defaultAgentCodes.map(code => {
                               const ag = agents.find(a => a.code === code);

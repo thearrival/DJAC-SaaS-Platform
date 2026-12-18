@@ -265,11 +265,11 @@ export default function GlobalRegistry() {
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList>
           <TabsTrigger value="frameworks">
-            <Shield className="h-4 w-4 mr-2" />
+            <Shield className="h-4 w-4 me-2" />
             Frameworks & Standards
           </TabsTrigger>
           <TabsTrigger value="by-region">
-            <Globe className="h-4 w-4 mr-2" />
+            <Globe className="h-4 w-4 me-2" />
             By Region
           </TabsTrigger>
         </TabsList>
@@ -283,7 +283,7 @@ export default function GlobalRegistry() {
                   "globalRegistry.searchPlaceholder",
                   "Search frameworks, authorities, jurisdictions..."
                 )}
-                className="pl-9"
+                className="ps-9"
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
               />
@@ -416,14 +416,14 @@ export default function GlobalRegistry() {
                                   {fw.region}
                                 </Badge>
                                 <Badge variant="secondary" className="text-xs">
-                                  <Flag className="h-3 w-3 mr-1 inline" />
+                                  <Flag className="h-3 w-3 me-1 inline" />
                                   {fw.jurisdiction}
                                 </Badge>
                                 <Badge variant="outline" className="text-xs">
                                   {fw.category}
                                 </Badge>
                                 <span className="text-xs text-muted-foreground">
-                                  <Landmark className="h-3 w-3 mr-0.5 inline" />
+                                  <Landmark className="h-3 w-3 me-0.5 inline" />
                                   {fw.authority}
                                 </span>
                               </div>
@@ -451,7 +451,7 @@ export default function GlobalRegistry() {
                     <CardTitle className="flex items-center gap-2 text-lg">
                       <MapPin className="h-5 w-5" />
                       {region}
-                      <Badge variant="secondary" className="ml-2">
+                      <Badge variant="secondary" className="ms-2">
                         {regionFws.length}
                       </Badge>
                     </CardTitle>

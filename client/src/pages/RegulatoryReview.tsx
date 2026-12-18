@@ -126,25 +126,25 @@ export default function RegulatoryReview() {
             </p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
+              <table className="w-full text-start text-sm">
                 <thead>
                   <tr className="border-b text-xs text-muted-foreground">
-                    <th className="py-2 pr-3">
+                    <th className="py-2 pe-3">
                       {t("regReview.colCode", "Code")}
                     </th>
-                    <th className="py-2 pr-3">
+                    <th className="py-2 pe-3">
                       {t("regReview.colSource", "Source")}
                     </th>
-                    <th className="py-2 pr-3">
+                    <th className="py-2 pe-3">
                       {t("regReview.colAuthority", "Authority")}
                     </th>
-                    <th className="py-2 pr-3">
+                    <th className="py-2 pe-3">
                       {t("regReview.colStatus", "Status")}
                     </th>
-                    <th className="py-2 pr-3">
+                    <th className="py-2 pe-3">
                       {t("regReview.colEffective", "Effective")}
                     </th>
-                    <th className="py-2 pr-3">
+                    <th className="py-2 pe-3">
                       {t("regReview.colLastVerified", "Last verified")}
                     </th>
                   </tr>
@@ -155,10 +155,10 @@ export default function RegulatoryReview() {
                       STATUS_META[e.status] ?? STATUS_META.unverified;
                     return (
                       <tr key={e.code} className="border-b last:border-0">
-                        <td className="py-2 pr-3 font-mono text-xs">
+                        <td className="py-2 pe-3 font-mono text-xs">
                           {e.code}
                         </td>
-                        <td className="py-2 pr-3">
+                        <td className="py-2 pe-3">
                           {e.sourceUrl ? (
                             <a
                               href={e.sourceUrl}
@@ -173,18 +173,18 @@ export default function RegulatoryReview() {
                             <span>{e.sourceTitle}</span>
                           )}
                         </td>
-                        <td className="py-2 pr-3 text-muted-foreground">
+                        <td className="py-2 pe-3 text-muted-foreground">
                           {e.authority ?? "—"}
                         </td>
-                        <td className="py-2 pr-3">
+                        <td className="py-2 pe-3">
                           <Badge variant="outline" className={meta.className}>
                             {t(meta.key, meta.fallback)}
                           </Badge>
                         </td>
-                        <td className="py-2 pr-3 text-muted-foreground">
+                        <td className="py-2 pe-3 text-muted-foreground">
                           {e.effectiveDate ?? "—"}
                         </td>
-                        <td className="py-2 pr-3 text-muted-foreground">
+                        <td className="py-2 pe-3 text-muted-foreground">
                           {e.lastVerified ?? "—"}
                           {e.verifiedBy ? ` · ${e.verifiedBy}` : ""}
                         </td>

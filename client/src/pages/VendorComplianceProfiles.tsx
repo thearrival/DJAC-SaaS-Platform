@@ -65,28 +65,28 @@ const RISK_COLORS: Record<
   critical: {
     bg: "bg-red-100 dark:bg-red-950",
     text: "text-red-700 dark:text-red-300",
-    border: "border-l-red-500",
+    border: "border-s-red-500",
     gauge: "bg-red-500",
     arc: "#ef4444",
   },
   high: {
     bg: "bg-orange-100 dark:bg-orange-950",
     text: "text-orange-700 dark:text-orange-300",
-    border: "border-l-orange-500",
+    border: "border-s-orange-500",
     gauge: "bg-orange-500",
     arc: "#f59e0b",
   },
   medium: {
     bg: "bg-yellow-100 dark:bg-yellow-950",
     text: "text-yellow-700 dark:text-yellow-300",
-    border: "border-l-yellow-500",
+    border: "border-s-yellow-500",
     gauge: "bg-yellow-500",
     arc: "#f59e0b",
   },
   low: {
     bg: "bg-green-100 dark:bg-green-950",
     text: "text-green-700 dark:text-green-300",
-    border: "border-l-green-500",
+    border: "border-s-green-500",
     gauge: "bg-green-500",
     arc: "#10b981",
   },
@@ -374,7 +374,7 @@ export default function VendorComplianceProfiles() {
             return (
               <Card
                 key={v.id}
-                className={`border-l-4 ${c.border} cursor-pointer hover:shadow-md transition-shadow`}
+                className={`border-s-4 ${c.border} cursor-pointer hover:shadow-md transition-shadow`}
                 onClick={() => setProfileVendorId(v.id)}
               >
                 <CardContent className="pt-4 pb-4 px-5">
@@ -543,7 +543,7 @@ export default function VendorComplianceProfiles() {
                     {t("vcp.gaps", "Gap Findings")}
                     <Link
                       href={`/gap-tracker?vendorId=${profileVendorId}`}
-                      className="ml-auto text-xs text-primary flex items-center gap-0.5 hover:opacity-75 transition-opacity"
+                      className="ms-auto text-xs text-primary flex items-center gap-0.5 hover:opacity-75 transition-opacity"
                     >
                       {t("vcp.viewAll", "View all")}{" "}
                       <ArrowUpRight className="w-3 h-3" />
@@ -578,7 +578,7 @@ export default function VendorComplianceProfiles() {
                     {t("vcp.incidents", "Incidents")}
                     <Link
                       href={`/incident-register?vendorId=${profileVendorId}`}
-                      className="ml-auto text-xs text-primary flex items-center gap-0.5 hover:opacity-75 transition-opacity"
+                      className="ms-auto text-xs text-primary flex items-center gap-0.5 hover:opacity-75 transition-opacity"
                     >
                       {t("vcp.viewAll", "View all")}{" "}
                       <ArrowUpRight className="w-3 h-3" />
@@ -613,7 +613,7 @@ export default function VendorComplianceProfiles() {
                     {t("vcp.risks", "Risk Entries")}
                     <Link
                       href={`/risk-register?vendorId=${profileVendorId}`}
-                      className="ml-auto text-xs text-primary flex items-center gap-0.5 hover:opacity-75 transition-opacity"
+                      className="ms-auto text-xs text-primary flex items-center gap-0.5 hover:opacity-75 transition-opacity"
                     >
                       {t("vcp.viewAll", "View all")}{" "}
                       <ArrowUpRight className="w-3 h-3" />

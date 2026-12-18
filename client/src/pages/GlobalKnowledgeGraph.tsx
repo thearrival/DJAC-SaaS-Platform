@@ -165,11 +165,11 @@ export default function GlobalKnowledgeGraph() {
       <Tabs value={activeView} onValueChange={setActiveView}>
         <TabsList>
           <TabsTrigger value="graph">
-            <Network className="h-4 w-4 mr-2" />
+            <Network className="h-4 w-4 me-2" />
             Graph View
           </TabsTrigger>
           <TabsTrigger value="entities">
-            <Shield className="h-4 w-4 mr-2" />
+            <Shield className="h-4 w-4 me-2" />
             Entity List
           </TabsTrigger>
         </TabsList>
@@ -181,13 +181,13 @@ export default function GlobalKnowledgeGraph() {
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <span className="inline-block w-3 h-3 rounded-full bg-blue-500" />{" "}
                   Region
-                  <span className="inline-block w-3 h-3 rounded-full bg-emerald-500 ml-2" />{" "}
+                  <span className="inline-block w-3 h-3 rounded-full bg-emerald-500 ms-2" />{" "}
                   Framework
-                  <span className="inline-block w-3 h-3 rounded-full bg-purple-500 ml-2" />{" "}
+                  <span className="inline-block w-3 h-3 rounded-full bg-purple-500 ms-2" />{" "}
                   Standard
-                  <span className="inline-block w-3 h-3 rounded-full bg-amber-500 ml-2" />{" "}
+                  <span className="inline-block w-3 h-3 rounded-full bg-amber-500 ms-2" />{" "}
                   Edition
-                  <span className="inline-block w-3 h-3 rounded-full bg-rose-500 ml-2" />{" "}
+                  <span className="inline-block w-3 h-3 rounded-full bg-rose-500 ms-2" />{" "}
                   Agent
                 </div>
                 <div className="flex items-center gap-1">

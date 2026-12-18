@@ -149,7 +149,7 @@ export default function InviteAccept() {
                 void lookup.refetch();
               }}
             >
-              <RefreshCw className="h-3.5 w-3.5 mr-1" />
+              <RefreshCw className="h-3.5 w-3.5 me-1" />
               {t("common.retry", "Retry")}
             </Button>
           </CardContent>
@@ -272,7 +272,7 @@ export default function InviteAccept() {
           >
             {acceptMut.isPending ? (
               <>
-                <Loader2 size={16} className="animate-spin mr-2" />
+                <Loader2 size={16} className="animate-spin me-2" />
                 {t("inviteAccept.accepting", "Accepting...")}
               </>
             ) : (

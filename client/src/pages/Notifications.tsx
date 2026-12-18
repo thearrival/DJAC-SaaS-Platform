@@ -421,7 +421,7 @@ export default function Notifications() {
                         {notif.title}
                         {!isRead && (
                           <span
-                            className="ml-2 inline-block h-2 w-2 rounded-full align-middle"
+                            className="ms-2 inline-block h-2 w-2 rounded-full align-middle"
                             style={{
                               background: SEVERITY_COLOR[notif.severity],
                             }}

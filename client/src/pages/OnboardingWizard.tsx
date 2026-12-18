@@ -371,7 +371,7 @@ export default function OnboardingWizard() {
                     .replace("{total}", String(stepTitles.length))
                     .replace("{title}", title)
                     .replace("{status}", statusText)}
-                  className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-left text-sm transition ${
+                  className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-start text-sm transition ${
                     active
                       ? "border-primary bg-primary/10 shadow-sm"
                       : done
@@ -509,7 +509,7 @@ export default function OnboardingWizard() {
                   disabled={createOrgMutation.isPending}
                 >
                   {createOrgMutation.isPending && (
-                    <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />
+                    <LoaderCircle className="me-2 h-4 w-4 animate-spin" />
                   )}
                   {t("wizard.createOrg", "Create Organization")}
                 </Button>
@@ -967,7 +967,7 @@ export default function OnboardingWizard() {
               disabled={!selectedVendorId || assessMutation.isPending}
             >
               {assessMutation.isPending && (
-                <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />
+                <LoaderCircle className="me-2 h-4 w-4 animate-spin" />
               )}
               {t("wizard.runAssessment", "Run Assessment")}
             </Button>
@@ -1025,7 +1025,7 @@ export default function OnboardingWizard() {
               disabled={!selectedVendorId || reportMutation.isPending}
             >
               {reportMutation.isPending && (
-                <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />
+                <LoaderCircle className="me-2 h-4 w-4 animate-spin" />
               )}
               {t("wizard.generateReport", "Generate JSON Report")}
             </Button>

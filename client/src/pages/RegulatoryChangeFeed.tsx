@@ -223,7 +223,7 @@ export default function RegulatoryChangeFeed() {
               "regulatoryChange.placeholder.search",
               "Search changes by title, jurisdiction, framework..."
             )}
-            className="pl-9"
+            className="ps-9"
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
           />
@@ -396,7 +396,7 @@ export default function RegulatoryChangeFeed() {
                             rel="noopener noreferrer"
                             className="text-xs text-primary hover:underline mt-2 inline-block"
                           >
-                            <FileText className="h-3 w-3 inline mr-1" />
+                            <FileText className="h-3 w-3 inline me-1" />
                             View official publication
                           </a>
                         )}

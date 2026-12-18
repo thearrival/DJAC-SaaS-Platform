@@ -241,7 +241,7 @@ function ArticleDetailPanel({
         <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
           {law.sections.length} sections
         </span>
-        <span className="ml-auto flex items-center gap-1 text-xs text-muted-foreground">
+        <span className="ms-auto flex items-center gap-1 text-xs text-muted-foreground">
           <Calendar className="h-3 w-3" />
           Updated: {law.updatedAt}
         </span>
@@ -306,7 +306,7 @@ function ArticleDetailPanel({
               <button
                 key={rel.slug}
                 onClick={() => onJumpTo(rel.slug)}
-                className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs transition-colors hover:bg-muted/60"
+                className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start text-xs transition-colors hover:bg-muted/60"
               >
                 <div className="flex shrink-0 gap-1">
                   {rel.frameworkCodes.map(fw => (
@@ -541,7 +541,7 @@ export default function LawLibrary() {
               "laws.searchPlaceholder",
               "Search laws, sections, obligations, penalties…"
             )}
-            className="w-full rounded-md border border-input bg-background py-2.5 pl-9 pr-8 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+            className="w-full rounded-md border border-input bg-background py-2.5 ps-9 pe-8 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
           />
           {query && (
             <button
@@ -568,7 +568,7 @@ export default function LawLibrary() {
             All
             <Badge
               variant="secondary"
-              className="ml-0.5 h-4 text-[10px] px-1.5"
+              className="ms-0.5 h-4 text-[10px] px-1.5"
             >
               {allLawsQuery.data?.length ?? "—"}
             </Badge>
@@ -586,7 +586,7 @@ export default function LawLibrary() {
               {fwCounts[fw] !== undefined && (
                 <Badge
                   variant="secondary"
-                  className="ml-0.5 h-4 text-[10px] px-1.5"
+                  className="ms-0.5 h-4 text-[10px] px-1.5"
                 >
                   {fwCounts[fw]}
                 </Badge>
@@ -597,7 +597,7 @@ export default function LawLibrary() {
           <Button
             size="sm"
             variant={showBookmarksOnly ? "default" : "outline"}
-            className="h-7 text-xs gap-1 ml-auto"
+            className="h-7 text-xs gap-1 ms-auto"
             onClick={() => setShowBookmarksOnly(p => !p)}
           >
             <BookmarkIcon className="h-3 w-3" />
@@ -784,7 +784,7 @@ export default function LawLibrary() {
                         </div>
                       ))}
                       {highlights.length > 2 && !isOpen && (
-                        <p className="text-xs text-muted-foreground pl-1">
+                        <p className="text-xs text-muted-foreground ps-1">
                           +{highlights.length - 2} more relevant sections…
                         </p>
                       )}
@@ -795,7 +795,7 @@ export default function LawLibrary() {
                   <Button
                     size="sm"
                     variant="ghost"
-                    className="-ml-1 h-7 gap-1 text-xs"
+                    className="-ms-1 h-7 gap-1 text-xs"
                     onClick={() =>
                       setExpanded(prev =>
                         prev === item.slug ? null : item.slug

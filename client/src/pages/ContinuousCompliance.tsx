@@ -771,7 +771,7 @@ export default function ContinuousCompliance() {
           className="h-8 text-xs"
           onClick={() => setExploitableOnly(!exploitableOnly)}
         >
-          <Bug size={13} className="mr-1" />
+          <Bug size={13} className="me-1" />
           {t("ctem.filterExploitableOnly", "Exploitable only")}
         </Button>
 

@@ -128,22 +128,22 @@ const SEVERITY_COLORS: Record<
   { border: string; bg: string; text: string }
 > = {
   critical: {
-    border: "border-l-red-500",
+    border: "border-s-red-500",
     bg: "bg-red-100 dark:bg-red-950",
     text: "text-red-700 dark:text-red-300",
   },
   high: {
-    border: "border-l-orange-500",
+    border: "border-s-orange-500",
     bg: "bg-orange-100 dark:bg-orange-950",
     text: "text-orange-700 dark:text-orange-300",
   },
   medium: {
-    border: "border-l-yellow-500",
+    border: "border-s-yellow-500",
     bg: "bg-yellow-100 dark:bg-yellow-950",
     text: "text-yellow-700 dark:text-yellow-300",
   },
   low: {
-    border: "border-l-green-500",
+    border: "border-s-green-500",
     bg: "bg-green-100 dark:bg-green-950",
     text: "text-green-700 dark:text-green-300",
   },
@@ -539,7 +539,7 @@ export default function IncidentRegister() {
           </div>
         </div>
         <Button onClick={openNew} className="shrink-0">
-          <Plus className="h-4 w-4 mr-1" />
+          <Plus className="h-4 w-4 me-1" />
           {t("incident.reportIncident", "Report Incident")}
         </Button>
       </div>
@@ -674,7 +674,7 @@ export default function IncidentRegister() {
               )}
             </p>
             <Button variant="outline" size="sm" onClick={openNew}>
-              <Plus className="h-3.5 w-3.5 mr-1" />
+              <Plus className="h-3.5 w-3.5 me-1" />
               {t("incident.reportIncident", "Report Incident")}
             </Button>
           </CardContent>
@@ -1096,7 +1096,7 @@ function IncidentCard({
     elapsed !== null ? Math.max(0, deadlineHours - elapsed) : null;
 
   return (
-    <Card className={`border-l-4 ${col.border}`}>
+    <Card className={`border-s-4 ${col.border}`}>
       <CardContent className="p-4">
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
           {/* Left */}
@@ -1152,10 +1152,10 @@ function IncidentCard({
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="h-6 px-1.5 ml-auto text-xs"
+                  className="h-6 px-1.5 ms-auto text-xs"
                   onClick={() => onMarkNotified(i.id)}
                 >
-                  <CheckCircle2 className="h-3 w-3 mr-1" />
+                  <CheckCircle2 className="h-3 w-3 me-1" />
                   {t("incident.markNotified", "Mark sent")}
                 </Button>
               </div>

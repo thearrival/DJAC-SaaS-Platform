@@ -452,7 +452,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
                 >
                   <item.icon className="h-4 w-4 shrink-0 text-muted-foreground" />
                   <span>{item.label}</span>
-                  <span className="ml-auto text-xs text-muted-foreground">
+                  <span className="ms-auto text-xs text-muted-foreground">
                     {item.group}
                   </span>
                 </CommandItem>

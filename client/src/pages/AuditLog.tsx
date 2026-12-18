@@ -567,7 +567,7 @@ export default function AuditLog() {
                 : `${filteredEvents.length}${filterCategory ? ` / ${events.length}` : ""} event${filteredEvents.length !== 1 ? "s" : ""}${filterCategory ? ` in "${filterCategory}"` : " (newest first)"}`}
             </span>
             {query.dataUpdatedAt > 0 && (
-              <span className="ml-auto text-xs">
+              <span className="ms-auto text-xs">
                 {t("auditLog.lastRefreshed", "Last refreshed:")}{" "}
                 {new Date(query.dataUpdatedAt).toLocaleTimeString(
                   storedLocaleTag()

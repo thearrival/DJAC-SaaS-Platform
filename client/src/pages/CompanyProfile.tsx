@@ -195,7 +195,7 @@ export default function CompanyProfile() {
             {save.isPending
               ? t("companyProfile.saving", "Saving…")
               : t("companyProfile.save", "Save & continue")}
-            <ArrowRight size={14} className="ml-1.5" />
+            <ArrowRight size={14} className="ms-1.5" />
           </Button>
           <span className="text-xs text-muted-foreground">
             {t(

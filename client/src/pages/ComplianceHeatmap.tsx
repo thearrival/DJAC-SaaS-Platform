@@ -504,7 +504,7 @@ export default function ComplianceHeatmap() {
                   }}
                 >
                   {/* Row label */}
-                  <div className="flex items-center pr-2">
+                  <div className="flex items-center pe-2">
                     <div>
                       <div className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
                         {src}

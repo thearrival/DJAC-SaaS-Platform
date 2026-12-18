@@ -142,7 +142,7 @@ export default function GlobalAIAgents() {
               "globalAIAgents.searchPlaceholder",
               "Search agents by name, focus, or region..."
             )}
-            className="pl-9"
+            className="ps-9"
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
           />

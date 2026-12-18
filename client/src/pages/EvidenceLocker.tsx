@@ -288,7 +288,7 @@ export default function EvidenceLocker() {
       <div className="djac-page-header">
         <div>
           <h1 className="djac-page-title">
-            <FolderCheck className="inline-block h-7 w-7 mr-2 text-primary align-middle" />
+            <FolderCheck className="inline-block h-7 w-7 me-2 text-primary align-middle" />
             {t("evidence.pageTitle", "Compliance Evidence Locker")}
           </h1>
           <p className="djac-page-subtitle">
@@ -376,7 +376,7 @@ export default function EvidenceLocker() {
               ? t("evidence.pageTitle", "Evidence Locker")
               : `${SOURCE_TYPE_LABELS[filterSource as SourceType]} Evidence`}
             {!isLoading && (
-              <span className="ml-2 text-sm font-normal text-muted-foreground">
+              <span className="ms-2 text-sm font-normal text-muted-foreground">
                 ({totalItems})
               </span>
             )}
@@ -633,7 +633,7 @@ export default function EvidenceLocker() {
               <div className="space-y-1.5">
                 <Label htmlFor="ev-sid">
                   {t("evidence.addSourceId", "Source ID")}
-                  <span className="text-muted-foreground ml-1">
+                  <span className="text-muted-foreground ms-1">
                     {t("common.optional", "(optional)")}
                   </span>
                 </Label>
@@ -654,7 +654,7 @@ export default function EvidenceLocker() {
             <div className="space-y-1.5">
               <Label htmlFor="ev-desc">
                 {t("evidence.addDescription", "Description")}
-                <span className="text-muted-foreground ml-1">
+                <span className="text-muted-foreground ms-1">
                   {t("common.optional", "(optional)")}
                 </span>
               </Label>
@@ -676,7 +676,7 @@ export default function EvidenceLocker() {
             <div className="space-y-1.5">
               <Label htmlFor="ev-tags">
                 {t("evidence.addTags", "Tags")}
-                <span className="text-muted-foreground ml-1">
+                <span className="text-muted-foreground ms-1">
                   {t(
                     "evidence.optionalCommaSeparated",
                     "(optional, comma-separated)"

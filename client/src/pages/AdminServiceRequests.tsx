@@ -267,7 +267,7 @@ export default function AdminServiceRequests() {
             disabled={isLoading}
           >
             <RefreshCw
-              className={`h-4 w-4 mr-2 ${isLoading ? "animate-spin" : ""}`}
+              className={`h-4 w-4 me-2 ${isLoading ? "animate-spin" : ""}`}
             />
             {t("adminServiceRequests.refresh", "Refresh")}
           </Button>
@@ -326,7 +326,7 @@ export default function AdminServiceRequests() {
                     "adminServiceRequests.placeholder.search",
                     "Search by title, type, or org ID…"
                   )}
-                  className="pl-9"
+                  className="ps-9"
                 />
               </div>
               <div className="flex items-center gap-2">
@@ -381,7 +381,7 @@ export default function AdminServiceRequests() {
                   }}
                   className="mt-3"
                 >
-                  <RefreshCw className="h-4 w-4 mr-2" />
+                  <RefreshCw className="h-4 w-4 me-2" />
                   {t("adminServiceRequests.retry", "Retry")}
                 </Button>
               </div>
@@ -428,7 +428,7 @@ export default function AdminServiceRequests() {
                       <TableHead>
                         {t("adminServiceRequests.col.submitted", "Submitted")}
                       </TableHead>
-                      <TableHead className="text-right">
+                      <TableHead className="text-end">
                         {t("adminServiceRequests.col.actions", "Actions")}
                       </TableHead>
                     </TableRow>
@@ -464,7 +464,7 @@ export default function AdminServiceRequests() {
                         <TableCell className="text-sm text-muted-foreground">
                           {formatDate(req.createdAt)}
                         </TableCell>
-                        <TableCell className="text-right">
+                        <TableCell className="text-end">
                           {PIPELINE_NEXT[req.status] && (
                             <Button
                               size="sm"
@@ -652,7 +652,7 @@ export default function AdminServiceRequests() {
 
             <DialogFooter className="gap-2">
               <Button variant="outline" onClick={() => setSelected(null)}>
-                <XCircle className="h-4 w-4 mr-2" />
+                <XCircle className="h-4 w-4 me-2" />
                 {t("adminServiceRequests.cancel", "Cancel")}
               </Button>
               <Button
@@ -661,9 +661,9 @@ export default function AdminServiceRequests() {
                 className="bg-orange-500 hover:bg-orange-600 text-white"
               >
                 {updateMutation.isPending ? (
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  <Loader2 className="h-4 w-4 me-2 animate-spin" />
                 ) : (
-                  <CheckCircle2 className="h-4 w-4 mr-2" />
+                  <CheckCircle2 className="h-4 w-4 me-2" />
                 )}
                 {t("adminServiceRequests.saveChanges", "Save Changes")}
               </Button>

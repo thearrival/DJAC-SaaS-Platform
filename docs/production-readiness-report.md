@@ -380,6 +380,36 @@ docs/ops and build tooling, followed by targeted fixes and full local verificati
   check and use serverless-realistic timeouts.
 - Regenerated `api/index.mjs` again to include the fix.
 
+**Eighth hardening batch (UI/UX polish + regulatory corpus expansion)**
+
+- **Pro Intelligence (`/pro-intelligence`):**
+  - Theme-aware accent palette and surface/text tokens so light mode is
+    legible (previously dark-only navy chips/panels and bright cyan text on
+    white); panels/chips now adapt to light/dark.
+  - Responsive fixes: two-column globe/compare/pipeline/radar grids now
+    collapse to one column (`pro-intel-grid`), plus missing
+    `.djac-section-2c` animation and reduced-motion handling.
+  - Localised stat tiles, footer service labels/statuses, section sublabels,
+    buttons and card headings across all 9 locales; footer health statuses now
+    reflect real query error state instead of hard-coded "OK".
+  - Improved readability (smaller labels bumped from 9px to 10.5px), logical
+    RTL positioning for corner glows/ping dots, and LTR ticker scrolling.
+  - Fixed the WebGL atmosphere shader: the back-side glow sphere was larger
+    than the camera frustum and filled the canvas with a cyan blob; it is now
+    a thin circular rim glow (theme-tuned) within the viewport.
+- **Platform-wide RTL:** replaced 74 physical `text-left/right` utilities and
+  321 physical spacing/border/radius utilities (`ml/mr/pl/pr`, `border-l/r`,
+  `rounded-l/r/tl/tr/bl/br`) with logical equivalents across 73 files.
+- **Regulatory corpus:** added 10 frameworks covering the previously missing
+  jurisdictions (Qatar ×3, Bahrain, Oman ×2, Kuwait ×2, Egypt, Jordan) and 67
+  controls so every framework (including GDPR, CCPA, LGPD, UAE-PDPL,
+  ISO-27701 and 7 more that had none) has control-level detail. Added the
+  Jordan pack (108 packs / 31 country jurisdictions); `COVERAGE`, localized
+  docs copy and tests updated; `compliance-db` merges reference frameworks
+  not yet seeded so additions are immediately visible; new corpus-integrity
+  tests added. Run `pnpm seed:compliance` with `DATABASE_URL` to persist the
+  expanded corpus into the DB.
+
 ### Remaining risks / recommended infra actions (need live infrastructure)
 
 - **Runtime configuration validation:** Stripe price IDs, SMTP, Redis/

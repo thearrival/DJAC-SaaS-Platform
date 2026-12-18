@@ -2711,7 +2711,7 @@ export default function DocsPortal() {
             elements.push(
               <div
                 key={i}
-                className="flex items-start gap-2 ml-2 my-1 text-sm djac-body"
+                className="flex items-start gap-2 ms-2 my-1 text-sm djac-body"
               >
                 <CheckCircle2 className="h-4 w-4 text-emerald-500 mt-0.5 shrink-0" />
                 <span>
@@ -2729,7 +2729,7 @@ export default function DocsPortal() {
           elements.push(
             <div
               key={i}
-              className="flex items-start gap-2 ml-2 my-0.5 text-sm djac-body"
+              className="flex items-start gap-2 ms-2 my-0.5 text-sm djac-body"
             >
               <div className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-primary/60" />
               <span>{boldify(line.replace("- ", ""))}</span>
@@ -2769,7 +2769,7 @@ export default function DocsPortal() {
           elements.push(
             <div
               key={i}
-              className="flex items-start gap-2 ml-2 my-1 text-sm djac-body"
+              className="flex items-start gap-2 ms-2 my-1 text-sm djac-body"
             >
               <span className="font-semibold text-primary w-5 shrink-0">
                 {num}.
@@ -2806,7 +2806,7 @@ export default function DocsPortal() {
             size="sm"
             onClick={() => setMobileSidebarOpen(!mobileSidebarOpen)}
           >
-            <BookOpen className="h-4 w-4 mr-2" />
+            <BookOpen className="h-4 w-4 me-2" />
             {mobileSidebarOpen ? ui.close_menu : ui.mobile_menu}
           </Button>
         </div>
@@ -2884,7 +2884,7 @@ export default function DocsPortal() {
                         <span className="truncate">{section.title}</span>
                       </button>
                       {isExpanded && (
-                        <div className="ml-2">
+                        <div className="ms-2">
                           {section.pages.map(page => (
                             <SidebarPageRow
                               key={page.id}
@@ -2981,7 +2981,7 @@ export default function DocsPortal() {
                     onClick={() => navigate("/docs/getting-started/welcome")}
                   >
                     {ui.get_started}
-                    <ArrowRight className="h-4 w-4 ml-2" />
+                    <ArrowRight className="h-4 w-4 ms-2" />
                   </Button>
                   <Button
                     variant="outline"
@@ -2989,7 +2989,7 @@ export default function DocsPortal() {
                       navigate("/docs/api-integration/api-reference")
                     }
                   >
-                    <Terminal className="h-4 w-4 mr-2" />
+                    <Terminal className="h-4 w-4 me-2" />
                     {ui.api_reference}
                   </Button>
                 </div>
@@ -3003,7 +3003,7 @@ export default function DocsPortal() {
                     <button
                       key={f.title}
                       onClick={() => navigate(f.link)}
-                      className="djac-glass-card p-5 text-left hover:border-primary/40 transition-all hover:shadow-lg group cursor-pointer"
+                      className="djac-glass-card p-5 text-start hover:border-primary/40 transition-all hover:shadow-lg group cursor-pointer"
                     >
                       <div className="flex items-center justify-center w-9 h-9 rounded-lg bg-primary/10 mb-3 group-hover:bg-primary/20 transition-colors">
                         <FIcon className="h-4.5 w-4.5 text-primary" />
@@ -3048,7 +3048,7 @@ export default function DocsPortal() {
                 <div className="space-y-3">
                   <button
                     onClick={() => navigate("/docs/getting-started/welcome")}
-                    className="w-full text-left flex items-start gap-4 p-4 rounded-xl border hover:border-primary/30 hover:bg-accent/50 transition-all group"
+                    className="w-full text-start flex items-start gap-4 p-4 rounded-xl border hover:border-primary/30 hover:bg-accent/50 transition-all group"
                   >
                     <div className="flex items-center justify-center w-8 h-8 rounded-full bg-primary/10 text-primary text-sm font-bold shrink-0 mt-0.5">
                       1
@@ -3066,7 +3066,7 @@ export default function DocsPortal() {
                   </button>
                   <button
                     onClick={() => navigate("/docs/ai-engine/ai-overview")}
-                    className="w-full text-left flex items-start gap-4 p-4 rounded-xl border hover:border-primary/30 hover:bg-accent/50 transition-all group"
+                    className="w-full text-start flex items-start gap-4 p-4 rounded-xl border hover:border-primary/30 hover:bg-accent/50 transition-all group"
                   >
                     <div className="flex items-center justify-center w-8 h-8 rounded-full bg-primary/10 text-primary text-sm font-bold shrink-0 mt-0.5">
                       2
@@ -3086,7 +3086,7 @@ export default function DocsPortal() {
                     onClick={() =>
                       navigate("/docs/vendor-risk/vendor-assessment")
                     }
-                    className="w-full text-left flex items-start gap-4 p-4 rounded-xl border hover:border-primary/30 hover:bg-accent/50 transition-all group"
+                    className="w-full text-start flex items-start gap-4 p-4 rounded-xl border hover:border-primary/30 hover:bg-accent/50 transition-all group"
                   >
                     <div className="flex items-center justify-center w-8 h-8 rounded-full bg-primary/10 text-primary text-sm font-bold shrink-0 mt-0.5">
                       3
@@ -3111,7 +3111,7 @@ export default function DocsPortal() {
                 <div className="flex flex-wrap gap-3">
                   <Button onClick={() => navigate("/signup")}>
                     {ui.cta_trial}
-                    <ArrowRight className="h-4 w-4 ml-2" />
+                    <ArrowRight className="h-4 w-4 ms-2" />
                   </Button>
                   <Button
                     variant="outline"
@@ -3151,7 +3151,7 @@ export default function DocsPortal() {
           size="sm"
           onClick={() => setMobileSidebarOpen(!mobileSidebarOpen)}
         >
-          <BookOpen className="h-4 w-4 mr-2" />
+          <BookOpen className="h-4 w-4 me-2" />
           {mobileSidebarOpen ? ui.close_menu : ui.mobile_menu}
         </Button>
       </div>
@@ -3191,7 +3191,7 @@ export default function DocsPortal() {
                 placeholder={ui.search_placeholder}
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
-                className="pl-8 h-8 text-xs"
+                className="ps-8 h-8 text-xs"
               />
               <kbd className="absolute right-2 top-1.5 px-1.5 py-0.5 rounded text-[10px] font-mono text-muted-foreground bg-muted border hidden sm:block">
                 ⌘K
@@ -3257,7 +3257,7 @@ export default function DocsPortal() {
                       <span className="truncate">{section.title}</span>
                     </button>
                     {isExpanded && (
-                      <div className="ml-2">
+                      <div className="ms-2">
                         {section.pages.map(page => (
                           <SidebarPageRow
                             key={page.id}
@@ -3494,7 +3494,7 @@ export default function DocsPortal() {
                 <div className="flex items-center gap-2 mb-4">
                   <Star className="h-5 w-5 text-amber-500" />
                   <h2 className="djac-h2 text-xl font-bold">{ui.case_study}</h2>
-                  <Badge variant="outline" className="ml-2">
+                  <Badge variant="outline" className="ms-2">
                     {currentPage.caseStudy.company}
                   </Badge>
                 </div>
@@ -3614,7 +3614,7 @@ export default function DocsPortal() {
                     onClick={() =>
                       navigateToPage(prevPage!.sectionId, prevPage!.pageId)
                     }
-                    className="flex items-start gap-2 p-3 rounded-lg border hover:border-primary/40 hover:bg-accent transition-all text-left group flex-1 min-w-0"
+                    className="flex items-start gap-2 p-3 rounded-lg border hover:border-primary/40 hover:bg-accent transition-all text-start group flex-1 min-w-0"
                   >
                     <ChevronLeft className="h-5 w-5 text-muted-foreground group-hover:text-primary mt-0.5 shrink-0" />
                     <div className="min-w-0">
@@ -3675,7 +3675,7 @@ export default function DocsPortal() {
             {/* CTA */}
             <div className="djac-docs-next">
               <div className="djac-docs-feedback">
-                <span className="text-sm text-muted-foreground mr-3">
+                <span className="text-sm text-muted-foreground me-3">
                   {ui.helpful}
                 </span>
                 <button
@@ -3693,7 +3693,7 @@ export default function DocsPortal() {
                   <ThumbsDown className="h-4 w-4" />
                 </button>
                 {feedback && (
-                  <span className="text-xs text-muted-foreground ml-3">
+                  <span className="text-xs text-muted-foreground ms-3">
                     {feedback === "up" ? ui.thanks_up : ui.thanks_down}
                   </span>
                 )}
@@ -3721,7 +3721,7 @@ export default function DocsPortal() {
               <div className="flex flex-wrap gap-3">
                 <Button onClick={() => navigate("/signup")}>
                   {ui.cta_trial}
-                  <ArrowRight className="h-4 w-4 ml-2" />
+                  <ArrowRight className="h-4 w-4 ms-2" />
                 </Button>
                 <Button variant="outline" onClick={() => navigate("/pricing")}>
                   {ui.cta_pricing}
@@ -3730,7 +3730,7 @@ export default function DocsPortal() {
                   variant="outline"
                   onClick={() => navigate("/docs/getting-started/welcome")}
                 >
-                  <BookOpen className="h-4 w-4 mr-2" />
+                  <BookOpen className="h-4 w-4 me-2" />
                   {ui.cta_guide}
                 </Button>
               </div>

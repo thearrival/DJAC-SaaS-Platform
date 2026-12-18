@@ -524,7 +524,7 @@ function FeatureCard({
     >
       {/* Corner radial */}
       <div
-        className="absolute top-0 right-0 w-28 h-28 rounded-bl-full pointer-events-none"
+        className="absolute top-0 right-0 w-28 h-28 rounded-es-full pointer-events-none"
         style={{
           background: `radial-gradient(circle at top right,${accent}18,transparent)`,
           opacity: hov ? 1 : 0.4,
@@ -674,12 +674,12 @@ function DataFeed() {
           ))}
         </div>
         <span
-          className="text-xs font-mono ml-1"
+          className="text-xs font-mono ms-1"
           style={{ color: "hsl(var(--muted-foreground))" }}
         >
           djac-compliance-engine — live feed
         </span>
-        <div className="ml-auto flex items-center gap-1.5">
+        <div className="ms-auto flex items-center gap-1.5">
           <div
             className="w-1.5 h-1.5 rounded-full bg-green-400"
             style={{ animation: "glow-green 1.6s ease-in-out infinite" }}
@@ -933,7 +933,7 @@ export default function DJACHero() {
           >
             {headline}
             <span
-              className="inline-block w-[3px] bg-blue-400 ml-1 align-middle"
+              className="inline-block w-[3px] bg-blue-400 ms-1 align-middle"
               style={{
                 height: "0.85em",
                 animation: "cursor-blink 1s step-end infinite",

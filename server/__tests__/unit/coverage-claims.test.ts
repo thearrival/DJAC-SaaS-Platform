@@ -155,13 +155,13 @@ describe("published copy uses the real numbers", () => {
 describe("coverage interpolation", () => {
   it("substitutes known tokens", () => {
     expect(interpolateCoverage("{{jurisdictions}} jurisdictions")).toBe(
-      "30 jurisdictions"
+      "31 jurisdictions"
     );
     expect(
       interpolateCoverage(
         "{{frameworkPacks}} packs in {{jurisdictions}} countries"
       )
-    ).toBe("107 packs in 30 countries");
+    ).toBe("108 packs in 31 countries");
   });
 
   it("leaves unknown tokens untouched", () => {

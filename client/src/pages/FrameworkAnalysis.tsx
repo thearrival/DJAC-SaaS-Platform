@@ -289,7 +289,7 @@ export default function FrameworkAnalysis() {
                 <button
                   key={fw.id}
                   onClick={() => setSelectedFrameworkId(fw.id)}
-                  className={`p-3 rounded-lg border-2 transition-all text-left ${
+                  className={`p-3 rounded-lg border-2 transition-all text-start ${
                     selectedFrameworkId === fw.id
                       ? "border-primary bg-primary/10"
                       : "border-border bg-card hover:border-muted-foreground/40"
@@ -498,7 +498,7 @@ export default function FrameworkAnalysis() {
                               "analysis.searchControls",
                               "Search controls, requirements…"
                             )}
-                            className="pl-8 h-8 text-sm"
+                            className="ps-8 h-8 text-sm"
                           />
                           {controlSearch && (
                             <button

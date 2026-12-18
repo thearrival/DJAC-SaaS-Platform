@@ -314,7 +314,7 @@ export default function DashboardEnhanced() {
     <div className="djac-page">
       {hasCoreLoadError && (
         <Card className="border-destructive/40 bg-destructive/5">
-          <CardContent className="flex flex-col gap-3 py-6 text-center sm:flex-row sm:items-center sm:justify-between sm:text-left">
+          <CardContent className="flex flex-col gap-3 py-6 text-center sm:flex-row sm:items-center sm:justify-between sm:text-start">
             <div>
               <p className="font-medium text-foreground">
                 {t("enhanced.errorTitle", "Comparison data unavailable")}
@@ -1413,7 +1413,7 @@ export default function DashboardEnhanced() {
                     <CardContent className="overflow-x-auto">
                       <table className="w-full min-w-[840px] border-collapse text-sm">
                         <thead>
-                          <tr className="border-b border-border bg-muted/50 text-left">
+                          <tr className="border-b border-border bg-muted/50 text-start">
                             <th className="px-4 py-3 font-semibold text-foreground">
                               {t("enhanced.matrixSource", "Source")}
                             </th>

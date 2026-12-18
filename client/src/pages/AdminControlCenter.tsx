@@ -241,22 +241,22 @@ function LocalUsersPanel() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-border text-xs text-muted-foreground">
-                  <th className="pb-2 text-left font-medium">
+                  <th className="pb-2 text-start font-medium">
                     {t("admin.localUsersColNameEmail", "Name / Email")}
                   </th>
-                  <th className="pb-2 text-left font-medium">
+                  <th className="pb-2 text-start font-medium">
                     {t("admin.localUsersColType", "Type")}
                   </th>
-                  <th className="pb-2 text-left font-medium">
+                  <th className="pb-2 text-start font-medium">
                     {t("admin.localUsersColCompanyRole", "Company / Role")}
                   </th>
-                  <th className="pb-2 text-left font-medium">
+                  <th className="pb-2 text-start font-medium">
                     {t("admin.localUsersColStatus", "Status")}
                   </th>
-                  <th className="pb-2 text-left font-medium">
+                  <th className="pb-2 text-start font-medium">
                     {t("admin.localUsersColJoined", "Joined")}
                   </th>
-                  <th className="pb-2 text-left font-medium">
+                  <th className="pb-2 text-start font-medium">
                     {t("admin.localUsersColActions", "Actions")}
                   </th>
                 </tr>
@@ -264,31 +264,31 @@ function LocalUsersPanel() {
               <tbody className="divide-y divide-border">
                 {rows.map(u => (
                   <tr key={u.id} className="py-2">
-                    <td className="py-2 pr-4">
+                    <td className="py-2 pe-4">
                       <p className="font-medium">{u.name}</p>
                       <p className="text-xs text-muted-foreground">{u.email}</p>
                     </td>
-                    <td className="py-2 pr-4">
+                    <td className="py-2 pe-4">
                       <span
                         className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-semibold ${typeColor[u.userType] ?? ""}`}
                       >
                         {u.userType}
                       </span>
                     </td>
-                    <td className="py-2 pr-4">
+                    <td className="py-2 pe-4">
                       <p className="text-xs">{u.companyName ?? "—"}</p>
                       <p className="text-xs text-muted-foreground">
                         {u.jobTitle ?? ""}
                       </p>
                     </td>
-                    <td className="py-2 pr-4">
+                    <td className="py-2 pe-4">
                       <span
                         className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-semibold ${statusColor[u.status] ?? ""}`}
                       >
                         {u.status}
                       </span>
                     </td>
-                    <td className="py-2 pr-4 text-xs text-muted-foreground">
+                    <td className="py-2 pe-4 text-xs text-muted-foreground">
                       {formatDateTime(u.createdAt, locale)}
                     </td>
                     <td className="py-2">
@@ -890,7 +890,7 @@ export default function AdminControlCenter() {
               onClick={refreshAll}
               aria-busy={isAdminDataLoading}
             >
-              <RefreshCw className="mr-1 h-3.5 w-3.5" />{" "}
+              <RefreshCw className="me-1 h-3.5 w-3.5" />{" "}
               {t("admin.refresh", "Refresh")}
             </Button>
           </div>
@@ -1275,7 +1275,7 @@ export default function AdminControlCenter() {
                     <table className="w-full border-separate border-spacing-1 text-xs">
                       <thead>
                         <tr>
-                          <th className="min-w-[140px] px-2 py-1 text-left font-medium text-muted-foreground">
+                          <th className="min-w-[140px] px-2 py-1 text-start font-medium text-muted-foreground">
                             {t("admin.usageContext", "Context")}
                           </th>
                           {usageHeatmap.actions.map(action => (
@@ -1587,7 +1587,7 @@ export default function AdminControlCenter() {
                   <button
                     key={snapshot.id}
                     onClick={() => setSelectedJobId(snapshot.id)}
-                    className={`w-full rounded-md border p-2 text-left transition ${
+                    className={`w-full rounded-md border p-2 text-start transition ${
                       selectedJobId === snapshot.id
                         ? "border-primary bg-primary/5"
                         : "border-border hover:bg-muted/40"
