@@ -147,6 +147,13 @@ export async function resolveLocalSession(req: {
   const payload = await verifyJwt(token);
   if (!payload) return null;
 
+  // All tokens share one signing secret. Short-lived challenge tokens
+  // (TOTP, email verification, password reset) are signed with the same key,
+  // so a session must be explicitly typed as one and must not carry a
+  // `purpose` claim — otherwise a challenge token can be replayed as a
+  // full 7-day session cookie, bypassing the MFA/verification gate.
+  if (payload.type !== "local" || payload.purpose != null) return null;
+
   const userId = parseJwtUserId(payload.sub);
   if (!userId) return null;
 
@@ -157,11 +164,13 @@ export async function resolveLocalSession(req: {
       .from(localUsers)
       .where(eq(localUsers.id, userId))
       .limit(1);
-    return row ?? null;
+    // Suspended users must not keep a previously issued session cookie.
+    return row && row.status !== "suspended" ? row : null;
   }
 
   if (isLocalMemoryFallbackEnabled()) {
-    return localMemoryUsers.find(u => u.id === userId) ?? null;
+    const user = localMemoryUsers.find(u => u.id === userId);
+    return user && user.status !== "suspended" ? user : null;
   }
 
   return null;

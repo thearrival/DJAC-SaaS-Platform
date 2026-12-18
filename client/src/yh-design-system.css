@@ -284,7 +284,9 @@ div:has(> div > [role="log"]) textarea:focus,
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   border-inline-end: 1px solid var(--border-glass);
-  width: 280px;
+  /* Respect the resizable sidebar width set by DashboardLayout
+     (--sidebar-width); fall back to the previous fixed 280px. */
+  width: var(--sidebar-width, 280px);
 }
 
 @supports not (
@@ -588,9 +590,10 @@ main#main-content {
 }
 
 @media (max-width: 768px) {
-  [data-sidebar="sidebar"] {
-    display: none;
-  }
+  /* Do NOT hide [data-sidebar="sidebar"] here: the mobile navigation is rendered
+     inside a Sheet whose content also carries data-sidebar="sidebar", and the
+     desktop sidebar is already `hidden md:block`. Hiding this attribute removed
+     all navigation at mobile widths. */
 
   main#main-content {
     padding: 16px;
@@ -817,11 +820,11 @@ option.dark {
   box-shadow: 0 0 0 2px color-mix(in srgb, #00d4ff 10%, transparent) !important;
 }
 
-/* Override any existing transparent/rgba backgrounds that may leak through */
-.dark * {
-  background-color: #16213e !important;
-  opacity: 1 !important;
-}
+/* NOTE: a blanket `.dark * { background-color: #16213e !important;
+   opacity: 1 !important; }` rule previously lived here. It flattened every
+   surface (cards, sidebar, dialogs), overrode the design tokens, and forced
+   opacity:1 on disabled/hidden states. Individual surfaces are styled with the
+   scoped, token-based dark-mode rules above instead. */
 
 /* ── 20. MOTION (respects OS setting; visible focus always kept) ────────── */
 @media (prefers-reduced-motion: no-preference) {

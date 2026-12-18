@@ -130,7 +130,17 @@ export async function stripeWebhookHandler(
     return;
   }
 
-  const stripe = await getStripe();
+  let stripe: Awaited<ReturnType<typeof getStripe>>;
+  try {
+    stripe = await getStripe();
+  } catch (err) {
+    // Never let a Stripe misconfiguration reject the handler — the route is
+    // invoked fire-and-forget, so a rejection would surface as an unhandled
+    // rejection and trigger a server shutdown.
+    console.error("[Stripe Webhook] Stripe client unavailable:", err);
+    res.status(500).json({ error: "Payment provider unavailable" });
+    return;
+  }
   const sig = req.headers["stripe-signature"];
   if (!sig) {
     res.status(400).json({ error: "Missing Stripe signature" });

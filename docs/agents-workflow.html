@@ -2180,10 +2180,23 @@
           The welcome test runs in your browser and emails a real delivery
           report to
           <a href="mailto:hello@yalla-hack.com">hello@yalla-hack.com</a> through
-          the local docs server or the platform's production relay. Real sending
-          requires <code>http://127.0.0.1:4174/agents-workflow.html</code>; no
-          SMTP credentials are exposed to the page. The relay message arrives as
-          an intake email, so check Inbox and Spam.
+          the local docs server or the platform's production relay (no SMTP
+          credentials are exposed to the page). Live sending and the platform
+          A&#8211;Z test require the local docs server (<code
+            >pnpm docs:serve</code
+          >, then open <code>/agents-workflow.html</code> on that server); on
+          the static deployment use the contact link. The relay message arrives
+          as an intake email, so check Inbox and Spam.
+        </div>
+        <div
+          class="send-status err"
+          id="toolsUnavailableNote"
+          role="status"
+          hidden
+        >
+          Interactive tools are unavailable on this static deployment. Run the
+          local docs server to send real email and execute the platform
+          A&#8211;Z test, or use the contact link.
         </div>
       </div>
     </div>
@@ -4557,7 +4570,40 @@
 
       $("#runBtn").addEventListener("click", () => runWorkflow(false));
 
+      // Detect whether the interactive local endpoints exist (they are only
+      // provided by scripts/serve-docs.mjs, not the static deployment).
+      let localToolsAvailable = null;
+      async function probeLocalTools() {
+        if (localToolsAvailable !== null) return localToolsAvailable;
+        try {
+          const r = await fetch("/api/docs-capabilities", {
+            cache: "no-store",
+          });
+          localToolsAvailable = r.ok;
+        } catch {
+          localToolsAvailable = false;
+        }
+        if (!localToolsAvailable) {
+          const note = $("#toolsUnavailableNote");
+          if (note) note.hidden = false;
+          for (const id of ["#sendTestBtn", "#runPlatformTestBtn"]) {
+            const el = $(id);
+            if (el) {
+              el.disabled = true;
+              el.style.opacity = "0.55";
+              el.title =
+                "Available only on the local docs server (pnpm docs:serve)";
+            }
+          }
+        }
+        return localToolsAvailable;
+      }
+
       async function sendTestEmail() {
+        if (!(await probeLocalTools())) {
+          toast("Interactive tools need the local docs server");
+          return false;
+        }
         const status = $("#sendStatus");
         const btn = $("#sendTestBtn");
         const summary = lastRunSummary || {
@@ -4574,9 +4620,9 @@
           if (status) {
             status.className = "send-status err";
             status.textContent =
-              "Real email sending requires the local server: http://127.0.0.1:4174/agents-workflow.html";
+              "Real email sending requires the local docs server (pnpm docs:serve)";
           }
-          toast("Open the localhost link to send real email");
+          toast("Open the page via the local docs server to send real email");
           addEvent("err", "Email not sent: page opened from file://");
           return false;
         }
@@ -4690,6 +4736,15 @@
       $("#runPlatformTestBtn").addEventListener("click", async () => {
         const status = $("#platformTestStatus");
         const btn = $("#runPlatformTestBtn");
+        if (!(await probeLocalTools())) {
+          if (status) {
+            status.className = "send-status err";
+            status.textContent =
+              "Platform A-Z test is available only on the local docs server (pnpm docs:serve).";
+          }
+          toast("Interactive tools need the local docs server");
+          return;
+        }
         if (btn) {
           btn.disabled = true;
           btn.textContent = "Testing...";
@@ -5050,6 +5105,7 @@
       renderMetrics();
       renderLayerList();
       renderChecks();
+      void probeLocalTools();
       applyPositions();
       layoutMinimap();
       focusRuntime();

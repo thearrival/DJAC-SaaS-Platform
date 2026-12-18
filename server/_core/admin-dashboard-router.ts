@@ -107,7 +107,12 @@ async function requireAdminSession(
       }
     }
   } catch (error) {
-    logger.warn({ error }, "Admin dashboard session DB check failed");
+    // Fail closed: if the authoritative session table cannot be consulted we
+    // must not allow the request through on the strength of an in-memory
+    // revocation cache that cannot see other replicas.
+    logger.error({ error }, "Admin dashboard session DB check failed");
+    res.status(503).json({ error: "Session verification unavailable" });
+    return;
   }
 
   (req as Request & { adminSession?: AdminSessionUser }).adminSession = parsed;

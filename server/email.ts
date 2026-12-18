@@ -104,12 +104,10 @@ export async function sendEmail(payload: EmailPayload): Promise<boolean> {
       to: payload.to,
       subject: payload.subject,
     });
-    // Log the content so it can be retrieved from logs if needed
+    // Do not log the message body: OTP / password-reset emails contain a
+    // one-time code that must never land in logs or error tracking.
     console.info(
-      `[EMAIL] Content (not delivered): ${payload.subject} — ${payload.text ?? ""}`.slice(
-        0,
-        300
-      )
+      `[EMAIL] Undelivered message: subject="${payload.subject}" (body redacted)`
     );
     await logDelivery(payload, "failed", (err as Error).message.slice(0, 500));
     return false;

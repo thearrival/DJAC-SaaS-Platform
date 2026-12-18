@@ -197,7 +197,12 @@ export async function getEvidenceForRemoval(
       organizationId: complianceEvidence.organizationId,
     })
     .from(complianceEvidence)
-    .where(eq(complianceEvidence.id, evidenceId));
+    .where(
+      and(
+        eq(complianceEvidence.id, evidenceId),
+        eq(complianceEvidence.organizationId, orgId)
+      )
+    );
   return row ?? null;
 }
 

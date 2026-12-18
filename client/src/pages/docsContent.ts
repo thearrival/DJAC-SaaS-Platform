@@ -47,7 +47,7 @@ DJAC (De Jure Automated Compliance) is an enterprise SaaS platform that automate
 - **Real-Time Monitoring** — Continuous compliance tracking with automated gap detection
 - **Cross-Border Intelligence** — Data transfer compliance checker and regulatory change monitoring
 - **Vendor Risk Management** — Automated third-party assessments across all selected frameworks
-- **Enterprise-Grade Security** — AES-256 encryption, RBAC, audit trails, SOC 2 ready
+- **Enterprise-Grade Security** - AES-256 encryption, RBAC, audit trails, SOC 2 readiness support (framework coverage; DJAC is not itself SOC 2 certified)
 
 > **tip** The DJAC interface is available in 9 languages — switch anytime from the header locale menu. This documentation is published in all 9 languages too.
 

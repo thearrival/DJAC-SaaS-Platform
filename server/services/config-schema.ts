@@ -166,8 +166,9 @@ export const parsedEnv = {
     // instances exhausted the pooler ("max clients reached in session mode",
     // hard limit: 15), surfacing a database error to users. Each instance only
     // handles one request at a time, so a single per-instance connection is
-    // correct and leaves the pooler budget for scale-out.
-    _isProduction ? 1 : 5,
+    // correct there. Long-lived production processes (Docker/VPS) instead need
+    // a real pool (>= 20) to serve concurrent requests without serialising.
+    _isProduction ? (process.env.VERCEL ? 1 : 20) : 5,
     1,
     100
   ),

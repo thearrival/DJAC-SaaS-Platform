@@ -60,9 +60,9 @@ If applicable, add mockups, wireframes, or design concepts to help visualize the
 
 Link to any relevant documentation:
 
-- [Architecture](../docs/architecture.md)
-- [API Reference](../docs/api.md)
-- [Global Platform Vision](../docs/global-platform/README.md)
+- [Architecture](../../docs/architecture.md)
+- [API Reference](../../docs/api.md)
+- [Global Platform Vision](../../docs/global-platform/README.md)
 
 ## Additional Context
 
@@ -70,4 +70,4 @@ Add any other context, screenshots, or background information about the feature 
 
 ---
 
-**Note:** Before filing a feature request, please check the existing [open issues](https://github.com/anomalyco/djac-saas/issues) and [global platform roadmap](../docs/global-platform/06-roadmap.md) to avoid duplicates.
+**Note:** Before filing a feature request, please check the existing [open issues](https://github.com/anomalyco/djac-saas/issues) and [global platform roadmap](../../docs/global-platform/06-roadmap.md) to avoid duplicates.

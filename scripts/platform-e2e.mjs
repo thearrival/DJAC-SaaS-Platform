@@ -37,10 +37,10 @@ const CHECKS = [
   { url: APP + "/global-registry", kind: "page" },
   { url: APP + "/yalla-admin/login", kind: "page" },
   { url: APP + "/yalla-hack-owners-console/login", kind: "page" },
-  { url: APP + "/yalla-hack-owners-console/enter", kind: "page" },
+  { url: APP + "/yalla-hack-owners-console", kind: "page" },
   { url: APP + "/privacy", kind: "page" },
   { url: APP + "/terms", kind: "page" },
-  { url: APP + "/ops-status/", kind: "page" },
+  { url: APP + "/operations", kind: "page" },
   { url: APP + "/health", kind: "api" },
   { url: APP + "/readyz", kind: "api" },
   { url: APP + "/api/status", kind: "api" },
@@ -97,13 +97,16 @@ async function checkPageUrl(url, page) {
       /* title may be empty; still record */
     }
     const title = await page.title();
+    // SPA fallback returns 200 for unknown paths; NotFound sets this title.
+    const isNotFound = /page not found/i.test(title);
     return {
       ok:
         status >= 200 &&
         status < 300 &&
         consoleErrors.length === 0 &&
         pageErrors.length === 0 &&
-        title.length > 0,
+        title.length > 0 &&
+        !isNotFound,
       status,
       title,
       consoleErrors,

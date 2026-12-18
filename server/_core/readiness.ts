@@ -96,20 +96,21 @@ async function checkDatabaseReadiness(): Promise<ServiceReadiness> {
       details: "Database connection successful (PostgreSQL).",
     };
   } catch (error) {
+    // Log the concrete error server-side; never expose connection strings or
+    // database internals through the unauthenticated readiness endpoint.
+    console.error("[Readiness] Database check failed:", error);
     if (ENV.allowInMemoryPersistenceFallback) {
       return {
         enabled: true,
         ready: true,
-        details: `Database unavailable. In-memory fallback mode is active: ${String(
-          error
-        )}`,
+        details: "Database unavailable. In-memory fallback mode is active.",
       };
     }
 
     return {
       enabled: true,
       ready: false,
-      details: `Database connection failed: ${String(error)}`,
+      details: "Database connection failed.",
     };
   } finally {
     if (client) {
@@ -147,10 +148,11 @@ async function checkRedisReadiness(): Promise<ServiceReadiness> {
           : `Unexpected Redis ping response: ${pong}`,
     };
   } catch (error) {
+    console.error("[Readiness] Redis check failed:", error);
     return {
       enabled: true,
       ready: false,
-      details: `Redis connection failed: ${String(error)}`,
+      details: "Redis connection failed.",
     };
   } finally {
     client.quit().catch(() => undefined);

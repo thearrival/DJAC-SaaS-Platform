@@ -24,12 +24,12 @@ DJAC implements defense-in-depth across multiple layers:
 ### Authentication
 
 - Passwords hashed with bcrypt (12 rounds)
-- JWT tokens signed with HS256 (minimum 64-character secret in production)
+- JWT tokens signed with HS256 (minimum 32-character secret enforced in production; 64+ recommended)
 - HTTP-only, Secure, SameSite cookies for session tokens
-- TOTP-based MFA with backup codes
+- TOTP-based MFA with backup codes (opt-in; enable for privileged roles)
 - OTP-based password reset with SHA-256 hashing and 5-minute expiry
-- Rate limiting: 10 auth attempts/minute/IP
-- Triple auth path: Clerk OAuth, Supabase Auth, Local JWT
+- Rate limiting: 10 auth requests/minute/IP (batch-aware for tRPC `httpBatchLink`, which packs multiple procedures into one request)
+- Three auth paths: platform OAuth session, Google OAuth, and local email/password JWT
 
 ### Authorization
 
@@ -47,7 +47,7 @@ DJAC implements defense-in-depth across multiple layers:
 
 ### API Security
 
-- Zod input validation on all tRPC procedures (no raw input)
+- Zod input validation on all tRPC procedures; Express admin routes validate JSON bodies defensively
 - Drizzle ORM parameterized queries (no SQL injection)
 - Rate limiting at Express middleware level (120 req/min general, 10 req/min auth)
 - CSP headers with restricted policies per route

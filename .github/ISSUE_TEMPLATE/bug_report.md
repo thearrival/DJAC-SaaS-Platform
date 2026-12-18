@@ -60,4 +60,4 @@ Add any other context about the problem here, such as:
 
 ---
 
-**Note:** If this bug involves a security vulnerability, please refer to [SECURITY.md](../SECURITY.md) and report it privately rather than filing a public issue.
+**Note:** If this bug involves a security vulnerability, please refer to [SECURITY.md](../../SECURITY.md) and report it privately rather than filing a public issue.

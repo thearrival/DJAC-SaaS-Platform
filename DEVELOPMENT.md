@@ -34,7 +34,7 @@ git --version
 │       ├── hooks/          # Custom React hooks
 │       ├── contexts/       # React contexts (theme, locale, auth)
 │       ├── lib/            # Utilities, tRPC client setup
-│       ├── locales/        # i18n translations (en, ar, zh)
+│       ├── locales/        # i18n translations (en, ar, zh, fr, es, de, ja, ko, pt)
 │       └── __tests__/      # Client-side tests
 ├── server/                 # Express + tRPC backend
 │   ├── _core/              # Core infrastructure (auth, env, security, trpc, rate limit)

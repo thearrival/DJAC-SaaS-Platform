@@ -10,7 +10,7 @@ DJAC provides comprehensive compliance management including framework mapping, A
 
 **Powering yalla-hack.ae:** The platform backend administers the yalla-hack founders and compliance portal at `/yalla-hack-owners-console`.
 
-**Multilingual Support:** Full UI translation across all 9 languages (2,935 keys per locale, 100% parity) with language switching functionality. Documentation portal content and PDF/DOCX report templates are published in English, Arabic, and Chinese.
+**Multilingual Support:** Full UI translation across all 9 languages (4,530+ keys per locale, 100% parity, 0 untranslated keys — verify with `pnpm i18n:report`) with language switching and full RTL support for Arabic. Documentation portal content and PDF/DOCX report templates are published in English, Arabic, and Chinese.
 
 **Global Coverage:** Compliance frameworks for Saudi Arabia (PDPA/NCA-ECC), China (PIPL/CSL/DSL), EU (GDPR/NIS2/AI Act), UK, Middle East, Asia-Pacific, and more.
 
@@ -165,9 +165,13 @@ This section documents the recent comprehensive technical audit and remediation 
 
 ### Test Results
 
-- **568 tests passed** ✅
+- **723 tests passed** ✅ (66 files passed, 1 skipped; 35 tests skipped by design)
 - **ESLint** passes ✅
 - **TypeScript check** passes ✅
+- **Prettier** format check passes ✅
+- **i18n** 0 untranslated keys across all 9 locales ✅
+
+> Verify with `pnpm verify:all` and `pnpm i18n:report`.
 
 ### Modified Files
 
@@ -216,47 +220,15 @@ pnpm test
 npx vitest run server/__tests__/unit/auth.test.ts
 ```
 
-568 test files with 568 tests covering validation, RBAC, auth, API health, and Supabase integration.
+Vitest suite: 66 test files passed (1 skipped) with 723 tests passed (35 skipped) covering validation, RBAC, auth, API health, and integrations.
 
 ## License
 
 MIT
 
-## Last Update - September 2026 A-to-Z Audit
+## 9-Language UI Completion
 
-This section documents the recent comprehensive technical audit and remediation performed on the DJAC platform, specifically for the yalla-hack.ae ecosystem.
-
-### Issues Fixed
-
-| #   | Issue                                                                      | Severity | Root Cause                                                     | Fix                                                              |
-| --- | -------------------------------------------------------------------------- | -------- | -------------------------------------------------------------- | ---------------------------------------------------------------- |
-| 1   | `/yalla-admin/login` route mapped to `NotFound` instead of `FoundersLogin` | Critical | Incorrect route mapping in `client/src/App.tsx`                | Changed route to render `FoundersLogin` component                |
-| 2   | API key `organizationRole` hardcoded to `"admin"`                          | High     | Privilege escalation risk in `server/services/auth-session.ts` | Now derives role from API key `scopes` field                     |
-| 3   | OTP-registered accounts with empty `passwordHash`                          | High     | Accounts could only login via OTP, not password                | Generated temporary password hash and sent via email             |
-| 4   | Google OAuth 1-year session duration                                       | Medium   | Overly long session timeout                                    | Reduced to 30 days                                               |
-| 5   | `requireActiveAccess` trial check skipped when `organizationId` is null    | Medium   | Trial expiration not checked for users without org             | Now always checks trial expiration                               |
-| 6   | Missing translation keys across 9 languages                                | High     | Non-English locales missing 160+ keys each                     | Added critical `locale.*` keys (label, english, arabic, chinese) |
-| 7   | TypeScript type refinements                                                | Medium   | Type definitions needing updates                               | Updated `Locale` type, fixed organization role typing            |
-
-### Test Results
-
-- **605 tests passed** ✅
-- **ESLint** passes ✅
-- **TypeScript check** passes ✅
-
-### Modified Files
-
-- `client/src/App.tsx` - Fixed /yalla-admin/login route
-- `server/services/auth-session.ts` - Fixed API key role derivation
-- `server/local-auth-router.ts` - Fixed OTP registration password hash
-- `server/google-auth-router.ts` - Fixed session duration and token generation
-- `server/_core/trpc.ts` - Fixed trial expiration check
-- `client/src/contexts/LocaleContext.tsx` - Added missing translations
-- `client/src/contexts/localeTypes.ts` - Updated Locale type
-
-### Full 9-Language UI Completion (September 27, 2026)
-
-All 9 locale packs in `client/src/contexts/LocaleContext.tsx` now hold **2,935 keys each at 100% parity** (~23,480 translated strings total), generated through the `scripts/i18n/translate-locales.mjs` pipeline and QA-verified (key parity, interpolation-placeholder integrity, English-leftover scan).
+All 9 locale packs (`client/src/locales/{en,ar,zh,fr,es,de,ja,ko,pt}.ts`) hold **4,530+ keys each at 100% parity** with 0 untranslated keys (verified by `pnpm i18n:report`), generated through the `scripts/i18n/translate-locales.mjs` pipeline and QA-verified (key parity, interpolation-placeholder integrity, English-leftover scan).
 
 | Area                                                           | Languages                                                                                      |
 | -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |

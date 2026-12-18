@@ -1,11 +1,35 @@
 import { jsxLocPlugin } from "@builder.io/vite-plugin-jsx-loc";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
+import fs from "node:fs";
 import path from "path";
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 import { vitePluginManusRuntime } from "vite-plugin-manus-runtime";
 
 const workspaceRoot = process.cwd();
+
+/**
+ * Copies the standalone agent architecture/workflow HTML documents from
+ * `docs/` into the built static output (`dist/public/docs/`) so they are
+ * reachable on the deployed hosts (`/docs/agents-workflow.html`, …) without
+ * duplicating the source files in the repository.
+ */
+function agentDocsPlugin(): Plugin {
+  return {
+    name: "djac-agent-docs",
+    apply: "build",
+    closeBundle() {
+      const outDir = path.resolve(workspaceRoot, "dist", "public", "docs");
+      fs.mkdirSync(outDir, { recursive: true });
+      for (const file of ["agents-architecture.html", "agents-workflow.html"]) {
+        const src = path.resolve(workspaceRoot, "docs", file);
+        if (fs.existsSync(src)) {
+          fs.copyFileSync(src, path.join(outDir, file));
+        }
+      }
+    },
+  };
+}
 
 export default defineConfig(({ mode }) => {
   const isProductionBuild = mode === "production";
@@ -23,6 +47,7 @@ export default defineConfig(({ mode }) => {
   const plugins = [
     react(),
     tailwindcss(),
+    agentDocsPlugin(),
     ...(enableJsxLoc ? [jsxLocPlugin()] : []),
     ...(enableManusRuntime ? [vitePluginManusRuntime()] : []),
   ];

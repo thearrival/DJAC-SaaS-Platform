@@ -229,6 +229,17 @@ const server = http.createServer(async (req, res) => {
   const u = new URL(req.url || "/", "http://" + HOST);
   const pathname = decodeURIComponent(u.pathname);
 
+  if (pathname === "/api/docs-capabilities") {
+    // Probe used by the agent HTML pages to detect whether the interactive
+    // local tooling is available; the static deployment does not expose it.
+    return json(res, 200, {
+      ok: true,
+      email: true,
+      platformTest: true,
+      server: "local-docs",
+    });
+  }
+
   if (pathname === "/api/send-test") {
     if (req.method === "OPTIONS") {
       res.writeHead(204, {

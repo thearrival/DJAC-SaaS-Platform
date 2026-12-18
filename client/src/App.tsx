@@ -249,11 +249,6 @@ function Router() {
           <DocsPortal />
         </RouteErrorBoundary>
       </Route>
-      <Route path={"/docs"}>
-        <RouteErrorBoundary>
-          <DocsPortal />
-        </RouteErrorBoundary>
-      </Route>
       <Route path={"/yalla-admin/login"}>
         <RouteErrorBoundary>
           <FoundersLogin />

@@ -223,3 +223,94 @@ restore drill — executed 2026-10-02 with all counts matching.)_
    off-site dumps.
 
 Nothing above requires re-architecture.
+
+---
+
+## Addendum — Platform Audit & Hardening Pass (2026-12-18)
+
+Method: code-grounded audit across frontend, backend/auth, security/reliability,
+docs/ops and build tooling, followed by targeted fixes and full local verification.
+
+### Verification (all green)
+
+| Check                           | Result                                                         |
+| ------------------------------- | -------------------------------------------------------------- |
+| `pnpm check` (tsc)              | pass                                                           |
+| `pnpm lint` (eslint)            | pass                                                           |
+| `pnpm format:check`             | pass                                                           |
+| `pnpm test` (vitest)            | 67 files passed / 1 skipped; **727 tests passed** / 35 skipped |
+| `pnpm build`                    | pass, **zero warnings** (CSS + dual-import warnings removed)   |
+| `pnpm i18n:report`              | 0 untranslated keys across all 9 locales                       |
+| `node scripts/platform-e2e.mjs` | **19/19** live checks pass (External QA Auditor persona)       |
+
+### Fixed in this pass
+
+**Security / auth**
+
+- Auth rate limit: tRPC `httpBatchLink` batching no longer bypasses the strict
+  10/min auth limiter (`server/_core/auth-rate-limit.ts`); added TOTP/email-verify
+  mutations to the auth allowlist. Regression tests added.
+- JWT purpose confusion: challenge tokens (TOTP/email-verify/reset) can no longer
+  be replayed as a session; sessions must carry `type: "local"` and no `purpose`
+  claim (`server/services/local-jwt.ts`).
+- Suspended local users' existing session cookies are now rejected.
+- Google sign-in no longer resets elevated roles / reactivates suspended users /
+  resets locale on each login (`server/_core/google-oauth.ts`).
+- Admin dashboard session check now fails closed on DB error (`503`) instead of
+  allowing the request through.
+- Stripe webhook: Stripe client failures are caught (`500`) instead of rejecting
+  fire-and-forget into an unhandled rejection/shutdown.
+- Email delivery failure logs no longer include OTP/password-reset bodies.
+- Public readiness endpoint no longer leaks DB/Redis error strings.
+- Cross-tenant scoping fixed in evidence removal lookup and deadline completion
+  re-select.
+- Production DB pool default is now 20 for long-lived processes and 1 only on
+  Vercel serverless.
+
+**Frontend / UX**
+
+- Fixed invisible mobile navigation (`yh-design-system.css` no longer hides
+  `[data-sidebar="sidebar"]`, which also matched the mobile Sheet).
+- Removed blanket `.dark * { background-color: … !important; opacity: 1 … }`
+  override that flattened every surface and forced opacity.
+- Sidebar width now respects the resizable `--sidebar-width` variable.
+- Removed duplicate `/docs` route (unreachable second definition).
+- Clearly labelled illustrative/sample analytics in Pro Intelligence (globe
+  corridors, AI pipeline activity bars) rather than presenting them as live data.
+
+**Docs / ops / tooling**
+
+- Build now ships `docs/agents-architecture.html` and `docs/agents-workflow.html`
+  to `dist/public/docs/` (Vite plugin, no source duplication). Interactive email /
+  platform-test tools degrade gracefully when the local docs server endpoints are
+  absent; capability probe added to `scripts/serve-docs.mjs`.
+- Legacy "Linkmaids"-branded root reports marked superseded (legacy notice added)
+  and pointed to this report; README test/key counts and locale wording corrected;
+  duplicate audit section removed; issue-template relative links fixed;
+  owner-console routes corrected in USER-GUIDE; verification scripts point at
+  real routes (`/yalla-hack-owners-console`, `/operations`).
+- Unsupported claims softened: "audited" → internal review; "SOC 2 ready" →
+  SOC 2 readiness support (framework coverage, not certification); SECURITY.md
+  aligned to enforced 32-char secret minimum and tRPC-only Zod scope.
+- Platform E2E now detects SPA NotFound pages and checks real routes.
+
+### Remaining risks / recommended infra actions (not changed here)
+
+- **Rate-limit IP trust:** `getClientIp` trusts forwarding headers; behind a
+  misconfigured edge an attacker can spoof them. Tighten by trusting headers
+  only from known proxy IPs (deployment-specific).
+- **MFA enforcement:** TOTP MFA is implemented but opt-in; privileged roles are
+  not forced to enrol. Recommend enforcing enrollment for admin/founder roles
+  with a controlled rollout to avoid lock-out.
+- **Runtime configuration:** Stripe price IDs, SMTP, Redis/`AI_QUEUE_MODE=redis`
+  and third-party keys are environment-dependent and were not validated live
+  from this repository.
+- **Full `pg_dump` restore drill** (GitHub Actions artifact) remains unproven;
+  existing drill covers the JSON snapshot only.
+- **Express admin route input validation:** several raw `req.body` handlers
+  should be moved to shared Zod schemas; role updates already restrict values.
+- **Dead duplicate admin UI** (`pages/yalla-admin/YallaAdminPortal.tsx` and
+  related unused files, ~4.5k lines) should be removed or consolidated.
+- **RTL:** partial physical-property usage remains in several pages; migrate to
+  logical utilities incrementally.
+- **OpenAPI spec** for hand-maintained `docs/api.md` not yet generated.

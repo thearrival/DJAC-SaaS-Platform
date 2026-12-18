@@ -1000,7 +1000,7 @@ export async function completeDeadline(
   const [row] = await db
     .select()
     .from(complianceDeadlines)
-    .where(eq(complianceDeadlines.id, id))
+    .where(whereClause)
     .limit(1);
   return row ?? null;
 }

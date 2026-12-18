@@ -181,14 +181,16 @@ async function completeGoogleLogin(
   const email = profile.email ?? "";
   const name = profile.name ?? email ?? "User";
 
+  // Do not pass role/status/preferredLocale on login: upsertUser overwrites
+  // supplied fields on the update path, which would silently reset elevated
+  // roles, reactivate suspended accounts, and reset the user's locale. On
+  // first insert the columns fall back to their safe defaults
+  // (role "user", status "active", locale "en").
   await db.upsertUser({
     openId,
     name,
     email,
     loginMethod: "google",
-    role: "basic_user",
-    status: "active",
-    preferredLocale: "en",
   });
 
   const user = await db.getUserByOpenId(openId);

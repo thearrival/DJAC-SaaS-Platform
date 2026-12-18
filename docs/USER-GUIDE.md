@@ -180,7 +180,6 @@ Press **⌘K** (Mac) or **Ctrl+K** (Windows) from anywhere to search and jump to
 
 - **`/pricing`** — plans and checkout
 - **`/docs`** — documentation portal with fuzzy search (EN/AR/ZH)
-- **`/demo`** — gamified interactive demo
 - **`/privacy`**, **`/terms`** — legal pages
 - **`/verify-email`**, **`/invite-accept`**, **`/forgot-password`** — auth flows
 
@@ -797,21 +796,23 @@ Publish and manage threat bulletins visible to client organizations → **Publis
 
 A **separate operator shell** with its own login at `/yalla-admin/login` (or `/yalla-hack-owners-console/login`) and its own left navigation:
 
-| Section                | Path             | Purpose                                                              |
-| ---------------------- | ---------------- | -------------------------------------------------------------------- |
-| Dashboard              | `/dashboard`     | "Yalla Hack Management Console" KPIs (incl. New Orgs Today)          |
-| Users                  | `/users`         | User table, filters, **Delete user**, CSV export                     |
-| User Detail            | `/users/:id`     | Single-user detail + actions                                         |
-| Organizations          | `/organizations` | Org list + CSV export                                                |
-| Subscriptions          | `/subscriptions` | Subscription records + export                                        |
-| Platform Analytics     | `/analytics`     | Platform analytics                                                   |
-| Engagement Insights    | `/insights`      | Engagement over users/orgs                                           |
-| Reporting Center       | `/reports`       | Generated reports + **Download CSV**                                 |
-| Live Activity & Alerts | `/live`          | Real-time activity/alert stream                                      |
-| Platform Monitor       | `/monitor`       | System metrics, new signups                                          |
-| Security Monitor       | `/security`      | Security monitoring, password change (min 12 chars, letter + number) |
-| Two-Factor Auth        | `/security/mfa`  | **Enable / Disable 2FA** (TOTP)                                      |
-| Audit Logs             | `/audit`         | Audit log table + **Export CSV**                                     |
+| Section                | Path                                            | Purpose                                                              |
+| ---------------------- | ----------------------------------------------- | -------------------------------------------------------------------- |
+| Dashboard              | `/yalla-hack-owners-console` or `.../dashboard` | "Yalla Hack Management Console" KPIs (incl. New Orgs Today)          |
+| Users                  | `/yalla-hack-owners-console/users`              | User table, filters, **Delete user**, CSV export                     |
+| User Detail            | `/yalla-hack-owners-console/users/:id`          | Single-user detail + actions                                         |
+| Organizations          | `/yalla-hack-owners-console/organizations`      | Org list + CSV export                                                |
+| Subscriptions          | `/yalla-hack-owners-console/subscriptions`      | Subscription records + export                                        |
+| Platform Analytics     | `/yalla-hack-owners-console/analytics`          | Platform analytics                                                   |
+| Engagement Insights    | `/yalla-hack-owners-console/insights`           | Engagement over users/orgs                                           |
+| Reporting Center       | `/yalla-hack-owners-console/reports`            | Generated reports + **Download CSV**                                 |
+| Live Activity & Alerts | `/yalla-hack-owners-console/live`               | Real-time activity/alert stream                                      |
+| Platform Monitor       | `/yalla-hack-owners-console/monitor`            | System metrics, new signups                                          |
+| Security Monitor       | `/yalla-hack-owners-console/security`           | Security monitoring, password change (min 12 chars, letter + number) |
+| Two-Factor Auth        | `/yalla-hack-owners-console/security/mfa`       | **Enable / Disable 2FA** (TOTP)                                      |
+| Audit Logs             | `/yalla-hack-owners-console/audit`              | Audit log table + **Export CSV**                                     |
+
+> All console paths are rooted at `/yalla-hack-owners-console` (there is no `/demo` route).
 
 ---
 

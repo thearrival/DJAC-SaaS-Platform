@@ -38,6 +38,7 @@ import { ENV } from "./env";
 import { parsedEnv } from "../services/config-schema";
 import { closeDbPool, getDbPoolStats } from "../db";
 import { nanoid } from "nanoid";
+import { isAuthProcedureRequest } from "./auth-rate-limit";
 import {
   checkRateLimit,
   closeRateLimiter,
@@ -61,19 +62,6 @@ const RATE_LIMIT_MAX_REQUESTS = 120;
 // Auth endpoints get a much stricter limit to mitigate brute-force attacks.
 const AUTH_RATE_LIMIT_MAX = 10;
 const AUTH_RATE_LIMIT_WINDOW_MS = 60_000;
-
-// tRPC procedure names that constitute sensitive auth actions.
-const AUTH_PROCEDURES = new Set([
-  "localAuth.login",
-  "localAuth.register",
-  "localAuth.requestPasswordReset",
-  "localAuth.resetPassword",
-  "localAuth.sendOtp",
-  "localAuth.verifyOtp",
-  "localAuth.verifyTotp",
-  "localAuth.confirm2fa",
-  "localAuth.changePassword",
-]);
 
 function getClientKey(req: Request): string {
   return getClientIp(req);
@@ -137,9 +125,8 @@ function authRateLimit(req: Request, res: Response, next: NextFunction) {
     next();
     return;
   }
-  // Extract procedure name from path: /api/trpc/localAuth.login?batch=...
-  const procedure = req.path.replace("/api/trpc/", "").split("?")[0];
-  if (!AUTH_PROCEDURES.has(procedure)) {
+  // A sensitive auth procedure anywhere in a batch triggers the strict limit.
+  if (!isAuthProcedureRequest(req.path)) {
     next();
     return;
   }

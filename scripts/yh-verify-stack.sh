@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-APP_URL="${APP_URL:-https://app.yalla-hack.ae/yalla-hack-owners-console/enter}"
-READY_URL="${READY_URL:-http://localhost:3000/api/readyz}"
-STATUS_URL="${STATUS_URL:-https://app.yalla-hack.ae/ops-status/}"
+APP_URL="${APP_URL:-https://app.yalla-hack.ae/yalla-hack-owners-console}"
+READY_URL="${READY_URL:-https://app.yalla-hack.ae/api/readyz}"
+STATUS_URL="${STATUS_URL:-https://app.yalla-hack.ae/operations}"
 
 echo "=== Yalla production verification ==="
 

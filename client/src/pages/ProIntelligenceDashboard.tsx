@@ -862,7 +862,7 @@ function AIJobsActivity({
         <span
           style={{ fontSize: 11.5, fontWeight: 800, color: "var(--djac-text)" }}
         >
-          AI Pipeline Activity
+          AI Pipeline Activity (illustrative)
         </span>
         <div style={{ flex: 1, height: 1, background: `${C.purple}15` }} />
         {jobCount > 0 && (
@@ -2032,7 +2032,7 @@ const ProIntelligenceDashboard = memo(function ProIntelligenceDashboard() {
             icon={Globe2}
             label={t("proIntel.badgeGlobe", "Global Regulatory Network")}
             color={C.cyan}
-            sublabel="Regulatory hubs and cross-border corridors"
+            sublabel="Regulatory hubs and cross-border corridors (illustrative sample corridors)"
           />
           <div
             style={{
