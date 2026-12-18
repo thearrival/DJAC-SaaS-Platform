@@ -1,7 +1,7 @@
 import { Suspense, lazy, useEffect } from "react";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { Route, Switch, useLocation } from "wouter";
+import { Redirect, Route, Switch, useLocation } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import RouteErrorBoundary from "./components/RouteErrorBoundary";
 import { FeatureGate } from "./components/FeatureGate";
@@ -255,9 +255,7 @@ function Router() {
         </RouteErrorBoundary>
       </Route>
       <Route path={"/yalla-admin"}>
-        <RouteErrorBoundary>
-          <NotFound />
-        </RouteErrorBoundary>
+        <Redirect to="/yalla-admin/login" replace />
       </Route>
       {/* Yalla Hack Founders Portal — secure admin dashboard */}
       <Route path={"/yalla-hack-owners-console/login"}>

@@ -24,7 +24,7 @@ export type GraphSeedInput = {
 
 export async function seedKnowledgeGraph(
   input: GraphSeedInput,
-  organizationId?: number
+  organizationId?: number | null
 ) {
   const db = await getDb();
   if (!db)
@@ -198,20 +198,44 @@ export async function getKnowledgeGraphStats() {
   };
 }
 
-export async function deleteKnowledgeGraphNode(nodeId: string) {
+export async function deleteKnowledgeGraphNode(
+  nodeId: string,
+  organizationId?: number | null
+) {
   const db = await getDb();
   if (!db) return;
+
+  // Tenant isolation: an org caller may only delete its own custom nodes; a
+  // context-less (platform) caller may only delete global nodes. Deleting by
+  // nodeId alone previously allowed cross-tenant deletion.
+  const ownerScope =
+    organizationId != null
+      ? eq(knowledgeGraphNodes.organizationId, organizationId)
+      : isNull(knowledgeGraphNodes.organizationId);
+
+  const [owned] = await db
+    .select({ id: knowledgeGraphNodes.id })
+    .from(knowledgeGraphNodes)
+    .where(and(eq(knowledgeGraphNodes.nodeId, nodeId), ownerScope))
+    .limit(1);
+  if (!owned) return;
+
   await db
     .delete(knowledgeGraphEdges)
     .where(
-      or(
-        eq(knowledgeGraphEdges.sourceNodeId, nodeId),
-        eq(knowledgeGraphEdges.targetNodeId, nodeId)
+      and(
+        or(
+          eq(knowledgeGraphEdges.sourceNodeId, nodeId),
+          eq(knowledgeGraphEdges.targetNodeId, nodeId)
+        ),
+        organizationId != null
+          ? eq(knowledgeGraphEdges.organizationId, organizationId)
+          : isNull(knowledgeGraphEdges.organizationId)
       )
     );
   await db
     .delete(knowledgeGraphNodes)
-    .where(eq(knowledgeGraphNodes.nodeId, nodeId));
+    .where(and(eq(knowledgeGraphNodes.nodeId, nodeId), ownerScope));
 }
 
 export async function createCustomNode(input: InsertKnowledgeGraphNode) {

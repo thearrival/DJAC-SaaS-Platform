@@ -15,20 +15,20 @@
 
 ## 1. Live URLs
 
-| Purpose                         | URL                                                          | Status         |
-| ------------------------------- | ------------------------------------------------------------ | -------------- |
-| App (SPA + API)                 | https://app.yalla-hack.ae                                    | 200            |
-| Docs (subdomain redirect)       | https://docs.app.yalla-hack.ae                               | 308 → app docs |
-| Documentation portal            | https://app.yalla-hack.ae/docs                               | 200            |
-| Pricing                         | https://app.yalla-hack.ae/pricing                            | 200            |
-| Sign up / Login                 | https://app.yalla-hack.ae/signup · /login                    | 200            |
-| Global Compliance Registry      | https://app.yalla-hack.ae/global-registry                    | 200            |
-| Health (JSON)                   | https://app.yalla-hack.ae/api/status                         | 200            |
-| Readiness (JSON)                | https://app.yalla-hack.ae/api/readyz                         | 200            |
-| robots / sitemap / security.txt | `/robots.txt` · `/sitemap.xml` · `/.well-known/security.txt` | 200            |
-| Stripe webhook                  | https://app.yalla-hack.ae/api/webhooks/stripe                | enabled        |
-| Owner console                   | https://app.yalla-hack.ae/yalla-hack-owners-console/login    | 200            |
-| Legacy admin                    | https://app.yalla-hack.ae/yalla-admin/login                  | 200            |
+| Purpose                         | URL                                                          | Status          |
+| ------------------------------- | ------------------------------------------------------------ | --------------- |
+| App (SPA + API)                 | https://app.yalla-hack.ae                                    | 200             |
+| Docs (subdomain)                | https://docs.app.yalla-hack.ae                               | 200 docs portal |
+| Documentation portal            | https://app.yalla-hack.ae/docs                               | 200             |
+| Pricing                         | https://app.yalla-hack.ae/pricing                            | 200             |
+| Sign up / Login                 | https://app.yalla-hack.ae/signup · /login                    | 200             |
+| Global Compliance Registry      | https://app.yalla-hack.ae/global-registry                    | 200             |
+| Health (JSON)                   | https://app.yalla-hack.ae/api/status                         | 200             |
+| Readiness (JSON)                | https://app.yalla-hack.ae/api/readyz                         | 200             |
+| robots / sitemap / security.txt | `/robots.txt` · `/sitemap.xml` · `/.well-known/security.txt` | 200             |
+| Stripe webhook                  | https://app.yalla-hack.ae/api/webhooks/stripe                | enabled         |
+| Owner console                   | https://app.yalla-hack.ae/yalla-hack-owners-console/login    | 200             |
+| Legacy admin                    | https://app.yalla-hack.ae/yalla-admin/login                  | 200             |
 
 ## 2. Domains, DNS, IPs
 

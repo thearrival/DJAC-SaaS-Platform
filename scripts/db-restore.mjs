@@ -15,7 +15,7 @@
  *   --verbose Show detailed output
  */
 
-import { execSync } from "child_process";
+import { execFileSync, execSync } from "child_process";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
@@ -82,6 +82,24 @@ if (dropFlag || cleanFlag) {
   );
 }
 
+// Move any password out of the connection URL into PGPASSWORD so credentials
+// never appear in argv / process listings.
+function pgConnection() {
+  try {
+    const u = new URL(dbUrl);
+    const env = { ...process.env };
+    if (u.password) {
+      env.PGPASSWORD = decodeURIComponent(u.password);
+      u.password = "";
+    }
+    return { conn: u.toString(), env };
+  } catch {
+    return { conn: dbUrl, env: process.env };
+  }
+}
+
+const { conn: pgConn, env: pgEnv } = pgConnection();
+
 try {
   if (verboseFlag) {
     const stats = fs.statSync(filePath);
@@ -94,15 +112,18 @@ try {
 
   if (isGzipped) {
     console.log(`[db-restore] Decompressing and restoring gzipped SQL dump...`);
-    execSync(`gunzip -c "${filePath}" | psql "${dbUrl}" -v ON_ERROR_STOP=1`, {
+    // Password is carried via PGPASSWORD (pgEnv), not in the command line.
+    execSync(`gunzip -c "${filePath}" | psql "${pgConn}" -v ON_ERROR_STOP=1`, {
       stdio: verboseFlag ? "inherit" : "pipe",
       timeout: 600_000,
+      env: pgEnv,
     });
   } else {
     console.log(`[db-restore] Restoring from SQL dump...`);
-    execSync(`psql "${dbUrl}" -v ON_ERROR_STOP=1 -f "${filePath}"`, {
+    execFileSync("psql", [pgConn, "-v", "ON_ERROR_STOP=1", "-f", filePath], {
       stdio: verboseFlag ? "inherit" : "pipe",
       timeout: 600_000,
+      env: pgEnv,
     });
   }
 
@@ -111,9 +132,15 @@ try {
   // Verify restore by checking table count
   if (!dropFlag) {
     try {
-      const result = execSync(
-        `psql "${dbUrl}" -t -c "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'public';"`,
-        { encoding: "utf-8", timeout: 30_000 }
+      const result = execFileSync(
+        "psql",
+        [
+          pgConn,
+          "-t",
+          "-c",
+          "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'public';",
+        ],
+        { encoding: "utf-8", timeout: 30_000, env: pgEnv }
       ).trim();
       console.log(`[db-restore] Public tables after restore: ${result}`);
     } catch {

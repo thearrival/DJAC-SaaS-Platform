@@ -628,10 +628,18 @@ function tokenGate(req: Request, res: Response, next: NextFunction): void {
     return;
   }
 
-  // Check URL access_token (allows initial visit without session)
-  if (ADMIN_SECRET && req.query.access_token === ADMIN_SECRET) {
-    next();
-    return;
+  // Check URL access_token (allows initial visit without session).
+  // Compare in constant time to avoid leaking the secret via timing.
+  if (ADMIN_SECRET && typeof req.query.access_token === "string") {
+    const provided = Buffer.from(req.query.access_token);
+    const expected = Buffer.from(ADMIN_SECRET);
+    if (
+      provided.length === expected.length &&
+      timingSafeEqual(provided, expected)
+    ) {
+      next();
+      return;
+    }
   }
 
   // Fallback: 401
@@ -725,6 +733,13 @@ function adminEndpointRateLimit(
 ): void {
   const ip = getClientIp(req);
   const now = Date.now();
+  // Periodically drop stale windows so a flood of unique IPs cannot grow the
+  // map without bound.
+  if (endpointRateMap.size > 5000) {
+    for (const [key, e] of endpointRateMap) {
+      if (now - e.windowStart > ENDPOINT_WINDOW_MS) endpointRateMap.delete(key);
+    }
+  }
   const entry = endpointRateMap.get(ip);
   if (!entry || now - entry.windowStart > ENDPOINT_WINDOW_MS) {
     endpointRateMap.set(ip, { count: 1, windowStart: now });

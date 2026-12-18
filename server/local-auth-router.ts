@@ -18,7 +18,7 @@
  */
 
 import bcrypt from "bcryptjs";
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import {
@@ -1127,7 +1127,8 @@ export const localAuthRouter = router({
       const normalizedEmail = isPhone
         ? input.identifier
         : input.identifier.toLowerCase();
-      const tempPassword = Math.random().toString(36).slice(-12) + "!Temp";
+      // Cryptographically secure temporary password (Math.random is predictable).
+      const tempPassword = randomBytes(18).toString("base64url");
       const tempHash = await bcrypt.hash(tempPassword, BCRYPT_ROUNDS);
       const newUser = await insertLocalUser({
         name: input.name ?? "User",

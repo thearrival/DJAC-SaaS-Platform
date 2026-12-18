@@ -301,6 +301,7 @@ export const DEFAULT_ORG_ROLE_PERMISSIONS: Record<
     framework_analysis: VIEW_ONLY,
     regulatory_changes: FULL,
     billing: VIEW_ONLY,
+    admin_control_center: FULL,
   },
   owner: {
     asset_inventory: FULL,
@@ -332,5 +333,6 @@ export const DEFAULT_ORG_ROLE_PERMISSIONS: Record<
     framework_analysis: FULL,
     regulatory_changes: FULL,
     billing: FULL,
+    admin_control_center: FULL,
   },
 };

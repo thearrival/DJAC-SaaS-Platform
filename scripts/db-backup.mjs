@@ -11,7 +11,7 @@
  *   0 3 * * * cd /app && node scripts/db-backup.mjs
  */
 
-import { execSync } from "child_process";
+import { execFileSync } from "child_process";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
@@ -31,12 +31,37 @@ const timestamp = new Date().toISOString().replace(/[:.]/g, "").slice(0, 15);
 const filename = `djac-saas-${timestamp}.sql`;
 const filepath = path.join(backupDir, filename);
 
+// Move any password out of the connection URL into PGPASSWORD so credentials
+// never appear in argv / process listings.
+function pgConnection() {
+  try {
+    const u = new URL(dbUrl);
+    const env = { ...process.env };
+    if (u.password) {
+      env.PGPASSWORD = decodeURIComponent(u.password);
+      u.password = "";
+    }
+    return { conn: u.toString(), env };
+  } catch {
+    return { conn: dbUrl, env: process.env };
+  }
+}
+
 console.log(`[db-backup] Starting backup to ${filepath}...`);
 
 try {
-  execSync(
-    `pg_dump "${dbUrl}" --no-owner --no-acl --clean --if-exists --file="${filepath}"`,
-    { stdio: "inherit", timeout: 300_000 }
+  const { conn, env } = pgConnection();
+  execFileSync(
+    "pg_dump",
+    [
+      conn,
+      "--no-owner",
+      "--no-acl",
+      "--clean",
+      "--if-exists",
+      `--file=${filepath}`,
+    ],
+    { stdio: "inherit", timeout: 300_000, env }
   );
 
   const stats = fs.statSync(filepath);

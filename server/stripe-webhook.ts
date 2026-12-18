@@ -197,6 +197,36 @@ export async function isDuplicateBillingEvent(
   return existing.length > 0 && existing[0]!.status === "success";
 }
 
+/**
+ * Inserts a "pending" idempotency marker BEFORE any data mutation. The unique
+ * constraint on stripeEventId makes concurrent/duplicate deliveries safe, and a
+ * crash mid-processing leaves "pending" so Stripe retries can heal state.
+ */
+async function beginBillingEvent(
+  db: WebhookDb,
+  params: {
+    organizationId: number;
+    event: import("stripe").Stripe.Event;
+    description: string;
+    amountCents?: number | null;
+    currency?: string | null;
+  }
+) {
+  await db
+    .insert(billingEvents)
+    .values({
+      organizationId: params.organizationId,
+      stripeEventId: params.event.id,
+      eventType: params.event.type,
+      status: "pending",
+      amountCents: params.amountCents ?? null,
+      currency: params.currency ?? null,
+      description: params.description,
+      rawPayload: JSON.stringify(params.event.data.object),
+    })
+    .onConflictDoNothing({ target: billingEvents.stripeEventId });
+}
+
 export async function processStripeEvent(
   event: import("stripe").Stripe.Event,
   db: WebhookDb
@@ -304,6 +334,14 @@ export async function processStripeEvent(
       const orgId = orgResult[0]?.id;
       if (!orgId) break;
 
+      await beginBillingEvent(db, {
+        organizationId: orgId,
+        event,
+        description: "Invoice payment succeeded",
+        amountCents: invoice.amount_paid ?? null,
+        currency: (invoice.currency ?? "usd").toUpperCase(),
+      });
+
       // Stripe v20: subscription may be under parent.subscription_details.subscription
       const subId: string =
         invoice.subscription ??
@@ -345,16 +383,10 @@ export async function processStripeEvent(
           .where(eq(subscriptions.stripeSubscriptionId, subId));
       }
 
-      await db.insert(billingEvents).values({
-        organizationId: orgId,
-        stripeEventId: event.id,
-        eventType: event.type,
-        status: "success",
-        amountCents: invoice.amount_paid,
-        currency: (invoice.currency ?? "usd").toUpperCase(),
-        description: "Invoice payment succeeded",
-        rawPayload: JSON.stringify(event.data.object),
-      });
+      await db
+        .update(billingEvents)
+        .set({ status: "success" })
+        .where(eq(billingEvents.stripeEventId, event.id));
       break;
     }
 
@@ -373,6 +405,12 @@ export async function processStripeEvent(
       const orgId = orgResult[0]?.id;
       if (!orgId) break;
 
+      await beginBillingEvent(db, {
+        organizationId: orgId,
+        event,
+        description: "Invoice payment failed",
+      });
+
       const subIdFailed: string =
         invoice.subscription ??
         invoice.parent?.subscription_details?.subscription ??
@@ -382,14 +420,10 @@ export async function processStripeEvent(
         .set({ status: "past_due" })
         .where(eq(subscriptions.stripeSubscriptionId, subIdFailed));
 
-      await db.insert(billingEvents).values({
-        organizationId: orgId,
-        stripeEventId: event.id,
-        eventType: event.type,
-        status: "failed",
-        description: "Invoice payment failed",
-        rawPayload: JSON.stringify(event.data.object),
-      });
+      await db
+        .update(billingEvents)
+        .set({ status: "failed" })
+        .where(eq(billingEvents.stripeEventId, event.id));
 
       // Notify the billing contact about the failed payment (fire-and-forget).
       const [failedOrgRow] = await db
@@ -427,6 +461,12 @@ export async function processStripeEvent(
 
       const orgId = orgResult[0]?.id;
       if (!orgId) break;
+
+      await beginBillingEvent(db, {
+        organizationId: orgId,
+        event,
+        description: `Subscription updated to status: ${String((event.data.object as AnyObj).status)}`,
+      });
 
       const previousPlan = orgResult[0]?.plan;
       const billingEmail = orgResult[0]?.billingEmail;
@@ -494,14 +534,10 @@ export async function processStripeEvent(
           .where(eq(subscriptions.stripeSubscriptionId, sub.id));
       }
 
-      await db.insert(billingEvents).values({
-        organizationId: orgId,
-        stripeEventId: event.id,
-        eventType: event.type,
-        status: "success",
-        description: `Subscription updated to status: ${sub.status}`,
-        rawPayload: JSON.stringify(event.data.object),
-      });
+      await db
+        .update(billingEvents)
+        .set({ status: "success" })
+        .where(eq(billingEvents.stripeEventId, event.id));
       break;
     }
 
@@ -517,6 +553,12 @@ export async function processStripeEvent(
 
       const orgId = orgResult[0]?.id;
       if (!orgId) break;
+
+      await beginBillingEvent(db, {
+        organizationId: orgId,
+        event,
+        description: "Subscription cancelled",
+      });
 
       await db
         .update(subscriptions)
@@ -534,14 +576,10 @@ export async function processStripeEvent(
         .set({ plan: "free_trial" })
         .where(eq(organizations.id, orgId));
 
-      await db.insert(billingEvents).values({
-        organizationId: orgId,
-        stripeEventId: event.id,
-        eventType: event.type,
-        status: "success",
-        description: "Subscription cancelled",
-        rawPayload: JSON.stringify(event.data.object),
-      });
+      await db
+        .update(billingEvents)
+        .set({ status: "success" })
+        .where(eq(billingEvents.stripeEventId, event.id));
 
       const [orgRow] = await db
         .select({

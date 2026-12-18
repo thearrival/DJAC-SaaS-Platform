@@ -42,7 +42,7 @@ const NAV_ITEMS = [
 ];
 
 export default function FoundersLayout({ children }: { children: ReactNode }) {
-  const { t } = useLocale();
+  const { t, direction } = useLocale();
   const [location, navigate] = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
   const [username, setUsername] = useState<string | null>(null);
@@ -121,7 +121,7 @@ export default function FoundersLayout({ children }: { children: ReactNode }) {
         display: "flex",
         flexDirection: "column",
         background: "var(--djac-bg-deep)",
-        borderRight: "1px solid var(--djac-border)",
+        borderInlineEnd: "1px solid var(--djac-border)",
       }}
     >
       {/* Brand */}
@@ -177,7 +177,7 @@ export default function FoundersLayout({ children }: { children: ReactNode }) {
                 padding: "9px 12px",
                 borderRadius: 8,
                 border: "none",
-                borderLeft: active
+                borderInlineStart: active
                   ? "2px solid #d900ff"
                   : "2px solid transparent",
                 background: active ? "rgba(217,0,255,0.10)" : "transparent",
@@ -185,7 +185,7 @@ export default function FoundersLayout({ children }: { children: ReactNode }) {
                 fontSize: 13.5,
                 fontWeight: active ? 600 : 500,
                 cursor: "pointer",
-                textAlign: "left",
+                textAlign: "start",
                 transition: "background 120ms, color 120ms",
               }}
               onMouseEnter={e => {
@@ -200,7 +200,7 @@ export default function FoundersLayout({ children }: { children: ReactNode }) {
               {item.path === `${BASE}/live` && alertCount > 0 && (
                 <span
                   style={{
-                    marginLeft: "auto",
+                    marginInlineStart: "auto",
                     minWidth: 18,
                     height: 18,
                     padding: "0 5px",
@@ -300,14 +300,17 @@ export default function FoundersLayout({ children }: { children: ReactNode }) {
   );
 
   return (
-    <div style={{ minHeight: "100vh", background: "var(--djac-bg)" }}>
+    <div
+      dir={direction}
+      style={{ minHeight: "100vh", background: "var(--djac-bg)" }}
+    >
       {/* Desktop sidebar */}
       <aside
         className="hidden lg:block"
         style={{
           position: "fixed",
           top: 0,
-          left: 0,
+          insetInlineStart: 0,
           bottom: 0,
           zIndex: 30,
         }}
@@ -332,7 +335,7 @@ export default function FoundersLayout({ children }: { children: ReactNode }) {
             style={{
               position: "absolute",
               top: 0,
-              left: 0,
+              insetInlineStart: 0,
               bottom: 0,
               zIndex: 41,
             }}
@@ -349,7 +352,7 @@ export default function FoundersLayout({ children }: { children: ReactNode }) {
           display: "flex",
           flexDirection: "column",
         }}
-        className="lg:pl-[236px]"
+        className="lg:ps-[236px]"
       >
         {/* Mobile top bar */}
         <header

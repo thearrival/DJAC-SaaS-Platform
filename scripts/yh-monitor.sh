@@ -2,7 +2,7 @@
 set -euo pipefail
 
 LOG_FILE="/var/log/yh-monitor.log"
-READY_URL="${READY_URL:-http://localhost:3000/api/readyz}"
+READY_URL="${READY_URL:-https://app.yalla-hack.ae/api/readyz}"
 APP_URL="${APP_URL:-https://app.yalla-hack.ae/api/yalla-admin/me}"
 SSL_HOSTS="${SSL_HOSTS:-yalla-hack.ae app.yalla-hack.ae}"
 SSL_WARN_DAYS="${SSL_WARN_DAYS:-21}"

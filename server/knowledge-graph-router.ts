@@ -83,7 +83,10 @@ export const knowledgeGraphRouter = router({
     .mutation(async ({ ctx, input }) => {
       await requireModulePermission(ctx, "admin_control_center", "canEdit");
       const graph = buildGlobalGraphSeed();
-      const result = await seedKnowledgeGraph(graph, input.organizationId);
+      // Always bind seeded data to the caller's organization; never trust a
+      // client-supplied organizationId.
+      void input;
+      const result = await seedKnowledgeGraph(graph, ctx.organizationId);
 
       void recordUserInteraction(ctx, {
         context: "knowledge_graph",
@@ -99,7 +102,7 @@ export const knowledgeGraphRouter = router({
     .input(z.object({ nodeId: z.string().min(1).max(120) }))
     .mutation(async ({ ctx, input }) => {
       await requireModulePermission(ctx, "admin_control_center", "canEdit");
-      await deleteKnowledgeGraphNode(input.nodeId);
+      await deleteKnowledgeGraphNode(input.nodeId, ctx.organizationId);
       return { deleted: true };
     }),
 
@@ -117,7 +120,10 @@ export const knowledgeGraphRouter = router({
     )
     .mutation(async ({ ctx, input }) => {
       await requireModulePermission(ctx, "admin_control_center", "canEdit");
-      const node = await createCustomNode(input);
+      const node = await createCustomNode({
+        ...input,
+        organizationId: ctx.organizationId,
+      });
       return node;
     }),
 
@@ -132,7 +138,10 @@ export const knowledgeGraphRouter = router({
     )
     .mutation(async ({ ctx, input }) => {
       await requireModulePermission(ctx, "admin_control_center", "canEdit");
-      const edge = await createCustomEdge(input);
+      const edge = await createCustomEdge({
+        ...input,
+        organizationId: ctx.organizationId,
+      });
       return edge;
     }),
 });

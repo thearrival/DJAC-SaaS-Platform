@@ -12,6 +12,7 @@ import type { TrpcContext } from "./context";
 import { organizations, userOnboarding } from "../../drizzle/schema";
 import { eq, or } from "drizzle-orm";
 import { getDb } from "../db";
+import { isLocalMemoryFallbackEnabled } from "../services/local-jwt";
 import { isTrialExpired } from "../services/billing-entitlements";
 import { localUsers as localUsersTable } from "../../drizzle/schema";
 
@@ -387,7 +388,13 @@ export const requireMfa = t.middleware(async opts => {
 
   const db = await getDb();
   if (!db) {
-    return pass(); // DB down — allow through
+    // Fail closed: an outage must not silently disable MFA-protected actions.
+    // The only exception is an explicitly enabled dev/test in-memory mode.
+    if (isLocalMemoryFallbackEnabled()) return pass();
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message: "mfa_unavailable",
+    });
   }
 
   const [lu] = await db

@@ -41,6 +41,7 @@ async function googleFetch(url: string) {
         aud: process.env.GOOGLE_CLIENT_ID,
         sub: "google-sub-1",
         email: "ada@example.com",
+        email_verified: "true",
         name: "Ada Lovelace",
       }),
     };

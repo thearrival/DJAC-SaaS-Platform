@@ -120,7 +120,8 @@ export function buildGoogleAuthUrl(redirectTo: string): string {
 type GoogleProfile = {
   sub: string;
   email?: string;
-  email_verified?: boolean;
+  // Google tokeninfo returns "true"/"false" strings; userinfo returns booleans.
+  email_verified?: boolean | string;
   name?: string;
 };
 
@@ -180,6 +181,14 @@ async function completeGoogleLogin(
   const openId = `google:${profile.sub}`;
   const email = profile.email ?? "";
   const name = profile.name ?? email ?? "User";
+
+  // Never trust an unverified Google email for account creation/session.
+  const emailVerified =
+    profile.email_verified === true || profile.email_verified === "true";
+  if (email && !emailVerified) {
+    logger.warn({}, "Google login rejected: email not verified");
+    return null;
+  }
 
   // Do not pass role/status/preferredLocale on login: upsertUser overwrites
   // supplied fields on the update path, which would silently reset elevated

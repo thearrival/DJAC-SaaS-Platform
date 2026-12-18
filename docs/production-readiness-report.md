@@ -294,6 +294,30 @@ docs/ops and build tooling, followed by targeted fixes and full local verificati
   aligned to enforced 32-char secret minimum and tRPC-only Zod scope.
 - Platform E2E now detects SPA NotFound pages and checks real routes.
 
+**Second hardening batch (same engagement)**
+
+- Knowledge-graph writes/seed/delete are now bound to `ctx.organizationId`
+  (no client-supplied org IDs, no cross-tenant node deletion); added the missing
+  `admin_control_center` default permission for admin/owner.
+- MFA middleware fails closed when the DB is unavailable (unless explicit dev
+  in-memory mode).
+- Stripe webhook handlers now write a `pending` idempotency marker before
+  mutating for invoice/subscription events (matching the checkout path).
+- Founder `access_token` compared with `timingSafeEqual`; Google login rejects
+  unverified email addresses; temporary OTP-registration password now uses
+  `crypto.randomBytes`; admin-dashboard CORS no longer combines `*` with
+  credentials; admin endpoint rate-limit map is pruned.
+- `admin.auditLog` now reads the DB-backed `auditLogs` table (the previous
+  file-based endpoint returned an empty, never-written log file).
+- Backup/restore scripts pass the DB password via `PGPASSWORD` instead of
+  embedding it in shell/argv.
+- Removed ~4.5k lines of verified-unused duplicate admin UI
+  (`YallaAdminPortal`, `AdminDashboard`, `YallaAdminLogin`, `SuperAdminLogin`,
+  `YallaAdminAccessBootstrap`).
+- Added `/notifications` to the account navigation; `/yalla-admin` redirects to
+  login; Founders console uses logical/RTL-aware properties and honours locale
+  direction; corrected design-system header and docs-subdomain status.
+
 ### Remaining risks / recommended infra actions (not changed here)
 
 - **Rate-limit IP trust:** `getClientIp` trusts forwarding headers; behind a
@@ -309,8 +333,11 @@ docs/ops and build tooling, followed by targeted fixes and full local verificati
   existing drill covers the JSON snapshot only.
 - **Express admin route input validation:** several raw `req.body` handlers
   should be moved to shared Zod schemas; role updates already restrict values.
-- **Dead duplicate admin UI** (`pages/yalla-admin/YallaAdminPortal.tsx` and
-  related unused files, ~4.5k lines) should be removed or consolidated.
-- **RTL:** partial physical-property usage remains in several pages; migrate to
-  logical utilities incrementally.
+- **RTL:** the Founders console is fixed; partial physical-property usage
+  remains in several customer pages — migrate to logical utilities incrementally.
+- **Assessment findings translation:** `VendorAssessment` finding strings are
+  translated for ar/zh only; fr/es/de/ja/ko/pt fall back to English (content
+  task, not a code blocker).
+- **DB indexes:** many indexes exist only in SQL migrations, not in
+  `drizzle/schema.ts`; keep schema/migrations in sync before `drizzle-kit push`.
 - **OpenAPI spec** for hand-maintained `docs/api.md` not yet generated.

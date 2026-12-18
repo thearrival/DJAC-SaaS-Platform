@@ -264,6 +264,12 @@ const menuGroups: MenuGroup[] = [
     groupFallback: "Account",
     items: [
       {
+        icon: Bell,
+        labelKey: "layout.menuNotifications",
+        labelFallback: "Notifications",
+        path: "/notifications",
+      },
+      {
         icon: CreditCard,
         labelKey: "layout.menuBilling",
         labelFallback: "Billing & Plan",

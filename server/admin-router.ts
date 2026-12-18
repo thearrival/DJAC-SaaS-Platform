@@ -25,8 +25,9 @@ import {
   PROVENANCE_REGISTRY,
   getProvenance,
 } from "../shared/regulatory-provenance";
-import fs from "fs";
-import path from "path";
+import { and, desc, eq, or } from "drizzle-orm";
+import { auditLogs } from "../drizzle/schema";
+import { getDb } from "./db";
 
 const limitSchema = z.object({
   limit: z.number().int().min(1).max(200).optional(),
@@ -320,9 +321,9 @@ export const adminRouter = router({
     }),
 
   /**
-   * Read the audit event log file (admin-only).
-   * Returns the latest `limit` NDJSON entries parsed into objects,
-   * newest-first. Gracefully returns [] if the file doesn't exist yet.
+   * Read the persisted audit log (admin-only).
+   * Queries the DB-backed `auditLogs` table (the same table written by the
+   * audit logger) newest-first, with optional action/user filters.
    */
   auditLog: adminProcedure
     .input(
@@ -336,55 +337,52 @@ export const adminRouter = router({
     )
     .query(async ({ input }) => {
       const limit = input?.limit ?? 100;
-      const filterAction = input?.action;
-      const filterUserId = input?.userId;
-
-      const auditFile = path.resolve(
-        import.meta.dirname,
-        "../..",
-        "audit",
-        "assessment-events.log"
-      );
+      const db = await getDb();
+      if (!db) return [];
 
       try {
-        const raw = await fs.promises.readFile(auditFile, "utf8");
-        const lines = raw.split("\n").filter(l => l.trim().length > 0);
+        const conditions = [];
+        if (input?.action) conditions.push(eq(auditLogs.action, input.action));
+        if (input?.userId) {
+          conditions.push(
+            or(
+              eq(auditLogs.userId, input.userId),
+              eq(auditLogs.localUserId, input.userId)
+            )
+          );
+        }
 
-        const events: Array<{
-          eventId: string;
-          timestamp: string;
-          userId: number;
-          action: string;
-          targetId: number;
-          payloadHash: string;
-          payload: Record<string, unknown>;
-        }> = [];
+        const rows = await db
+          .select()
+          .from(auditLogs)
+          .where(conditions.length ? and(...conditions) : undefined)
+          .orderBy(desc(auditLogs.createdAt), desc(auditLogs.id))
+          .limit(limit);
 
-        for (const line of lines) {
-          try {
-            events.push(JSON.parse(line));
-          } catch {
-            // skip malformed lines
+        return rows.map(r => {
+          let payload: Record<string, unknown> = {};
+          if (r.payload) {
+            try {
+              const parsed: unknown = JSON.parse(r.payload);
+              payload =
+                parsed && typeof parsed === "object"
+                  ? (parsed as Record<string, unknown>)
+                  : { value: parsed };
+            } catch {
+              payload = { value: r.payload };
+            }
           }
-        }
-
-        // Filter
-        let filtered = events;
-        if (filterAction) {
-          filtered = filtered.filter(e => e.action === filterAction);
-        }
-        if (filterUserId) {
-          filtered = filtered.filter(e => e.userId === filterUserId);
-        }
-
-        // Newest-first, capped at limit
-        return filtered.reverse().slice(0, limit);
-      } catch (err: unknown) {
-        // File not found or unreadable â€” return empty
-        if ((err as NodeJS.ErrnoException).code === "ENOENT") {
-          return [];
-        }
-        console.error("[admin.auditLog] Unreadable audit file");
+          return {
+            eventId: String(r.id),
+            timestamp: r.createdAt.toISOString(),
+            userId: r.userId ?? r.localUserId ?? null,
+            action: r.action,
+            targetId: r.entityId ?? r.targetEntity ?? null,
+            payload,
+          };
+        });
+      } catch {
+        console.error("[admin.auditLog] Failed to read audit logs");
         return [];
       }
     }),

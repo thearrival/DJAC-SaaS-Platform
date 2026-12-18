@@ -155,7 +155,7 @@ and rate limiting).
    ```bash
    curl -s https://app.yalla-hack.ae/api/status         # {"ok":true,"dbConnected":true,"env":"production"}
    curl -s -o /dev/null -w '%{http_code}\n' https://app.yalla-hack.ae/api/_stats   # 404
-   curl -s -o /dev/null -w '%{http_code}\n' https://docs.app.yalla-hack.ae/        # 308
+   curl -s -o /dev/null -w '%{http_code}\n' https://docs.app.yalla-hack.ae/        # 200 (docs portal)
    ```
 5. **Functional**: create a throwaway account and verify signup → login → dashboard → logout.
 6. **Billing (test)**: run `scripts/webhook-test.ts` against a test secret; verify entitlements.

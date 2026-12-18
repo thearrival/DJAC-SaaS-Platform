@@ -121,7 +121,12 @@ async function requireAdminSession(
 }
 
 function corsHeaders(res: Response) {
-  res.setHeader("Access-Control-Allow-Origin", ENV.appUrl || "*");
+  // Never combine a wildcard origin with credentials. Only echo the configured
+  // app origin; if it is unset, omit the header (same-origin only).
+  if (ENV.appUrl) {
+    res.setHeader("Access-Control-Allow-Origin", ENV.appUrl);
+    res.setHeader("Vary", "Origin");
+  }
   res.setHeader("Access-Control-Allow-Credentials", "true");
   res.setHeader(
     "Access-Control-Allow-Methods",

@@ -3,9 +3,12 @@
    ─────────────────────────────────────────────────────────────────────────
    SCOPE: presentation only. This sheet overrides visuals via existing hooks
    (data-slot / data-sidebar / established djac-* classes). No markup, logic,
-   routing, content, or config changes. Single source of truth = :root below;
-   no hard-coded hex values appear in any rule outside :root.
-   Load order: imported at the end of index.css so it wins the cascade.
+   routing, content, or config changes. Design tokens live in :root / .dark
+   below and in index.css; most rules use var(--djac-*), though a few legacy
+   scoped rules still carry literal hex values.
+   Load order: imported from index.css. Because the rules here are unlayered
+   they take precedence over Tailwind's @layer utilities; prefer tokens and
+   keep specificity low when adding rules.
    ═══════════════════════════════════════════════════════════════════════════ */
 
 /* ── 1. TOKENS (sole source of truth) ───────────────────────────────────── */
