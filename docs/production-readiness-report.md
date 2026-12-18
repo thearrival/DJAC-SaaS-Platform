@@ -341,27 +341,35 @@ docs/ops and build tooling, followed by targeted fixes and full local verificati
   `TRUST_PROXY_HEADERS=false` opt-out for direct-TLS deployments. Regression
   tests added.
 
-### Remaining risks / recommended infra actions (not changed here)
+**Fifth hardening batch (same engagement)**
 
-- **Rate-limit IP trust:** `getClientIp` now validates IP syntax and supports
-  `TRUST_PROXY_HEADERS=false`; still set that flag only after confirming your
-  edge proxy overwrites forwarding headers (deployment-specific).
-- **MFA enforcement:** TOTP MFA is implemented but opt-in; privileged roles are
-  not forced to enrol. Recommend enforcing enrollment for admin/founder roles
-  with a controlled rollout to avoid lock-out.
-- **Runtime configuration:** Stripe price IDs, SMTP, Redis/`AI_QUEUE_MODE=redis`
-  and third-party keys are environment-dependent and were not validated live
-  from this repository.
-- **Full `pg_dump` restore drill** (GitHub Actions artifact) remains unproven;
-  existing drill covers the JSON snapshot only.
-- **Express admin route input validation:** several raw `req.body` handlers
-  should be moved to shared Zod schemas; role updates already restrict values.
-- **RTL:** major hot spots migrated; run a visual RTL pass on remaining
-  low-traffic pages for any residual physical utilities.
-- **Google OAuth state:** state is HMAC-signed/time-limited but not yet
-  bound to a browser cookie (login-CSRF hardening; flow-sensitive).
-- **DB indexes:** ~48 indexes exist in SQL migrations but only 6 in
-  `drizzle/schema.ts`; reconcile schema/migrations before `drizzle-kit push`.
-- **Full OpenAPI schemas:** `docs/api-index.json` now provides a generated
-  procedure index; full per-procedure OpenAPI schemas/examples remain a future
-  enhancement.
+- Reconciled the Drizzle schema with the migrations: all 48 SQL indexes are now
+  declared in `drizzle/schema.ts` (including the partial unique index on
+  `localUsers.phoneNumber`), preventing `drizzle-kit` from proposing index drops.
+- Google OAuth state is now bound to the initiating browser via an HttpOnly
+  nonce cookie; mismatched/forged/missing-cookie callbacks are rejected
+  (`google_state_mismatch`) and the cookie is cleared after use. Tests updated.
+- MFA enrollment is enforced for privileged local roles on MFA-gated procedures
+  (`MFA_ENFORCEMENT` = `privileged` default | `all` | `off`), failing with
+  `mfa_enrollment_required`.
+- `restore-drill.ts` gained `--sql <dump|dump.gz>` to restore the full
+  `pg_dump` artifact and verify core-table counts (plain/gz, PGPASSWORD-based).
+- `scripts/generate-api-index.ts` now also emits `docs/openapi.json`
+  (OpenAPI 3.1, 263 procedures, 182 with input JSON Schemas from Zod).
+
+### Remaining risks / recommended infra actions (need live infrastructure)
+
+- **Runtime configuration validation:** Stripe price IDs, SMTP, Redis/
+  `AI_QUEUE_MODE=redis` and third-party keys are environment-dependent and were
+  not validated live from this repository; run `pnpm prod:preflight` against
+  the deployment.
+- **Execute the restore drills:** `--sql` and JSON-snapshot drills are now
+  implemented but must be run against a scratch/staging database.
+- **Rate-limit IP trust:** set `TRUST_PROXY_HEADERS=false` only after confirming
+  your edge proxy overwrites forwarding headers (deployment-specific).
+- **MFA rollout:** enforcement defaults to privileged local roles; confirm you
+  have a path to enrol existing admins (`MFA_ENFORCEMENT=off` is the rollback).
+- **Visual QA:** a manual RTL and responsive pass on low-traffic pages is still
+  recommended.
+- **Third-party assessments:** SOC 2 / ISO certification remain out of scope and
+  no such claim is made.

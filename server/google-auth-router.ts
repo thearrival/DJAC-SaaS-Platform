@@ -11,7 +11,9 @@ import { publicProcedure, router } from "./_core/trpc";
 import { ENV } from "./_core/env";
 import {
   buildGoogleAuthUrl,
+  createGoogleStateNonce,
   googleOAuthConfigured,
+  setGoogleStateCookie,
 } from "./_core/google-oauth";
 
 export const googleAuthRouter = router({
@@ -24,13 +26,17 @@ export const googleAuthRouter = router({
   /** Get the Google OAuth URL for sign-in (built on our own domain). */
   getAuthUrl: publicProcedure
     .input(z.object({ redirectTo: z.string().optional() }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       if (!googleOAuthConfigured()) {
         throw new TRPCError({
           code: "INTERNAL_SERVER_ERROR",
           message: "Google sign-in is not configured.",
         });
       }
-      return { url: buildGoogleAuthUrl(input.redirectTo ?? "/dashboard") };
+      const nonce = createGoogleStateNonce();
+      setGoogleStateCookie(ctx.req, ctx.res, nonce);
+      return {
+        url: buildGoogleAuthUrl(input.redirectTo ?? "/dashboard", nonce),
+      };
     }),
 });

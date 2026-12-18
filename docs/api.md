@@ -4,7 +4,7 @@
 
 DJAC exposes a **tRPC** API for type-safe RPC operations, with REST endpoints for webhooks, health checks, and OAuth callbacks. All tRPC requests go through `POST /api/trpc` with batch support.
 
-> **Machine-readable index:** [`api-index.json`](./api-index.json) lists every mounted tRPC procedure (name, `query`/`mutation`/`subscription` type, and top-level input keys), generated directly from `server/routers.ts` via `pnpm api:index`. Regenerate it after adding or renaming procedures.
+> **Machine-readable docs:** [`api-index.json`](./api-index.json) lists every mounted tRPC procedure (name, `query`/`mutation`/`subscription` type, and top-level input keys), and [`openapi.json`](./openapi.json) is a generated OpenAPI 3.1 document with input JSON Schemas. Both are generated directly from `server/routers.ts` via `pnpm api:index`; regenerate after adding or renaming procedures.
 
 ## Base URL
 

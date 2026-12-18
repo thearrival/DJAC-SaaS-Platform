@@ -12,6 +12,7 @@ import type { TrpcContext } from "./context";
 import { organizations, userOnboarding } from "../../drizzle/schema";
 import { eq, or } from "drizzle-orm";
 import { getDb } from "../db";
+import { parsedEnv } from "../services/config-schema";
 import { isLocalMemoryFallbackEnabled } from "../services/local-jwt";
 import { isTrialExpired } from "../services/billing-entitlements";
 import { localUsers as localUsersTable } from "../../drizzle/schema";
@@ -407,6 +408,18 @@ export const requireMfa = t.middleware(async opts => {
     .limit(1);
 
   if (!lu || !lu.mfaEnabled) {
+    // MFA enrollment enforcement: privileged local roles (and, when configured,
+    // all local users) must enrol TOTP before using MFA-gated procedures.
+    const enforcement = parsedEnv.MFA_ENFORCEMENT;
+    const isPrivileged = hasMinRole(ctx.user.role, "company_admin");
+    const enforced =
+      enforcement === "all" || (enforcement === "privileged" && isPrivileged);
+    if (enforced) {
+      throw new TRPCError({
+        code: "FORBIDDEN",
+        message: "mfa_enrollment_required",
+      });
+    }
     return pass();
   }
 

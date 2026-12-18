@@ -181,6 +181,16 @@ export const parsedEnv = {
     "all"
   ),
 
+  // MFA enrollment enforcement for local accounts on MFA-gated procedures.
+  // "privileged" requires company_admin/platform_admin/super_admin/yalla_hack
+  // roles to enrol TOTP before sensitive actions; "all" covers every local
+  // user; "off" disables enforcement (previously always opt-in).
+  MFA_ENFORCEMENT: enumEnv(
+    process.env.MFA_ENFORCEMENT,
+    ["off", "privileged", "all"] as const,
+    "privileged"
+  ),
+
   // ── HTTP / Timeouts ───────────────────────────────────────────────────────
   COMPLIANCE_CACHE_TTL_MS: intEnv(
     process.env.COMPLIANCE_CACHE_TTL_MS,

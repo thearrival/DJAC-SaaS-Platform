@@ -96,6 +96,7 @@ function fakeRes() {
   const res = {
     redirect: vi.fn(),
     cookie: vi.fn(),
+    clearCookie: vi.fn(),
     status: vi.fn(),
     json: vi.fn(),
   };
@@ -103,13 +104,25 @@ function fakeRes() {
   return res;
 }
 
-const fakeReq = (query: Record<string, unknown> = {}, body?: unknown) =>
-  ({ query, body, headers: {}, ip: "1.2.3.4", protocol: "https" }) as never;
+const fakeReq = (
+  query: Record<string, unknown> = {},
+  body?: unknown,
+  headers: Record<string, string> = {}
+) => ({ query, body, headers, ip: "1.2.3.4", protocol: "https" }) as never;
 
 /** Pull the signed state out of a generated authorize URL. */
 function stateFromAuthUrl(redirectTo: string): string {
   const url = new URL(buildGoogleAuthUrl(redirectTo));
   return url.searchParams.get("state")!;
+}
+
+/** Build a state + matching browser cookie as issued during auth start. */
+function stateAndCookie(redirectTo: string): { state: string; cookie: string } {
+  const state = stateFromAuthUrl(redirectTo);
+  const payload = JSON.parse(
+    Buffer.from(state.split(".")[0], "base64url").toString("utf8")
+  ) as { n: string };
+  return { state, cookie: `djac_google_oauth_state=${payload.n}` };
 }
 
 describe("Google OAuth direct flow", () => {
@@ -159,7 +172,8 @@ describe("Google OAuth direct flow", () => {
     });
     const handler = buildApp();
     const res = fakeRes();
-    await handler(fakeReq({ code: "bad" }), res);
+    const { state, cookie } = stateAndCookie("/dashboard");
+    await handler(fakeReq({ code: "bad", state }, undefined, { cookie }), res);
     expect(res.redirect).toHaveBeenCalledWith(
       302,
       "/login?error=google_exchange_failed"
@@ -182,7 +196,8 @@ describe("Google OAuth direct flow", () => {
   it("on success creates the user, signs via the SDK and redirects to the dashboard", async () => {
     const handler = buildApp();
     const res = fakeRes();
-    await handler(fakeReq({ code: "good" }), res);
+    const { state, cookie } = stateAndCookie("/dashboard");
+    await handler(fakeReq({ code: "good", state }, undefined, { cookie }), res);
 
     expect(upsertUser).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -205,16 +220,31 @@ describe("Google OAuth direct flow", () => {
   it("honours a valid signed redirect target", async () => {
     const handler = buildApp();
     const res = fakeRes();
-    const state = stateFromAuthUrl("/get-started");
-    await handler(fakeReq({ code: "good", state }), res);
+    const { state, cookie } = stateAndCookie("/get-started");
+    await handler(fakeReq({ code: "good", state }, undefined, { cookie }), res);
     expect(res.redirect).toHaveBeenCalledWith(302, "/get-started");
   });
 
-  it("ignores a forged state and falls back to the dashboard", async () => {
+  it("rejects a forged state with a state-mismatch error", async () => {
     const handler = buildApp();
     const res = fakeRes();
     await handler(fakeReq({ code: "good", state: "forged.payload" }), res);
-    expect(res.redirect).toHaveBeenCalledWith(302, "/dashboard");
+    expect(res.redirect).toHaveBeenCalledWith(
+      302,
+      "/login?error=google_state_mismatch"
+    );
+  });
+
+  it("rejects a valid signed state when the browser cookie is missing", async () => {
+    const handler = buildApp();
+    const res = fakeRes();
+    const { state } = stateAndCookie("/dashboard");
+    await handler(fakeReq({ code: "good", state }), res);
+    expect(res.redirect).toHaveBeenCalledWith(
+      302,
+      "/login?error=google_state_mismatch"
+    );
+    expect(upsertUser).not.toHaveBeenCalled();
   });
 
   it("verifyGoogleState rejects tampered and expired values", () => {

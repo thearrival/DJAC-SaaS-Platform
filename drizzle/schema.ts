@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import {
   pgEnum,
   pgTable,
@@ -680,50 +681,65 @@ export const deadlineStatusEnum = pgEnum("deadlineStatus", [
 // ═══════════════════════════════════════════════════════════════════════════════
 
 // ─── Local Auth Users ──────────────────────────────────────────────────────────
-export const localUsers = pgTable("localUsers", {
-  id: serial("id").primaryKey(),
-  name: varchar("name", { length: 255 }).notNull(),
-  email: varchar("email", { length: 320 }).unique(),
-  phoneNumber: varchar("phoneNumber", { length: 20 }).unique(),
-  passwordHash: varchar("passwordHash", { length: 72 }),
-  userType: userTypeEnum("userType").default("visitor").notNull(),
-  companyName: varchar("companyName", { length: 255 }),
-  jobTitle: varchar("jobTitle", { length: 120 }),
-  industry: varchar("industry", { length: 120 }),
-  complianceResponsibility: text("complianceResponsibility"),
-  preferredLocale: localeEnum("preferredLocale").default("en").notNull(),
-  status: userStatusEnum("status").default("pending").notNull(),
-  lastSignedIn: timestamp("lastSignedIn"),
-  totpSecret: varchar("totpSecret", { length: 64 }),
-  mfaEnabled: integer("mfaEnabled").default(0).notNull(),
-  mfaBackupCodes: text("mfaBackupCodes"),
-  verifiedAt: timestamp("verifiedAt"),
-  lastMfaVerifiedAt: timestamp("lastMfaVerifiedAt"),
-  firstLoginEmailSent: integer("firstLoginEmailSent").default(0).notNull(),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
-});
+export const localUsers = pgTable(
+  "localUsers",
+  {
+    id: serial("id").primaryKey(),
+    name: varchar("name", { length: 255 }).notNull(),
+    email: varchar("email", { length: 320 }).unique(),
+    phoneNumber: varchar("phoneNumber", { length: 20 }).unique(),
+    passwordHash: varchar("passwordHash", { length: 72 }),
+    userType: userTypeEnum("userType").default("visitor").notNull(),
+    companyName: varchar("companyName", { length: 255 }),
+    jobTitle: varchar("jobTitle", { length: 120 }),
+    industry: varchar("industry", { length: 120 }),
+    complianceResponsibility: text("complianceResponsibility"),
+    preferredLocale: localeEnum("preferredLocale").default("en").notNull(),
+    status: userStatusEnum("status").default("pending").notNull(),
+    lastSignedIn: timestamp("lastSignedIn"),
+    totpSecret: varchar("totpSecret", { length: 64 }),
+    mfaEnabled: integer("mfaEnabled").default(0).notNull(),
+    mfaBackupCodes: text("mfaBackupCodes"),
+    verifiedAt: timestamp("verifiedAt"),
+    lastMfaVerifiedAt: timestamp("lastMfaVerifiedAt"),
+    firstLoginEmailSent: integer("firstLoginEmailSent").default(0).notNull(),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+    updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+  },
+  t => ({
+    localUsersPhoneNumber: uniqueIndex("localUsers_phoneNumber_idx")
+      .on(t.phoneNumber)
+      .where(sql`"phoneNumber" IS NOT NULL`),
+  })
+);
 
 export type LocalUser = typeof localUsers.$inferSelect;
 export type InsertLocalUser = typeof localUsers.$inferInsert;
 
-export const users = pgTable("users", {
-  id: serial("id").primaryKey(),
-  openId: varchar("openId", { length: 64 }).notNull().unique(),
-  name: text("name"),
-  email: varchar("email", { length: 320 }),
-  loginMethod: varchar("loginMethod", { length: 64 }),
-  organizationName: varchar("organizationName", { length: 255 }),
-  organizationType: varchar("organizationType", { length: 120 }),
-  jobTitle: varchar("jobTitle", { length: 120 }),
-  preferredLocale: localeEnum("preferredLocale").default("en").notNull(),
-  role: roleEnum("role").default("user").notNull(),
-  status: userOAuthStatusEnum("status").default("active").notNull(),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
-  lastSignedIn: timestamp("lastSignedIn").defaultNow().notNull(),
-  lastActivityAt: timestamp("lastActivityAt").defaultNow().notNull(),
-});
+export const users = pgTable(
+  "users",
+  {
+    id: serial("id").primaryKey(),
+    openId: varchar("openId", { length: 64 }).notNull().unique(),
+    name: text("name"),
+    email: varchar("email", { length: 320 }),
+    loginMethod: varchar("loginMethod", { length: 64 }),
+    organizationName: varchar("organizationName", { length: 255 }),
+    organizationType: varchar("organizationType", { length: 120 }),
+    jobTitle: varchar("jobTitle", { length: 120 }),
+    preferredLocale: localeEnum("preferredLocale").default("en").notNull(),
+    role: roleEnum("role").default("user").notNull(),
+    status: userOAuthStatusEnum("status").default("active").notNull(),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+    updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+    lastSignedIn: timestamp("lastSignedIn").defaultNow().notNull(),
+    lastActivityAt: timestamp("lastActivityAt").defaultNow().notNull(),
+  },
+  t => ({
+    idxUsersOpenid: index("idx_users_openid").on(t.openId),
+    idxUsersEmail: index("idx_users_email").on(t.email),
+  })
+);
 
 export type User = typeof users.$inferSelect;
 export type InsertUser = typeof users.$inferInsert;
@@ -835,52 +851,74 @@ export type ConsultationRequest = typeof consultationRequests.$inferSelect;
 export type InsertConsultationRequest =
   typeof consultationRequests.$inferInsert;
 
-export const activityEvents = pgTable("activityEvents", {
-  id: serial("id").primaryKey(),
-  userId: integer("userId").references(() => users.id),
-  localUserId: integer("localUserId").references(() => localUsers.id),
-  actorType: actorTypeEnum("actorType").notNull(),
-  actorRole: varchar("actorRole", { length: 64 }),
-  action: varchar("action", { length: 120 }).notNull(),
-  entityType: varchar("entityType", { length: 120 }).notNull(),
-  entityId: integer("entityId"),
-  targetEntity: varchar("targetEntity", { length: 255 }),
-  payload: text("payload"),
-  ipHash: varchar("ipHash", { length: 64 }),
-  metadata: text("metadata"),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-});
+export const activityEvents = pgTable(
+  "activityEvents",
+  {
+    id: serial("id").primaryKey(),
+    userId: integer("userId").references(() => users.id),
+    localUserId: integer("localUserId").references(() => localUsers.id),
+    actorType: actorTypeEnum("actorType").notNull(),
+    actorRole: varchar("actorRole", { length: 64 }),
+    action: varchar("action", { length: 120 }).notNull(),
+    entityType: varchar("entityType", { length: 120 }).notNull(),
+    entityId: integer("entityId"),
+    targetEntity: varchar("targetEntity", { length: 255 }),
+    payload: text("payload"),
+    ipHash: varchar("ipHash", { length: 64 }),
+    metadata: text("metadata"),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+  },
+  t => ({
+    activityEventsCreatedAt: index("activityEvents_createdAt_idx").on(
+      t.createdAt
+    ),
+  })
+);
 
 export type ActivityEvent = typeof activityEvents.$inferSelect;
 export type InsertActivityEvent = typeof activityEvents.$inferInsert;
 
-export const adminNotifications = pgTable("adminNotifications", {
-  id: serial("id").primaryKey(),
-  category: notificationCategoryEnum("category").notNull(),
-  title: varchar("title", { length: 255 }).notNull(),
-  content: text("content"),
-  entityType: varchar("entityType", { length: 120 }),
-  entityId: integer("entityId"),
-  isRead: integer("isRead").default(0).notNull(),
-  readAt: timestamp("readAt"),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-});
+export const adminNotifications = pgTable(
+  "adminNotifications",
+  {
+    id: serial("id").primaryKey(),
+    category: notificationCategoryEnum("category").notNull(),
+    title: varchar("title", { length: 255 }).notNull(),
+    content: text("content"),
+    entityType: varchar("entityType", { length: 120 }),
+    entityId: integer("entityId"),
+    isRead: integer("isRead").default(0).notNull(),
+    readAt: timestamp("readAt"),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+  },
+  t => ({
+    idxNotificationsCategory: index("idx_notifications_category").on(
+      t.category
+    ),
+  })
+);
 
 export type AdminNotification = typeof adminNotifications.$inferSelect;
 export type InsertAdminNotification = typeof adminNotifications.$inferInsert;
 
-export const frameworks = pgTable("frameworks", {
-  id: serial("id").primaryKey(),
-  code: varchar("code", { length: 50 }).notNull().unique(),
-  name: text("name").notNull(),
-  country: varchar("country", { length: 50 }).notNull(),
-  description: text("description"),
-  scope: text("scope"),
-  enforcementAuthority: varchar("enforcementAuthority", { length: 255 }),
-  maxPenalty: varchar("maxPenalty", { length: 255 }),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
-});
+export const frameworks = pgTable(
+  "frameworks",
+  {
+    id: serial("id").primaryKey(),
+    code: varchar("code", { length: 50 }).notNull().unique(),
+    name: text("name").notNull(),
+    country: varchar("country", { length: 50 }).notNull(),
+    description: text("description"),
+    scope: text("scope"),
+    enforcementAuthority: varchar("enforcementAuthority", { length: 255 }),
+    maxPenalty: varchar("maxPenalty", { length: 255 }),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+    updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+  },
+  t => ({
+    idxFrameworksCode: index("idx_frameworks_code").on(t.code),
+  })
+);
 
 export type Framework = typeof frameworks.$inferSelect;
 export type InsertFramework = typeof frameworks.$inferInsert;
@@ -942,39 +980,51 @@ export const controlMappings = pgTable("controlMappings", {
 export type ControlMapping = typeof controlMappings.$inferSelect;
 export type InsertControlMapping = typeof controlMappings.$inferInsert;
 
-export const vendors = pgTable("vendors", {
-  id: serial("id").primaryKey(),
-  userId: integer("userId")
-    .notNull()
-    .references(() => users.id),
-  organizationId: integer("organizationId").references(() => organizations.id),
-  vendorName: varchar("vendorName", { length: 255 }).notNull(),
-  vendorDescription: text("vendorDescription"),
-  industry: varchar("industry", { length: 100 }),
-  businessRegistrationNumber: varchar("businessRegistrationNumber", {
-    length: 120,
-  }),
-  headquartersLocation: varchar("headquartersLocation", { length: 120 }),
-  primaryContactName: varchar("primaryContactName", { length: 255 }),
-  primaryContactEmail: varchar("primaryContactEmail", { length: 320 }),
-  primaryContactRole: varchar("primaryContactRole", { length: 120 }),
-  primaryContactPhone: varchar("primaryContactPhone", { length: 64 }),
-  serviceType: varchar("serviceType", { length: 120 }),
-  serviceScope: text("serviceScope"),
-  hostingEnvironment: varchar("hostingEnvironment", { length: 120 }),
-  operatingCountries: text("operatingCountries"),
-  cloudProvider: varchar("cloudProvider", { length: 255 }),
-  dataLocations: text("dataLocations"),
-  regulatoryJurisdictions: text("regulatoryJurisdictions"),
-  certifications: text("certifications"),
-  dataProcessingActivities: text("dataProcessingActivities"),
-  criticalityLevel: varchar("criticalityLevel", { length: 64 }),
-  riskTier: varchar("riskTier", { length: 64 }),
-  thirdPartyDependencies: varchar("thirdPartyDependencies", { length: 64 }),
-  fourthPartyDependencies: varchar("fourthPartyDependencies", { length: 64 }),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
-});
+export const vendors = pgTable(
+  "vendors",
+  {
+    id: serial("id").primaryKey(),
+    userId: integer("userId")
+      .notNull()
+      .references(() => users.id),
+    organizationId: integer("organizationId").references(
+      () => organizations.id
+    ),
+    vendorName: varchar("vendorName", { length: 255 }).notNull(),
+    vendorDescription: text("vendorDescription"),
+    industry: varchar("industry", { length: 100 }),
+    businessRegistrationNumber: varchar("businessRegistrationNumber", {
+      length: 120,
+    }),
+    headquartersLocation: varchar("headquartersLocation", { length: 120 }),
+    primaryContactName: varchar("primaryContactName", { length: 255 }),
+    primaryContactEmail: varchar("primaryContactEmail", { length: 320 }),
+    primaryContactRole: varchar("primaryContactRole", { length: 120 }),
+    primaryContactPhone: varchar("primaryContactPhone", { length: 64 }),
+    serviceType: varchar("serviceType", { length: 120 }),
+    serviceScope: text("serviceScope"),
+    hostingEnvironment: varchar("hostingEnvironment", { length: 120 }),
+    operatingCountries: text("operatingCountries"),
+    cloudProvider: varchar("cloudProvider", { length: 255 }),
+    dataLocations: text("dataLocations"),
+    regulatoryJurisdictions: text("regulatoryJurisdictions"),
+    certifications: text("certifications"),
+    dataProcessingActivities: text("dataProcessingActivities"),
+    criticalityLevel: varchar("criticalityLevel", { length: 64 }),
+    riskTier: varchar("riskTier", { length: 64 }),
+    thirdPartyDependencies: varchar("thirdPartyDependencies", { length: 64 }),
+    fourthPartyDependencies: varchar("fourthPartyDependencies", { length: 64 }),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+    updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+  },
+  t => ({
+    vendorsOrganizationId: index("vendors_organizationId_idx").on(
+      t.organizationId
+    ),
+    idxVendorsOrg: index("idx_vendors_org").on(t.organizationId),
+    idxVendorsUser: index("idx_vendors_user").on(t.userId),
+  })
+);
 
 export type Vendor = typeof vendors.$inferSelect;
 export type InsertVendor = typeof vendors.$inferInsert;
@@ -1042,162 +1092,236 @@ export type InsertAssessmentGap = typeof assessmentGaps.$inferInsert;
 // ▌ SAAS MULTI-TENANCY & BILLING
 // ═══════════════════════════════════════════════════════════════════════════════
 
-export const organizations = pgTable("organizations", {
-  id: serial("id").primaryKey(),
-  slug: varchar("slug", { length: 100 }).notNull().unique(),
-  name: varchar("name", { length: 255 }).notNull(),
-  billingEmail: varchar("billingEmail", { length: 320 }).notNull(),
-  industry: varchar("industry", { length: 120 }),
-  primaryJurisdiction: jurisdictionEnum("primaryJurisdiction").default("Both"),
-  parentOrganizationId: integer("parentOrganizationId"),
-  stripeCustomerId: varchar("stripeCustomerId", { length: 64 }),
-  plan: planEnum("plan").default("free_trial").notNull(),
-  trialStartedAt: timestamp("trialStartedAt"),
-  trialEndsAt: timestamp("trialEndsAt"),
-  trialReminderDay3Sent: integer("trialReminderDay3Sent").default(0).notNull(),
-  trialReminderDay6Sent: integer("trialReminderDay6Sent").default(0).notNull(),
-  trialExpiredNoticeSent: integer("trialExpiredNoticeSent")
-    .default(0)
-    .notNull(),
-  isActive: integer("isActive").default(1).notNull(),
-  maxSeats: integer("maxSeats").default(5).notNull(),
-  metadata: text("metadata"),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
-});
+export const organizations = pgTable(
+  "organizations",
+  {
+    id: serial("id").primaryKey(),
+    slug: varchar("slug", { length: 100 }).notNull().unique(),
+    name: varchar("name", { length: 255 }).notNull(),
+    billingEmail: varchar("billingEmail", { length: 320 }).notNull(),
+    industry: varchar("industry", { length: 120 }),
+    primaryJurisdiction: jurisdictionEnum("primaryJurisdiction").default(
+      "Both"
+    ),
+    parentOrganizationId: integer("parentOrganizationId"),
+    stripeCustomerId: varchar("stripeCustomerId", { length: 64 }),
+    plan: planEnum("plan").default("free_trial").notNull(),
+    trialStartedAt: timestamp("trialStartedAt"),
+    trialEndsAt: timestamp("trialEndsAt"),
+    trialReminderDay3Sent: integer("trialReminderDay3Sent")
+      .default(0)
+      .notNull(),
+    trialReminderDay6Sent: integer("trialReminderDay6Sent")
+      .default(0)
+      .notNull(),
+    trialExpiredNoticeSent: integer("trialExpiredNoticeSent")
+      .default(0)
+      .notNull(),
+    isActive: integer("isActive").default(1).notNull(),
+    maxSeats: integer("maxSeats").default(5).notNull(),
+    metadata: text("metadata"),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+    updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+  },
+  t => ({
+    organizationsPlan: index("organizations_plan_idx").on(t.plan),
+    organizationsStripeCustomerId: index(
+      "organizations_stripeCustomerId_idx"
+    ).on(t.stripeCustomerId),
+  })
+);
 
 export type Organization = typeof organizations.$inferSelect;
 export type InsertOrganization = typeof organizations.$inferInsert;
 
-export const organizationMembers = pgTable("organizationMembers", {
-  id: serial("id").primaryKey(),
-  organizationId: integer("organizationId")
-    .notNull()
-    .references(() => organizations.id),
-  userId: integer("userId").references(() => users.id),
-  localUserId: integer("localUserId").references(() => localUsers.id),
-  role: orgMemberRoleEnum("role").default("analyst").notNull(),
-  invitedByUserId: integer("invitedByUserId"),
-  inviteEmail: varchar("inviteEmail", { length: 320 }),
-  inviteToken: varchar("inviteToken", { length: 64 }),
-  inviteAcceptedAt: timestamp("inviteAcceptedAt"),
-  status: orgMemberStatusEnum("status").default("active").notNull(),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
-});
+export const organizationMembers = pgTable(
+  "organizationMembers",
+  {
+    id: serial("id").primaryKey(),
+    organizationId: integer("organizationId")
+      .notNull()
+      .references(() => organizations.id),
+    userId: integer("userId").references(() => users.id),
+    localUserId: integer("localUserId").references(() => localUsers.id),
+    role: orgMemberRoleEnum("role").default("analyst").notNull(),
+    invitedByUserId: integer("invitedByUserId"),
+    inviteEmail: varchar("inviteEmail", { length: 320 }),
+    inviteToken: varchar("inviteToken", { length: 64 }),
+    inviteAcceptedAt: timestamp("inviteAcceptedAt"),
+    status: orgMemberStatusEnum("status").default("active").notNull(),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+    updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+  },
+  t => ({
+    organizationMembersOrganizationId: index(
+      "organizationMembers_organizationId_idx"
+    ).on(t.organizationId),
+    organizationMembersUserId: index("organizationMembers_userId_idx").on(
+      t.userId
+    ),
+    idxOrgmembersOrgid: index("idx_orgmembers_orgid").on(t.organizationId),
+    idxOrgmembersUserid: index("idx_orgmembers_userid").on(t.userId),
+  })
+);
 
 export type OrganizationMember = typeof organizationMembers.$inferSelect;
 export type InsertOrganizationMember = typeof organizationMembers.$inferInsert;
 
-export const subscriptions = pgTable("subscriptions", {
-  id: serial("id").primaryKey(),
-  organizationId: integer("organizationId")
-    .notNull()
-    .references(() => organizations.id),
-  stripeSubscriptionId: varchar("stripeSubscriptionId", {
-    length: 64,
-  }).unique(),
-  stripePriceId: varchar("stripePriceId", { length: 64 }),
-  plan: paidPlanEnum("plan").notNull(),
-  billingInterval: billingIntervalEnum("billingInterval").notNull(),
-  amountCents: integer("amountCents").notNull(),
-  currency: varchar("currency", { length: 3 }).default("USD").notNull(),
-  status: subscriptionStatusEnum("status").default("trialing").notNull(),
-  currentPeriodStart: timestamp("currentPeriodStart"),
-  currentPeriodEnd: timestamp("currentPeriodEnd"),
-  cancelAtPeriodEnd: integer("cancelAtPeriodEnd").default(0).notNull(),
-  canceledAt: timestamp("canceledAt"),
-  lastInvoiceId: varchar("lastInvoiceId", { length: 64 }),
-  stripeMetadata: text("stripeMetadata"),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
-});
+export const subscriptions = pgTable(
+  "subscriptions",
+  {
+    id: serial("id").primaryKey(),
+    organizationId: integer("organizationId")
+      .notNull()
+      .references(() => organizations.id),
+    stripeSubscriptionId: varchar("stripeSubscriptionId", {
+      length: 64,
+    }).unique(),
+    stripePriceId: varchar("stripePriceId", { length: 64 }),
+    plan: paidPlanEnum("plan").notNull(),
+    billingInterval: billingIntervalEnum("billingInterval").notNull(),
+    amountCents: integer("amountCents").notNull(),
+    currency: varchar("currency", { length: 3 }).default("USD").notNull(),
+    status: subscriptionStatusEnum("status").default("trialing").notNull(),
+    currentPeriodStart: timestamp("currentPeriodStart"),
+    currentPeriodEnd: timestamp("currentPeriodEnd"),
+    cancelAtPeriodEnd: integer("cancelAtPeriodEnd").default(0).notNull(),
+    canceledAt: timestamp("canceledAt"),
+    lastInvoiceId: varchar("lastInvoiceId", { length: 64 }),
+    stripeMetadata: text("stripeMetadata"),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+    updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+  },
+  t => ({
+    subscriptionsOrganizationId: index("subscriptions_organizationId_idx").on(
+      t.organizationId
+    ),
+    idxSubscriptionsOrgid: index("idx_subscriptions_orgid").on(
+      t.organizationId
+    ),
+  })
+);
 
 export type Subscription = typeof subscriptions.$inferSelect;
 export type InsertSubscription = typeof subscriptions.$inferInsert;
 
-export const billingEvents = pgTable("billingEvents", {
-  id: serial("id").primaryKey(),
-  organizationId: integer("organizationId")
-    .notNull()
-    .references(() => organizations.id),
-  subscriptionId: integer("subscriptionId").references(() => subscriptions.id),
-  stripeEventId: varchar("stripeEventId", { length: 64 }).unique(),
-  eventType: varchar("eventType", { length: 120 }).notNull(),
-  status: billingEventStatusEnum("status").default("pending").notNull(),
-  amountCents: integer("amountCents"),
-  currency: varchar("currency", { length: 3 }).default("USD"),
-  description: text("description"),
-  rawPayload: text("rawPayload"),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-});
+export const billingEvents = pgTable(
+  "billingEvents",
+  {
+    id: serial("id").primaryKey(),
+    organizationId: integer("organizationId")
+      .notNull()
+      .references(() => organizations.id),
+    subscriptionId: integer("subscriptionId").references(
+      () => subscriptions.id
+    ),
+    stripeEventId: varchar("stripeEventId", { length: 64 }).unique(),
+    eventType: varchar("eventType", { length: 120 }).notNull(),
+    status: billingEventStatusEnum("status").default("pending").notNull(),
+    amountCents: integer("amountCents"),
+    currency: varchar("currency", { length: 3 }).default("USD"),
+    description: text("description"),
+    rawPayload: text("rawPayload"),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+  },
+  t => ({
+    billingEventsOrganizationId: index("billingEvents_organizationId_idx").on(
+      t.organizationId
+    ),
+  })
+);
 
 export type BillingEvent = typeof billingEvents.$inferSelect;
 export type InsertBillingEvent = typeof billingEvents.$inferInsert;
 
-export const complianceReports = pgTable("complianceReports", {
-  id: serial("id").primaryKey(),
-  organizationId: integer("organizationId")
-    .notNull()
-    .references(() => organizations.id),
-  generatedByUserId: integer("generatedByUserId").references(() => users.id),
-  generatedByLocalUserId: integer("generatedByLocalUserId").references(
-    () => localUsers.id
-  ),
-  title: varchar("title", { length: 255 }).notNull(),
-  reportType: reportTypeEnum("reportType").notNull(),
-  frameworks: text("frameworks").notNull(),
-  aiJobId: varchar("aiJobId", { length: 64 }),
-  version: integer("version").default(1).notNull(),
-  overallScore: integer("overallScore"),
-  riskLevel: severityEnum("riskLevel"),
-  reportBody: text("reportBody").notNull(),
-  exportedAt: timestamp("exportedAt"),
-  exportedPdfUrl: varchar("exportedPdfUrl", { length: 512 }),
-  status: reportStatusEnum("status").default("generating").notNull(),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
-});
+export const complianceReports = pgTable(
+  "complianceReports",
+  {
+    id: serial("id").primaryKey(),
+    organizationId: integer("organizationId")
+      .notNull()
+      .references(() => organizations.id),
+    generatedByUserId: integer("generatedByUserId").references(() => users.id),
+    generatedByLocalUserId: integer("generatedByLocalUserId").references(
+      () => localUsers.id
+    ),
+    title: varchar("title", { length: 255 }).notNull(),
+    reportType: reportTypeEnum("reportType").notNull(),
+    frameworks: text("frameworks").notNull(),
+    aiJobId: varchar("aiJobId", { length: 64 }),
+    version: integer("version").default(1).notNull(),
+    overallScore: integer("overallScore"),
+    riskLevel: severityEnum("riskLevel"),
+    reportBody: text("reportBody").notNull(),
+    exportedAt: timestamp("exportedAt"),
+    exportedPdfUrl: varchar("exportedPdfUrl", { length: 512 }),
+    status: reportStatusEnum("status").default("generating").notNull(),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+    updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+  },
+  t => ({
+    idxReportsOrgid: index("idx_reports_orgid").on(t.organizationId),
+  })
+);
 
 export type ComplianceReport = typeof complianceReports.$inferSelect;
 export type InsertComplianceReport = typeof complianceReports.$inferInsert;
 
-export const apiKeys = pgTable("apiKeys", {
-  id: serial("id").primaryKey(),
-  organizationId: integer("organizationId")
-    .notNull()
-    .references(() => organizations.id, { onDelete: "cascade" }),
-  createdByUserId: integer("createdByUserId").references(() => users.id),
-  name: varchar("name", { length: 120 }).notNull(),
-  keyHash: varchar("keyHash", { length: 64 }).notNull().unique(),
-  keyPrefix: varchar("keyPrefix", { length: 16 }).notNull(),
-  scopes: text("scopes"),
-  lastUsedAt: timestamp("lastUsedAt"),
-  expiresAt: timestamp("expiresAt"),
-  revokedAt: timestamp("revokedAt"),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-});
+export const apiKeys = pgTable(
+  "apiKeys",
+  {
+    id: serial("id").primaryKey(),
+    organizationId: integer("organizationId")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    createdByUserId: integer("createdByUserId").references(() => users.id),
+    name: varchar("name", { length: 120 }).notNull(),
+    keyHash: varchar("keyHash", { length: 64 }).notNull().unique(),
+    keyPrefix: varchar("keyPrefix", { length: 16 }).notNull(),
+    scopes: text("scopes"),
+    lastUsedAt: timestamp("lastUsedAt"),
+    expiresAt: timestamp("expiresAt"),
+    revokedAt: timestamp("revokedAt"),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+  },
+  t => ({
+    idxApiKeysOrg: index("idx_api_keys_org").on(t.organizationId),
+  })
+);
 
 export type ApiKey = typeof apiKeys.$inferSelect;
 export type InsertApiKey = typeof apiKeys.$inferInsert;
 
-export const userInteractionLogs = pgTable("userInteractionLogs", {
-  id: serial("id").primaryKey(),
-  organizationId: integer("organizationId").references(() => organizations.id),
-  userId: integer("userId").references(() => users.id),
-  localUserId: integer("localUserId").references(() => localUsers.id),
-  sessionId: varchar("sessionId", { length: 64 }),
-  context: varchar("context", { length: 120 }).notNull(),
-  action: varchar("action", { length: 120 }).notNull(),
-  entityType: varchar("entityType", { length: 120 }),
-  entityId: integer("entityId"),
-  inputSnapshot: text("inputSnapshot"),
-  outputRef: text("outputRef"),
-  durationMs: integer("durationMs"),
-  ipHash: varchar("ipHash", { length: 64 }),
-  userAgent: varchar("userAgent", { length: 512 }),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-});
+export const userInteractionLogs = pgTable(
+  "userInteractionLogs",
+  {
+    id: serial("id").primaryKey(),
+    organizationId: integer("organizationId").references(
+      () => organizations.id
+    ),
+    userId: integer("userId").references(() => users.id),
+    localUserId: integer("localUserId").references(() => localUsers.id),
+    sessionId: varchar("sessionId", { length: 64 }),
+    context: varchar("context", { length: 120 }).notNull(),
+    action: varchar("action", { length: 120 }).notNull(),
+    entityType: varchar("entityType", { length: 120 }),
+    entityId: integer("entityId"),
+    inputSnapshot: text("inputSnapshot"),
+    outputRef: text("outputRef"),
+    durationMs: integer("durationMs"),
+    ipHash: varchar("ipHash", { length: 64 }),
+    userAgent: varchar("userAgent", { length: 512 }),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+  },
+  t => ({
+    userInteractionLogsOrganizationId: index(
+      "userInteractionLogs_organizationId_idx"
+    ).on(t.organizationId),
+    userInteractionLogsCreatedAt: index("userInteractionLogs_createdAt_idx").on(
+      t.createdAt
+    ),
+  })
+);
 
 export type UserInteractionLog = typeof userInteractionLogs.$inferSelect;
 export type InsertUserInteractionLog = typeof userInteractionLogs.$inferInsert;
@@ -1220,46 +1344,70 @@ export type YallaAdminAccessLinkNonce =
 export type InsertYallaAdminAccessLinkNonce =
   typeof yallaAdminAccessLinkNonces.$inferInsert;
 
-export const complianceDeadlines = pgTable("complianceDeadlines", {
-  id: serial("id").primaryKey(),
-  organizationId: integer("organizationId").references(() => organizations.id),
-  frameworkCode: varchar("frameworkCode", { length: 50 }).notNull(),
-  title: varchar("title", { length: 255 }).notNull(),
-  description: text("description"),
-  deadlineDate: timestamp("deadlineDate").notNull(),
-  jurisdiction: deadlineJurisdictionEnum("jurisdiction").notNull(),
-  priority: deadlinePriorityEnum("priority").default("medium").notNull(),
-  status: deadlineStatusEnum("status").default("upcoming").notNull(),
-  notificationsSent: text("notificationsSent"),
-  assignedToUserId: integer("assignedToUserId").references(() => users.id),
-  completedAt: timestamp("completedAt"),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
-});
+export const complianceDeadlines = pgTable(
+  "complianceDeadlines",
+  {
+    id: serial("id").primaryKey(),
+    organizationId: integer("organizationId").references(
+      () => organizations.id
+    ),
+    frameworkCode: varchar("frameworkCode", { length: 50 }).notNull(),
+    title: varchar("title", { length: 255 }).notNull(),
+    description: text("description"),
+    deadlineDate: timestamp("deadlineDate").notNull(),
+    jurisdiction: deadlineJurisdictionEnum("jurisdiction").notNull(),
+    priority: deadlinePriorityEnum("priority").default("medium").notNull(),
+    status: deadlineStatusEnum("status").default("upcoming").notNull(),
+    notificationsSent: text("notificationsSent"),
+    assignedToUserId: integer("assignedToUserId").references(() => users.id),
+    completedAt: timestamp("completedAt"),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+    updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+  },
+  t => ({
+    complianceDeadlinesOrganizationId: index(
+      "complianceDeadlines_organizationId_idx"
+    ).on(t.organizationId),
+    idxDeadlinesOrg: index("idx_deadlines_org").on(t.organizationId),
+  })
+);
 
 export type ComplianceDeadline = typeof complianceDeadlines.$inferSelect;
 export type InsertComplianceDeadline = typeof complianceDeadlines.$inferInsert;
 
-export const auditLogs = pgTable("auditLogs", {
-  id: serial("id").primaryKey(),
-  userId: integer("userId").references(() => users.id),
-  localUserId: integer("localUserId").references(() => localUsers.id),
-  organizationId: integer("organizationId").references(() => organizations.id),
-  actorRole: varchar("actorRole", { length: 64 }),
-  category: auditLogCategoryEnum("category").notNull(),
-  action: varchar("action", { length: 120 }).notNull(),
-  entityType: varchar("entityType", { length: 120 }),
-  entityId: integer("entityId"),
-  targetEntity: varchar("targetEntity", { length: 255 }),
-  outcome: auditLogOutcomeEnum("outcome").default("success").notNull(),
-  payload: text("payload"),
-  ipHash: varchar("ipHash", { length: 64 }),
-  userAgent: varchar("userAgent", { length: 512 }),
-  // SHA-256 hash chaining each entry to its predecessor — makes silent edits
-  // or deletions of individual rows detectable by verification scripts.
-  chainHash: text("chainHash"),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-});
+export const auditLogs = pgTable(
+  "auditLogs",
+  {
+    id: serial("id").primaryKey(),
+    userId: integer("userId").references(() => users.id),
+    localUserId: integer("localUserId").references(() => localUsers.id),
+    organizationId: integer("organizationId").references(
+      () => organizations.id
+    ),
+    actorRole: varchar("actorRole", { length: 64 }),
+    category: auditLogCategoryEnum("category").notNull(),
+    action: varchar("action", { length: 120 }).notNull(),
+    entityType: varchar("entityType", { length: 120 }),
+    entityId: integer("entityId"),
+    targetEntity: varchar("targetEntity", { length: 255 }),
+    outcome: auditLogOutcomeEnum("outcome").default("success").notNull(),
+    payload: text("payload"),
+    ipHash: varchar("ipHash", { length: 64 }),
+    userAgent: varchar("userAgent", { length: 512 }),
+    // SHA-256 hash chaining each entry to its predecessor — makes silent edits
+    // or deletions of individual rows detectable by verification scripts.
+    chainHash: text("chainHash"),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+  },
+  t => ({
+    auditLogsOrganizationId: index("auditLogs_organizationId_idx").on(
+      t.organizationId
+    ),
+    auditLogsCreatedAt: index("auditLogs_createdAt_idx").on(t.createdAt),
+    idxAuditlogsOrgid: index("idx_auditlogs_orgid").on(t.organizationId),
+    idxAuditlogsCreatedat: index("idx_auditlogs_createdat").on(t.createdAt),
+  })
+);
 
 export type AuditLog = typeof auditLogs.$inferSelect;
 export type InsertAuditLog = typeof auditLogs.$inferInsert;
@@ -1281,112 +1429,142 @@ export type ReportShare = typeof reportShares.$inferSelect;
 export type InsertReportShare = typeof reportShares.$inferInsert;
 
 // ─── Remediation Tasks ────────────────────────────────────────────────────────
-export const remediationTasks = pgTable("remediationTasks", {
-  id: serial("id").primaryKey(),
-  organizationId: integer("organizationId")
-    .notNull()
-    .references(() => organizations.id, { onDelete: "cascade" }),
-  vendorId: integer("vendorId"),
-  gapCode: varchar("gapCode", { length: 64 }),
-  title: varchar("title", { length: 255 }).notNull(),
-  description: text("description"),
-  severity: taskSeverityEnum("severity").notNull().default("medium"),
-  status: taskStatusEnum("status").notNull().default("open"),
-  assignedToUserId: integer("assignedToUserId"),
-  dueDate: timestamp("dueDate"),
-  notes: text("notes"),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
-});
+export const remediationTasks = pgTable(
+  "remediationTasks",
+  {
+    id: serial("id").primaryKey(),
+    organizationId: integer("organizationId")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    vendorId: integer("vendorId"),
+    gapCode: varchar("gapCode", { length: 64 }),
+    title: varchar("title", { length: 255 }).notNull(),
+    description: text("description"),
+    severity: taskSeverityEnum("severity").notNull().default("medium"),
+    status: taskStatusEnum("status").notNull().default("open"),
+    assignedToUserId: integer("assignedToUserId"),
+    dueDate: timestamp("dueDate"),
+    notes: text("notes"),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+    updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+  },
+  t => ({
+    remediationTasksOrganizationId: index(
+      "remediationTasks_organizationId_idx"
+    ).on(t.organizationId),
+    idxRemediationOrg: index("idx_remediation_org").on(t.organizationId),
+  })
+);
 
 export type RemediationTask = typeof remediationTasks.$inferSelect;
 export type InsertRemediationTask = typeof remediationTasks.$inferInsert;
 
 // ─── Risk Register ────────────────────────────────────────────────────────────
-export const riskRegister = pgTable("riskRegister", {
-  id: serial("id").primaryKey(),
-  organizationId: integer("organizationId")
-    .notNull()
-    .references(() => organizations.id, { onDelete: "cascade" }),
-  title: varchar("title", { length: 255 }).notNull(),
-  description: text("description"),
-  category: riskCategoryEnum("category").notNull().default("operational"),
-  likelihood: integer("likelihood").notNull().default(3),
-  impact: integer("impact").notNull().default(3),
-  treatment: treatmentEnum("treatment").notNull().default("mitigate"),
-  status: riskStatusEnum("status").notNull().default("open"),
-  ownerId: integer("ownerId"),
-  vendorId: integer("vendorId"),
-  gapCode: varchar("gapCode", { length: 64 }),
-  controlReference: varchar("controlReference", { length: 128 }),
-  reviewDate: timestamp("reviewDate"),
-  notes: text("notes"),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
-});
+export const riskRegister = pgTable(
+  "riskRegister",
+  {
+    id: serial("id").primaryKey(),
+    organizationId: integer("organizationId")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    title: varchar("title", { length: 255 }).notNull(),
+    description: text("description"),
+    category: riskCategoryEnum("category").notNull().default("operational"),
+    likelihood: integer("likelihood").notNull().default(3),
+    impact: integer("impact").notNull().default(3),
+    treatment: treatmentEnum("treatment").notNull().default("mitigate"),
+    status: riskStatusEnum("status").notNull().default("open"),
+    ownerId: integer("ownerId"),
+    vendorId: integer("vendorId"),
+    gapCode: varchar("gapCode", { length: 64 }),
+    controlReference: varchar("controlReference", { length: 128 }),
+    reviewDate: timestamp("reviewDate"),
+    notes: text("notes"),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+    updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+  },
+  t => ({
+    riskRegisterOrganizationId: index("riskRegister_organizationId_idx").on(
+      t.organizationId
+    ),
+    idxRiskOrg: index("idx_risk_org").on(t.organizationId),
+  })
+);
 
 export type RiskEntry = typeof riskRegister.$inferSelect;
 export type InsertRiskEntry = typeof riskRegister.$inferInsert;
 
 // ─── Compliance Policies ──────────────────────────────────────────────────────
-export const compliancePolicies = pgTable("compliancePolicies", {
-  id: serial("id").primaryKey(),
-  organizationId: integer("organizationId")
-    .notNull()
-    .references(() => organizations.id, { onDelete: "cascade" }),
-  policyCode: varchar("policyCode", { length: 64 }),
-  title: varchar("title", { length: 255 }).notNull(),
-  description: text("description"),
-  policyType: policyTypeEnum("policyType").notNull().default("policy"),
-  frameworks: text("frameworks"),
-  controlReferences: text("controlReferences"),
-  status: policyStatusEnum("status").notNull().default("draft"),
-  ownerId: integer("ownerId"),
-  reviewCycleMonths: integer("reviewCycleMonths").default(12),
-  lastApprovedAt: timestamp("lastApprovedAt"),
-  nextReviewAt: timestamp("nextReviewAt"),
-  version: varchar("version", { length: 20 }).default("1.0"),
-  documentUrl: varchar("documentUrl", { length: 512 }),
-  notes: text("notes"),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
-});
+export const compliancePolicies = pgTable(
+  "compliancePolicies",
+  {
+    id: serial("id").primaryKey(),
+    organizationId: integer("organizationId")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    policyCode: varchar("policyCode", { length: 64 }),
+    title: varchar("title", { length: 255 }).notNull(),
+    description: text("description"),
+    policyType: policyTypeEnum("policyType").notNull().default("policy"),
+    frameworks: text("frameworks"),
+    controlReferences: text("controlReferences"),
+    status: policyStatusEnum("status").notNull().default("draft"),
+    ownerId: integer("ownerId"),
+    reviewCycleMonths: integer("reviewCycleMonths").default(12),
+    lastApprovedAt: timestamp("lastApprovedAt"),
+    nextReviewAt: timestamp("nextReviewAt"),
+    version: varchar("version", { length: 20 }).default("1.0"),
+    documentUrl: varchar("documentUrl", { length: 512 }),
+    notes: text("notes"),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+    updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+  },
+  t => ({
+    idxPoliciesOrg: index("idx_policies_org").on(t.organizationId),
+  })
+);
 
 export type CompliancePolicy = typeof compliancePolicies.$inferSelect;
 export type InsertCompliancePolicy = typeof compliancePolicies.$inferInsert;
 
 // ─── Compliance Incident Register ─────────────────────────────────────────────
-export const complianceIncidents = pgTable("complianceIncidents", {
-  id: serial("id").primaryKey(),
-  organizationId: integer("organizationId")
-    .notNull()
-    .references(() => organizations.id, { onDelete: "cascade" }),
-  incidentCode: varchar("incidentCode", { length: 64 }),
-  title: varchar("title", { length: 255 }).notNull(),
-  description: text("description"),
-  incidentType: incidentTypeEnum("incidentType").default("other").notNull(),
-  severity: taskSeverityEnum("severity").default("medium").notNull(),
-  status: incidentStatusEnum("status").default("open").notNull(),
-  affectedFrameworks: text("affectedFrameworks"),
-  affectedVendorId: integer("affectedVendorId"),
-  affectedDataTypes: text("affectedDataTypes"),
-  affectedDataSubjects: integer("affectedDataSubjects"),
-  reportedById: integer("reportedById"),
-  occurredAt: timestamp("occurredAt"),
-  detectedAt: timestamp("detectedAt"),
-  containedAt: timestamp("containedAt"),
-  resolvedAt: timestamp("resolvedAt"),
-  regulatoryNotificationRequired: integer("regulatoryNotificationRequired")
-    .default(0)
-    .notNull(),
-  regulatoryNotificationSentAt: timestamp("regulatoryNotificationSentAt"),
-  notificationDeadlineHours: integer("notificationDeadlineHours").default(72),
-  rootCause: text("rootCause"),
-  lessonsLearned: text("lessonsLearned"),
-  notes: text("notes"),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
-});
+export const complianceIncidents = pgTable(
+  "complianceIncidents",
+  {
+    id: serial("id").primaryKey(),
+    organizationId: integer("organizationId")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    incidentCode: varchar("incidentCode", { length: 64 }),
+    title: varchar("title", { length: 255 }).notNull(),
+    description: text("description"),
+    incidentType: incidentTypeEnum("incidentType").default("other").notNull(),
+    severity: taskSeverityEnum("severity").default("medium").notNull(),
+    status: incidentStatusEnum("status").default("open").notNull(),
+    affectedFrameworks: text("affectedFrameworks"),
+    affectedVendorId: integer("affectedVendorId"),
+    affectedDataTypes: text("affectedDataTypes"),
+    affectedDataSubjects: integer("affectedDataSubjects"),
+    reportedById: integer("reportedById"),
+    occurredAt: timestamp("occurredAt"),
+    detectedAt: timestamp("detectedAt"),
+    containedAt: timestamp("containedAt"),
+    resolvedAt: timestamp("resolvedAt"),
+    regulatoryNotificationRequired: integer("regulatoryNotificationRequired")
+      .default(0)
+      .notNull(),
+    regulatoryNotificationSentAt: timestamp("regulatoryNotificationSentAt"),
+    notificationDeadlineHours: integer("notificationDeadlineHours").default(72),
+    rootCause: text("rootCause"),
+    lessonsLearned: text("lessonsLearned"),
+    notes: text("notes"),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+    updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+  },
+  t => ({
+    idxIncidentsOrg: index("idx_incidents_org").on(t.organizationId),
+  })
+);
 
 export type ComplianceIncident = typeof complianceIncidents.$inferSelect;
 export type InsertComplianceIncident = typeof complianceIncidents.$inferInsert;
@@ -1421,50 +1599,62 @@ export type InsertAuditSchedule = typeof auditSchedules.$inferInsert;
 // ▌ CTEM — Continuous Threat Exposure Management
 // ═══════════════════════════════════════════════════════════════════════════════
 
-export const ctemAssets = pgTable("ctemAssets", {
-  id: serial("id").primaryKey(),
-  organizationId: integer("organizationId")
-    .notNull()
-    .references(() => organizations.id, { onDelete: "cascade" }),
-  vendorId: integer("vendorId").references(() => vendors.id, {
-    onDelete: "set null",
-  }),
-  assetName: varchar("assetName", { length: 255 }).notNull(),
-  assetType: ctemAssetTypeEnum("assetType").notNull().default("other"),
-  ipDomain: varchar("ipDomain", { length: 255 }),
-  region: regionEnum("region").notNull().default("Global"),
-  isInternetFacing: integer("isInternetFacing").default(0).notNull(),
-  handlesPersonalData: integer("handlesPersonalData").default(0).notNull(),
-  handlesCriticalData: integer("handlesCriticalData").default(0).notNull(),
-  criticalityScore: integer("criticalityScore").default(5).notNull(),
-  status: assetStatusEnum("status").default("active").notNull(),
-  notes: text("notes"),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
-});
+export const ctemAssets = pgTable(
+  "ctemAssets",
+  {
+    id: serial("id").primaryKey(),
+    organizationId: integer("organizationId")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    vendorId: integer("vendorId").references(() => vendors.id, {
+      onDelete: "set null",
+    }),
+    assetName: varchar("assetName", { length: 255 }).notNull(),
+    assetType: ctemAssetTypeEnum("assetType").notNull().default("other"),
+    ipDomain: varchar("ipDomain", { length: 255 }),
+    region: regionEnum("region").notNull().default("Global"),
+    isInternetFacing: integer("isInternetFacing").default(0).notNull(),
+    handlesPersonalData: integer("handlesPersonalData").default(0).notNull(),
+    handlesCriticalData: integer("handlesCriticalData").default(0).notNull(),
+    criticalityScore: integer("criticalityScore").default(5).notNull(),
+    status: assetStatusEnum("status").default("active").notNull(),
+    notes: text("notes"),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+    updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+  },
+  t => ({
+    idxCtemAssetsOrg: index("idx_ctem_assets_org").on(t.organizationId),
+  })
+);
 
 export type CtemAsset = typeof ctemAssets.$inferSelect;
 export type InsertCtemAsset = typeof ctemAssets.$inferInsert;
 
-export const ctemVulnerabilities = pgTable("ctemVulnerabilities", {
-  id: serial("id").primaryKey(),
-  assetId: integer("assetId")
-    .notNull()
-    .references(() => ctemAssets.id, { onDelete: "cascade" }),
-  cveId: varchar("cveId", { length: 64 }),
-  title: varchar("title", { length: 255 }).notNull(),
-  description: text("description"),
-  severity: vulnSeverityEnum("severity").notNull().default("medium"),
-  cvssScore: integer("cvssScore").default(0).notNull(),
-  exploitAvailable: integer("exploitAvailable").default(0).notNull(),
-  isConfirmed: integer("isConfirmed").default(0).notNull(),
-  isPatched: integer("isPatched").default(0).notNull(),
-  discoveredAt: timestamp("discoveredAt").defaultNow().notNull(),
-  patchedAt: timestamp("patchedAt"),
-  notes: text("notes"),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
-});
+export const ctemVulnerabilities = pgTable(
+  "ctemVulnerabilities",
+  {
+    id: serial("id").primaryKey(),
+    assetId: integer("assetId")
+      .notNull()
+      .references(() => ctemAssets.id, { onDelete: "cascade" }),
+    cveId: varchar("cveId", { length: 64 }),
+    title: varchar("title", { length: 255 }).notNull(),
+    description: text("description"),
+    severity: vulnSeverityEnum("severity").notNull().default("medium"),
+    cvssScore: integer("cvssScore").default(0).notNull(),
+    exploitAvailable: integer("exploitAvailable").default(0).notNull(),
+    isConfirmed: integer("isConfirmed").default(0).notNull(),
+    isPatched: integer("isPatched").default(0).notNull(),
+    discoveredAt: timestamp("discoveredAt").defaultNow().notNull(),
+    patchedAt: timestamp("patchedAt"),
+    notes: text("notes"),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+    updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+  },
+  t => ({
+    idxCtemVulnsAsset: index("idx_ctem_vulns_asset").on(t.assetId),
+  })
+);
 
 export type CtemVulnerability = typeof ctemVulnerabilities.$inferSelect;
 export type InsertCtemVulnerability = typeof ctemVulnerabilities.$inferInsert;
@@ -1650,23 +1840,31 @@ export type InsertRegulatorOversightTarget =
 // ▌ COMPLIANCE EVIDENCE LOCKER
 // ═══════════════════════════════════════════════════════════════════════
 
-export const complianceEvidence = pgTable("complianceEvidence", {
-  id: serial("id").primaryKey(),
-  organizationId: integer("organizationId")
-    .notNull()
-    .references(() => organizations.id, { onDelete: "cascade" }),
-  sourceType: evidenceSourceTypeEnum("sourceType").notNull().default("general"),
-  sourceId: integer("sourceId"),
-  title: varchar("title", { length: 255 }).notNull(),
-  url: varchar("url", { length: 1024 }).notNull(),
-  description: text("description"),
-  addedByUserId: integer("addedByUserId").references(() => localUsers.id, {
-    onDelete: "set null",
-  }),
-  tags: varchar("tags", { length: 512 }),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
-});
+export const complianceEvidence = pgTable(
+  "complianceEvidence",
+  {
+    id: serial("id").primaryKey(),
+    organizationId: integer("organizationId")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    sourceType: evidenceSourceTypeEnum("sourceType")
+      .notNull()
+      .default("general"),
+    sourceId: integer("sourceId"),
+    title: varchar("title", { length: 255 }).notNull(),
+    url: varchar("url", { length: 1024 }).notNull(),
+    description: text("description"),
+    addedByUserId: integer("addedByUserId").references(() => localUsers.id, {
+      onDelete: "set null",
+    }),
+    tags: varchar("tags", { length: 512 }),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+    updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+  },
+  t => ({
+    idxEvidenceOrg: index("idx_evidence_org").on(t.organizationId),
+  })
+);
 
 export type ComplianceEvidence = typeof complianceEvidence.$inferSelect;
 export type InsertComplianceEvidence = typeof complianceEvidence.$inferInsert;
@@ -1675,28 +1873,36 @@ export type InsertComplianceEvidence = typeof complianceEvidence.$inferInsert;
 // ▌ DATA SUBJECT REQUEST TRACKER
 // ═══════════════════════════════════════════════════════════════════════
 
-export const dsrRequests = pgTable("dsrRequests", {
-  id: serial("id").primaryKey(),
-  organizationId: integer("organizationId")
-    .notNull()
-    .references(() => organizations.id, { onDelete: "cascade" }),
-  requestType: dsrRequestTypeEnum("requestType").notNull(),
-  jurisdiction: dsrJurisdictionEnum("jurisdiction").notNull().default("Other"),
-  requesterName: varchar("requesterName", { length: 255 }).notNull(),
-  requesterEmail: varchar("requesterEmail", { length: 320 }).notNull(),
-  description: text("description"),
-  status: dsrStatusEnum("status").notNull().default("received"),
-  priority: dsrPriorityEnum("priority").notNull().default("normal"),
-  dueDate: timestamp("dueDate").notNull(),
-  completedAt: timestamp("completedAt"),
-  assignedToUserId: integer("assignedToUserId").references(
-    () => localUsers.id,
-    { onDelete: "set null" }
-  ),
-  notes: text("notes"),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
-});
+export const dsrRequests = pgTable(
+  "dsrRequests",
+  {
+    id: serial("id").primaryKey(),
+    organizationId: integer("organizationId")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    requestType: dsrRequestTypeEnum("requestType").notNull(),
+    jurisdiction: dsrJurisdictionEnum("jurisdiction")
+      .notNull()
+      .default("Other"),
+    requesterName: varchar("requesterName", { length: 255 }).notNull(),
+    requesterEmail: varchar("requesterEmail", { length: 320 }).notNull(),
+    description: text("description"),
+    status: dsrStatusEnum("status").notNull().default("received"),
+    priority: dsrPriorityEnum("priority").notNull().default("normal"),
+    dueDate: timestamp("dueDate").notNull(),
+    completedAt: timestamp("completedAt"),
+    assignedToUserId: integer("assignedToUserId").references(
+      () => localUsers.id,
+      { onDelete: "set null" }
+    ),
+    notes: text("notes"),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+    updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+  },
+  t => ({
+    idxDsrOrg: index("idx_dsr_org").on(t.organizationId),
+  })
+);
 
 export type DsrRequest = typeof dsrRequests.$inferSelect;
 export type InsertDsrRequest = typeof dsrRequests.$inferInsert;
@@ -1705,34 +1911,42 @@ export type InsertDsrRequest = typeof dsrRequests.$inferInsert;
 // ▌ SERVICE REQUESTS — Pentest / Audit / SOC / Consulting
 // ═══════════════════════════════════════════════════════════════════════════════
 
-export const serviceRequests = pgTable("serviceRequests", {
-  id: serial("id").primaryKey(),
-  organizationId: integer("organizationId")
-    .notNull()
-    .references(() => organizations.id, { onDelete: "cascade" }),
-  requestedByUserId: integer("requestedByUserId").references(
-    () => localUsers.id,
-    { onDelete: "set null" }
-  ),
-  serviceType: serviceTypeEnum("serviceType").notNull(),
-  title: varchar("title", { length: 255 }).notNull(),
-  description: text("description").notNull(),
-  scopeDetails: text("scopeDetails"),
-  preferredStartDate: timestamp("preferredStartDate"),
-  budgetRange: varchar("budgetRange", { length: 120 }),
-  priority: servicePriorityEnum("priority").default("medium").notNull(),
-  status: serviceStatusEnum("status").default("submitted").notNull(),
-  assignedToUserId: integer("assignedToUserId").references(
-    () => localUsers.id,
-    { onDelete: "set null" }
-  ),
-  internalNotes: text("internalNotes"),
-  clientResponse: text("clientResponse"),
-  respondedAt: timestamp("respondedAt"),
-  completedAt: timestamp("completedAt"),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
-});
+export const serviceRequests = pgTable(
+  "serviceRequests",
+  {
+    id: serial("id").primaryKey(),
+    organizationId: integer("organizationId")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    requestedByUserId: integer("requestedByUserId").references(
+      () => localUsers.id,
+      { onDelete: "set null" }
+    ),
+    serviceType: serviceTypeEnum("serviceType").notNull(),
+    title: varchar("title", { length: 255 }).notNull(),
+    description: text("description").notNull(),
+    scopeDetails: text("scopeDetails"),
+    preferredStartDate: timestamp("preferredStartDate"),
+    budgetRange: varchar("budgetRange", { length: 120 }),
+    priority: servicePriorityEnum("priority").default("medium").notNull(),
+    status: serviceStatusEnum("status").default("submitted").notNull(),
+    assignedToUserId: integer("assignedToUserId").references(
+      () => localUsers.id,
+      { onDelete: "set null" }
+    ),
+    internalNotes: text("internalNotes"),
+    clientResponse: text("clientResponse"),
+    respondedAt: timestamp("respondedAt"),
+    completedAt: timestamp("completedAt"),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+    updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+  },
+  t => ({
+    idxServiceRequestsOrg: index("idx_service_requests_org").on(
+      t.organizationId
+    ),
+  })
+);
 
 export type ServiceRequest = typeof serviceRequests.$inferSelect;
 export type InsertServiceRequest = typeof serviceRequests.$inferInsert;
@@ -1741,32 +1955,38 @@ export type InsertServiceRequest = typeof serviceRequests.$inferInsert;
 // ▌ ASSET INVENTORY
 // ═══════════════════════════════════════════════════════════════════════════════
 
-export const assetInventory = pgTable("assetInventory", {
-  id: serial("id").primaryKey(),
-  organizationId: integer("organizationId")
-    .notNull()
-    .references(() => organizations.id, { onDelete: "cascade" }),
-  name: varchar("name", { length: 255 }).notNull(),
-  assetType: inventoryAssetTypeEnum("assetType").notNull(),
-  identifier: varchar("identifier", { length: 512 }),
-  owner: varchar("owner", { length: 255 }),
-  location: varchar("location", { length: 255 }),
-  criticality: criticalityEnum("criticality").default("medium").notNull(),
-  exposure: exposureEnum("exposure").default("internal").notNull(),
-  status: inventoryStatusEnum("status").default("active").notNull(),
-  riskScore: integer("riskScore").default(0).notNull(),
-  platform: varchar("platform", { length: 120 }),
-  version: varchar("version", { length: 120 }),
-  lastScannedAt: timestamp("lastScannedAt"),
-  openVulnCount: integer("openVulnCount").default(0).notNull(),
-  tags: varchar("tags", { length: 512 }),
-  notes: text("notes"),
-  addedByUserId: integer("addedByUserId").references(() => localUsers.id, {
-    onDelete: "set null",
-  }),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
-});
+export const assetInventory = pgTable(
+  "assetInventory",
+  {
+    id: serial("id").primaryKey(),
+    organizationId: integer("organizationId")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    name: varchar("name", { length: 255 }).notNull(),
+    assetType: inventoryAssetTypeEnum("assetType").notNull(),
+    identifier: varchar("identifier", { length: 512 }),
+    owner: varchar("owner", { length: 255 }),
+    location: varchar("location", { length: 255 }),
+    criticality: criticalityEnum("criticality").default("medium").notNull(),
+    exposure: exposureEnum("exposure").default("internal").notNull(),
+    status: inventoryStatusEnum("status").default("active").notNull(),
+    riskScore: integer("riskScore").default(0).notNull(),
+    platform: varchar("platform", { length: 120 }),
+    version: varchar("version", { length: 120 }),
+    lastScannedAt: timestamp("lastScannedAt"),
+    openVulnCount: integer("openVulnCount").default(0).notNull(),
+    tags: varchar("tags", { length: 512 }),
+    notes: text("notes"),
+    addedByUserId: integer("addedByUserId").references(() => localUsers.id, {
+      onDelete: "set null",
+    }),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+    updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+  },
+  t => ({
+    idxAssetInventoryOrg: index("idx_asset_inventory_org").on(t.organizationId),
+  })
+);
 
 export type AssetInventoryItem = typeof assetInventory.$inferSelect;
 export type InsertAssetInventoryItem = typeof assetInventory.$inferInsert;
@@ -1823,71 +2043,113 @@ export type InsertSecurityMaturityAssessment =
 // ▌ THREAT INTELLIGENCE FEED
 // ═══════════════════════════════════════════════════════════════════════════════
 
-export const threatIntelItems = pgTable("threatIntelItems", {
-  id: serial("id").primaryKey(),
-  organizationId: integer("organizationId").references(() => organizations.id, {
-    onDelete: "cascade",
-  }),
-  title: varchar("title", { length: 255 }).notNull(),
-  summary: text("summary").notNull(),
-  threatActor: varchar("threatActor", { length: 180 }),
-  category: threatCategoryEnum("category").notNull(),
-  severity: threatSeverityEnum("severity").default("medium").notNull(),
-  tlp: tlpEnum("tlp").default("white").notNull(),
-  affectedSectors: varchar("affectedSectors", { length: 512 }),
-  indicators: text("indicators"),
-  referenceUrl: varchar("referenceUrl", { length: 1024 }),
-  cveId: varchar("cveId", { length: 32 }),
-  cvssScore: varchar("cvssScore", { length: 8 }),
-  isActive: integer("isActive").default(1).notNull(),
-  createdByUserId: integer("createdByUserId").references(() => localUsers.id, {
-    onDelete: "set null",
-  }),
-  publishedAt: timestamp("publishedAt").defaultNow().notNull(),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
-});
+export const threatIntelItems = pgTable(
+  "threatIntelItems",
+  {
+    id: serial("id").primaryKey(),
+    organizationId: integer("organizationId").references(
+      () => organizations.id,
+      {
+        onDelete: "cascade",
+      }
+    ),
+    title: varchar("title", { length: 255 }).notNull(),
+    summary: text("summary").notNull(),
+    threatActor: varchar("threatActor", { length: 180 }),
+    category: threatCategoryEnum("category").notNull(),
+    severity: threatSeverityEnum("severity").default("medium").notNull(),
+    tlp: tlpEnum("tlp").default("white").notNull(),
+    affectedSectors: varchar("affectedSectors", { length: 512 }),
+    indicators: text("indicators"),
+    referenceUrl: varchar("referenceUrl", { length: 1024 }),
+    cveId: varchar("cveId", { length: 32 }),
+    cvssScore: varchar("cvssScore", { length: 8 }),
+    isActive: integer("isActive").default(1).notNull(),
+    createdByUserId: integer("createdByUserId").references(
+      () => localUsers.id,
+      {
+        onDelete: "set null",
+      }
+    ),
+    publishedAt: timestamp("publishedAt").defaultNow().notNull(),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+    updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+  },
+  t => ({
+    idxThreatIntelOrg: index("idx_threat_intel_org").on(t.organizationId),
+  })
+);
 
 export type ThreatIntelItem = typeof threatIntelItems.$inferSelect;
 export type InsertThreatIntelItem = typeof threatIntelItems.$inferInsert;
 
-export const yallaAdminSessions = pgTable("yallaAdminSessions", {
-  id: varchar("id", { length: 64 }).primaryKey().notNull(),
-  adminUsername: varchar("adminUsername", { length: 120 }).notNull(),
-  ipAddress: varchar("ipAddress", { length: 64 }).notNull(),
-  userAgent: varchar("userAgent", { length: 512 }),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  expiresAt: timestamp("expiresAt").notNull(),
-  lastSeenAt: timestamp("lastSeenAt").defaultNow().notNull(),
-  isRevoked: integer("isRevoked").default(0).notNull(),
-});
+export const yallaAdminSessions = pgTable(
+  "yallaAdminSessions",
+  {
+    id: varchar("id", { length: 64 }).primaryKey().notNull(),
+    adminUsername: varchar("adminUsername", { length: 120 }).notNull(),
+    ipAddress: varchar("ipAddress", { length: 64 }).notNull(),
+    userAgent: varchar("userAgent", { length: 512 }),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+    expiresAt: timestamp("expiresAt").notNull(),
+    lastSeenAt: timestamp("lastSeenAt").defaultNow().notNull(),
+    isRevoked: integer("isRevoked").default(0).notNull(),
+  },
+  t => ({
+    yallaAdminSessionsAdminUsername: index(
+      "yallaAdminSessions_adminUsername_idx"
+    ).on(t.adminUsername),
+    yallaAdminSessionsExpiresAt: index("yallaAdminSessions_expiresAt_idx").on(
+      t.expiresAt
+    ),
+  })
+);
 
 export type YallaAdminSession = typeof yallaAdminSessions.$inferSelect;
 export type InsertYallaAdminSession = typeof yallaAdminSessions.$inferInsert;
 
-export const yallaAdminAuditLogs = pgTable("yallaAdminAuditLogs", {
-  id: serial("id").primaryKey(),
-  sessionId: varchar("sessionId", { length: 64 }),
-  adminUsername: varchar("adminUsername", { length: 120 }).notNull(),
-  action: varchar("action", { length: 120 }).notNull(),
-  target: varchar("target", { length: 255 }),
-  ipAddress: varchar("ipAddress", { length: 64 }).notNull(),
-  payload: text("payload"),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-});
+export const yallaAdminAuditLogs = pgTable(
+  "yallaAdminAuditLogs",
+  {
+    id: serial("id").primaryKey(),
+    sessionId: varchar("sessionId", { length: 64 }),
+    adminUsername: varchar("adminUsername", { length: 120 }).notNull(),
+    action: varchar("action", { length: 120 }).notNull(),
+    target: varchar("target", { length: 255 }),
+    ipAddress: varchar("ipAddress", { length: 64 }).notNull(),
+    payload: text("payload"),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+  },
+  t => ({
+    yallaAdminAuditAdminUsername: index("yallaAdminAudit_adminUsername_idx").on(
+      t.adminUsername
+    ),
+    yallaAdminAuditAction: index("yallaAdminAudit_action_idx").on(t.action),
+    yallaAdminAuditCreatedAt: index("yallaAdminAudit_createdAt_idx").on(
+      t.createdAt
+    ),
+  })
+);
 
 export type YallaAdminAuditLog = typeof yallaAdminAuditLogs.$inferSelect;
 export type InsertYallaAdminAuditLog = typeof yallaAdminAuditLogs.$inferInsert;
 
-export const otpCodes = pgTable("otpCodes", {
-  id: serial("id").primaryKey(),
-  identifier: varchar("identifier", { length: 320 }).notNull(), // email or phone number
-  codeHash: varchar("codeHash", { length: 64 }).notNull(), // SHA-256 of OTP
-  purpose: varchar("purpose", { length: 32 }).notNull().default("login"), // login | register
-  expiresAt: timestamp("expiresAt").notNull(),
-  attempts: integer("attempts").default(0).notNull(),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-});
+export const otpCodes = pgTable(
+  "otpCodes",
+  {
+    id: serial("id").primaryKey(),
+    identifier: varchar("identifier", { length: 320 }).notNull(), // email or phone number
+    codeHash: varchar("codeHash", { length: 64 }).notNull(), // SHA-256 of OTP
+    purpose: varchar("purpose", { length: 32 }).notNull().default("login"), // login | register
+    expiresAt: timestamp("expiresAt").notNull(),
+    attempts: integer("attempts").default(0).notNull(),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+  },
+  t => ({
+    otpCodesIdentifier: index("otpCodes_identifier_idx").on(t.identifier),
+    otpCodesExpiresAt: index("otpCodes_expiresAt_idx").on(t.expiresAt),
+  })
+);
 
 export type OtpCode = typeof otpCodes.$inferSelect;
 export type InsertOtpCode = typeof otpCodes.$inferInsert;

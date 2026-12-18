@@ -19,6 +19,7 @@
  *  - The callback is rate-limited per IP.
  */
 import crypto from "node:crypto";
+import { parse as parseCookieHeader } from "cookie";
 import type { Express, Request, Response } from "express";
 import { COOKIE_NAME } from "../../shared/const";
 import * as db from "../db";
@@ -36,6 +37,7 @@ const GOOGLE_USERINFO_ENDPOINT =
   "https://openidconnect.googleapis.com/v1/userinfo";
 const GOOGLE_TOKENINFO_ENDPOINT = "https://oauth2.googleapis.com/tokeninfo";
 const STATE_TTL_MS = 10 * 60 * 1000;
+const GOOGLE_STATE_COOKIE = "djac_google_oauth_state";
 const SESSION_TTL_MS = 1000 * 60 * 60 * 24 * 30; // 30 days
 
 const CALLBACK_RATE_LIMIT_MAX = 20;
@@ -66,9 +68,14 @@ export function googleRedirectUri(): string {
   return `${ENV.appUrl}/`;
 }
 
-function signState(redirectTo: string): string {
+/** Random per-login nonce binding the OAuth state to the initiating browser. */
+export function createGoogleStateNonce(): string {
+  return crypto.randomBytes(16).toString("base64url");
+}
+
+function signState(redirectTo: string, nonce: string): string {
   const payload = Buffer.from(
-    JSON.stringify({ r: redirectTo, t: Date.now() })
+    JSON.stringify({ r: redirectTo, t: Date.now(), n: nonce })
   ).toString("base64url");
   const sig = crypto
     .createHmac("sha256", ENV.cookieSecret)
@@ -77,8 +84,13 @@ function signState(redirectTo: string): string {
   return `${payload}.${sig}`;
 }
 
-/** Verify an HMAC-signed state value and return the sanitised redirect target. */
-export function verifyGoogleState(state: unknown): string | null {
+/**
+ * Verify an HMAC-signed state value and return both the sanitised redirect
+ * target and the browser-binding nonce.
+ */
+export function verifyGoogleStateFull(
+  state: unknown
+): { redirectTo: string; nonce: string } | null {
   if (typeof state !== "string") return null;
   const [payload, sig] = state.split(".");
   if (!payload || !sig) return null;
@@ -94,16 +106,25 @@ export function verifyGoogleState(state: unknown): string | null {
   try {
     const decoded = JSON.parse(
       Buffer.from(payload, "base64url").toString("utf8")
-    ) as { r?: unknown; t?: unknown };
+    ) as { r?: unknown; t?: unknown; n?: unknown };
     if (typeof decoded.t !== "number") return null;
     if (Date.now() - decoded.t > STATE_TTL_MS) return null;
-    return safeRedirectTo(decoded.r);
+    if (typeof decoded.n !== "string" || !decoded.n) return null;
+    return { redirectTo: safeRedirectTo(decoded.r), nonce: decoded.n };
   } catch {
     return null;
   }
 }
 
-export function buildGoogleAuthUrl(redirectTo: string): string {
+/** Verify an HMAC-signed state value and return the sanitised redirect target. */
+export function verifyGoogleState(state: unknown): string | null {
+  return verifyGoogleStateFull(state)?.redirectTo ?? null;
+}
+
+export function buildGoogleAuthUrl(
+  redirectTo: string,
+  nonce: string = createGoogleStateNonce()
+): string {
   const params = new URLSearchParams({
     client_id: ENV.googleClientId,
     redirect_uri: googleRedirectUri(),
@@ -112,9 +133,35 @@ export function buildGoogleAuthUrl(redirectTo: string): string {
     access_type: "online",
     include_granted_scopes: "true",
     prompt: "select_account",
-    state: signState(safeRedirectTo(redirectTo)),
+    state: signState(safeRedirectTo(redirectTo), nonce),
   });
   return `${GOOGLE_AUTH_ENDPOINT}?${params.toString()}`;
+}
+
+/** Store the state nonce in an HttpOnly cookie bound to the initiating browser. */
+export function setGoogleStateCookie(
+  req: Request,
+  res: Response,
+  nonce: string
+): void {
+  res.cookie(GOOGLE_STATE_COOKIE, nonce, {
+    ...getSessionCookieOptions(req),
+    maxAge: STATE_TTL_MS,
+  });
+}
+
+function clearGoogleStateCookie(req: Request, res: Response): void {
+  res.clearCookie(GOOGLE_STATE_COOKIE, getSessionCookieOptions(req));
+}
+
+function readGoogleStateCookie(req: Request): string {
+  const header = req.headers.cookie;
+  if (typeof header !== "string" || !header) return "";
+  try {
+    return parseCookieHeader(header)[GOOGLE_STATE_COOKIE] ?? "";
+  } catch {
+    return "";
+  }
 }
 
 type GoogleProfile = {
@@ -248,11 +295,8 @@ export function registerGoogleOAuthRoutes(app: Express) {
     const oauthError =
       typeof req.query.error === "string" ? req.query.error : undefined;
 
-    // Only trust a redirect target that carries a valid signature; otherwise
-    // fall back to the dashboard.
-    const redirectTo = verifyGoogleState(state) ?? "/dashboard";
-
     const fail = (reason: string) => {
+      clearGoogleStateCookie(req, res);
       logger.warn({ reason }, "Google OAuth callback failed");
       void recordSystemAuditEvent({
         category: "auth",
@@ -291,6 +335,24 @@ export function registerGoogleOAuthRoutes(app: Express) {
       return;
     }
 
+    // Bind the signed state to the browser that started the flow: the nonce
+    // must match the HttpOnly cookie set when the authorize URL was issued.
+    const stateResult = verifyGoogleStateFull(state);
+    const cookieNonce = readGoogleStateCookie(req);
+    if (
+      !stateResult ||
+      !cookieNonce ||
+      stateResult.nonce.length !== cookieNonce.length ||
+      !crypto.timingSafeEqual(
+        Buffer.from(stateResult.nonce),
+        Buffer.from(cookieNonce)
+      )
+    ) {
+      fail("google_state_mismatch");
+      return;
+    }
+    const redirectTo = stateResult.redirectTo;
+
     try {
       const profile = await exchangeCodeForProfile(code);
       if (!profile) {
@@ -304,6 +366,7 @@ export function registerGoogleOAuthRoutes(app: Express) {
         return;
       }
 
+      clearGoogleStateCookie(req, res);
       // Straight into the product — no intermediate hop.
       res.redirect(302, redirectTo);
     } catch (err) {
