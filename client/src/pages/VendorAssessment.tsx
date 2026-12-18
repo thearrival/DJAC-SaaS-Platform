@@ -1854,12 +1854,298 @@ const ASSESSMENT_TEXT_TRANSLATIONS: Record<
     "Consider microservices or modern architecture patterns for faster iteration":
       "اعتمد بنية حديثة مثل الخدمات المصغرة لتسريع دورات التطوير.",
   },
-  fr: {},
-  es: {},
-  de: {},
-  ja: {},
-  ko: {},
-  pt: {},
+  fr: {
+    "Data not hosted in China": "Données non hébergées en Chine",
+    "Establish data center or use local cloud provider (Alibaba Cloud, Tencent Cloud) for data residency compliance":
+      "Créez un centre de données ou utilisez un fournisseur cloud local (Alibaba Cloud, Tencent Cloud) pour la conformité à la résidence des données",
+    "Foreign cloud providers may violate data sovereignty regulations":
+      "Les fournisseurs cloud étrangers peuvent enfreindre les réglementations de souveraineté des données",
+    "Migrate workloads to locally-approved providers (Alibaba, Tencent) or implement local proxy infrastructure":
+      "Migrez les charges de travail vers des fournisseurs approuvés localement (Alibaba, Tencent) ou mettez en place une infrastructure proxy locale",
+    "CAC (Cybersecurity Assessment and Certification) not implemented":
+      "CAC (évaluation et certification de cybersécurité) non mise en œuvre",
+    "Pursue CAC certification from authorized assessment organizations":
+      "Engagez une certification CAC auprès d'organismes d'évaluation agréés",
+    "No encryption standard implemented":
+      "Aucune norme de chiffrement mise en œuvre",
+    "Implement AES-256 encryption for data at rest and in transit":
+      "Mettez en œuvre le chiffrement AES-256 pour les données au repos et en transit",
+    "Data residency not fully compliant with CAC requirements":
+      "La résidence des données n'est pas entièrement conforme aux exigences CAC",
+    "Establish full data locality compliance; establish data transfer approvals with regulatory bodies if needed":
+      "Établissez une conformité complète à la localisation des données ; obtenez les autorisations de transfert auprès des autorités si nécessaire",
+    "CITC (Communications and Information Technology Commission) requirements not addressed":
+      "Exigences CITC (Commission des communications et des technologies de l'information) non prises en compte",
+    "Align with CITC cybersecurity standards; consider registering as CITC-compliant entity":
+      "Alignez-vous sur les normes de cybersécurité CITC ; envisagez un enregistrement comme entité conforme CITC",
+    "SDAIA governance not documented for AI initiatives":
+      "Gouvernance SDAIA non documentée pour les initiatives d'IA",
+    "Implement SDAIA-compliant AI governance framework and documentation":
+      "Mettez en œuvre un cadre de gouvernance de l'IA conforme SDAIA et sa documentation",
+    "Critical services data not hosted in Saudi Arabia":
+      "Données des services critiques non hébergées en Arabie saoudite",
+    "Establish Saudi Arabia data centers for critical services; use local cloud providers or data residency agreements":
+      "Établissez des centres de données en Arabie saoudite pour les services critiques ; utilisez des fournisseurs locaux ou des accords de résidence des données",
+    "Full data residency documentation not provided for vision 2030 initiatives":
+      "Documentation complète sur la résidence des données non fournie pour les initiatives Vision 2030",
+    "Document data residency compliance for Vision 2030 and NEOM-related operations":
+      "Documentez la conformité à la résidence des données pour Vision 2030 et les opérations liées à NEOM",
+    "No cross-border data transfer mechanism established":
+      "Aucun mécanisme de transfert transfrontalier de données établi",
+    "Implement Standard Contractual Clauses (SCC), Binding Corporate Rules (BCR), or equivalent mechanisms":
+      "Mettez en œuvre les clauses contractuelles types (SCC), les règles d'entreprise contraignantes (BCR) ou des mécanismes équivalents",
+    "On-premise hosting may limit scalability for market entry":
+      "L'hébergement sur site peut limiter l'évolutivité lors de l'entrée sur le marché",
+    "Consider hybrid or cloud model for faster deployment and geographic expansion":
+      "Envisagez un modèle hybride ou cloud pour un déploiement plus rapide et une expansion géographique",
+    "Traditional monolithic architecture may impact time-to-market":
+      "Une architecture monolithique traditionnelle peut nuire au délai de mise sur le marché",
+    "Consider microservices or modern architecture patterns for faster iteration":
+      "Envisagez des microservices ou des modèles d'architecture modernes pour une itération plus rapide",
+  },
+  es: {
+    "Data not hosted in China": "Datos no alojados en China",
+    "Establish data center or use local cloud provider (Alibaba Cloud, Tencent Cloud) for data residency compliance":
+      "Establezca un centro de datos o use un proveedor de nube local (Alibaba Cloud, Tencent Cloud) para cumplir con la residencia de datos",
+    "Foreign cloud providers may violate data sovereignty regulations":
+      "Los proveedores de nube extranjeros pueden infringir las regulaciones de soberanía de datos",
+    "Migrate workloads to locally-approved providers (Alibaba, Tencent) or implement local proxy infrastructure":
+      "Migre las cargas de trabajo a proveedores aprobados localmente (Alibaba, Tencent) o implemente infraestructura de proxy local",
+    "CAC (Cybersecurity Assessment and Certification) not implemented":
+      "CAC (Evaluación y Certificación de Ciberseguridad) no implementada",
+    "Pursue CAC certification from authorized assessment organizations":
+      "Solicite la certificación CAC a organizaciones de evaluación autorizadas",
+    "No encryption standard implemented":
+      "No se ha implementado ningún estándar de cifrado",
+    "Implement AES-256 encryption for data at rest and in transit":
+      "Implemente cifrado AES-256 para datos en reposo y en tránsito",
+    "Data residency not fully compliant with CAC requirements":
+      "La residencia de datos no cumple plenamente con los requisitos de CAC",
+    "Establish full data locality compliance; establish data transfer approvals with regulatory bodies if needed":
+      "Establezca el cumplimiento total de localización de datos; obtenga aprobaciones de transferencia con organismos reguladores si es necesario",
+    "CITC (Communications and Information Technology Commission) requirements not addressed":
+      "No se han abordado los requisitos de CITC (Comisión de Comunicaciones y Tecnología de la Información)",
+    "Align with CITC cybersecurity standards; consider registering as CITC-compliant entity":
+      "Alinee con los estándares de ciberseguridad de CITC; considere registrarse como entidad conforme a CITC",
+    "SDAIA governance not documented for AI initiatives":
+      "Gobernanza de SDAIA no documentada para iniciativas de IA",
+    "Implement SDAIA-compliant AI governance framework and documentation":
+      "Implemente un marco de gobernanza de IA conforme a SDAIA y su documentación",
+    "Critical services data not hosted in Saudi Arabia":
+      "Datos de servicios críticos no alojados en Arabia Saudita",
+    "Establish Saudi Arabia data centers for critical services; use local cloud providers or data residency agreements":
+      "Establezca centros de datos en Arabia Saudita para servicios críticos; use proveedores locales o acuerdos de residencia de datos",
+    "Full data residency documentation not provided for vision 2030 initiatives":
+      "No se proporcionó documentación completa de residencia de datos para iniciativas de Visión 2030",
+    "Document data residency compliance for Vision 2030 and NEOM-related operations":
+      "Documente el cumplimiento de residencia de datos para Visión 2030 y operaciones relacionadas con NEOM",
+    "No cross-border data transfer mechanism established":
+      "No se ha establecido ningún mecanismo de transferencia transfronteriza de datos",
+    "Implement Standard Contractual Clauses (SCC), Binding Corporate Rules (BCR), or equivalent mechanisms":
+      "Implemente Cláusulas Contractuales Estándar (SCC), Normas Corporativas Vinculantes (BCR) o mecanismos equivalentes",
+    "On-premise hosting may limit scalability for market entry":
+      "El alojamiento local puede limitar la escalabilidad para la entrada al mercado",
+    "Consider hybrid or cloud model for faster deployment and geographic expansion":
+      "Considere un modelo híbrido o de nube para un despliegue más rápido y expansión geográfica",
+    "Traditional monolithic architecture may impact time-to-market":
+      "La arquitectura monolítica tradicional puede afectar el tiempo de comercialización",
+    "Consider microservices or modern architecture patterns for faster iteration":
+      "Considere microservicios o patrones de arquitectura modernos para una iteración más rápida",
+  },
+  de: {
+    "Data not hosted in China": "Daten nicht in China gehostet",
+    "Establish data center or use local cloud provider (Alibaba Cloud, Tencent Cloud) for data residency compliance":
+      "Richten Sie ein Rechenzentrum ein oder nutzen Sie einen lokalen Cloud-Anbieter (Alibaba Cloud, Tencent Cloud) für die Einhaltung der Datenresidenz",
+    "Foreign cloud providers may violate data sovereignty regulations":
+      "Ausländische Cloud-Anbieter können gegen Vorschriften zur Datensouveränität verstoßen",
+    "Migrate workloads to locally-approved providers (Alibaba, Tencent) or implement local proxy infrastructure":
+      "Migrieren Sie Workloads zu lokal zugelassenen Anbietern (Alibaba, Tencent) oder implementieren Sie eine lokale Proxy-Infrastruktur",
+    "CAC (Cybersecurity Assessment and Certification) not implemented":
+      "CAC (Cybersecurity Assessment and Certification) nicht umgesetzt",
+    "Pursue CAC certification from authorized assessment organizations":
+      "Beantragen Sie eine CAC-Zertifizierung bei autorisierten Bewertungsorganisationen",
+    "No encryption standard implemented":
+      "Kein Verschlüsselungsstandard implementiert",
+    "Implement AES-256 encryption for data at rest and in transit":
+      "Implementieren Sie AES-256-Verschlüsselung für ruhende und übertragene Daten",
+    "Data residency not fully compliant with CAC requirements":
+      "Datenresidenz nicht vollständig CAC-konform",
+    "Establish full data locality compliance; establish data transfer approvals with regulatory bodies if needed":
+      "Stellen Sie vollständige Datenlokalisierungskonformität her; holen Sie bei Bedarf Genehmigungen für Datenübermittlungen bei Aufsichtsbehörden ein",
+    "CITC (Communications and Information Technology Commission) requirements not addressed":
+      "CITC-Anforderungen (Commission for Communications and Information Technology) nicht berücksichtigt",
+    "Align with CITC cybersecurity standards; consider registering as CITC-compliant entity":
+      "Richten Sie sich an den CITC-Cybersicherheitsstandards aus; erwägen Sie eine Registrierung als CITC-konforme Organisation",
+    "SDAIA governance not documented for AI initiatives":
+      "SDAIA-Governance für KI-Initiativen nicht dokumentiert",
+    "Implement SDAIA-compliant AI governance framework and documentation":
+      "Implementieren Sie ein SDAIA-konformes KI-Governance-Rahmenwerk samt Dokumentation",
+    "Critical services data not hosted in Saudi Arabia":
+      "Daten kritischer Dienste nicht in Saudi-Arabien gehostet",
+    "Establish Saudi Arabia data centers for critical services; use local cloud providers or data residency agreements":
+      "Richten Sie Rechenzentren in Saudi-Arabien für kritische Dienste ein; nutzen Sie lokale Anbieter oder Datenresidenzvereinbarungen",
+    "Full data residency documentation not provided for vision 2030 initiatives":
+      "Vollständige Datenresidenzdokumentation für Vision-2030-Initiativen nicht bereitgestellt",
+    "Document data residency compliance for Vision 2030 and NEOM-related operations":
+      "Dokumentieren Sie die Datenresidenzkonformität für Vision 2030 und NEOM-bezogene Abläufe",
+    "No cross-border data transfer mechanism established":
+      "Kein Mechanismus für grenzüberschreitende Datenübermittlung etabliert",
+    "Implement Standard Contractual Clauses (SCC), Binding Corporate Rules (BCR), or equivalent mechanisms":
+      "Implementieren Sie Standardvertragsklauseln (SCC), verbindliche Unternehmensregeln (BCR) oder gleichwertige Mechanismen",
+    "On-premise hosting may limit scalability for market entry":
+      "On-Premise-Hosting kann die Skalierbarkeit beim Markteintritt einschränken",
+    "Consider hybrid or cloud model for faster deployment and geographic expansion":
+      "Erwägen Sie ein Hybrid- oder Cloud-Modell für schnellere Bereitstellung und geografische Expansion",
+    "Traditional monolithic architecture may impact time-to-market":
+      "Traditionelle monolithische Architektur kann die Markteinführungszeit beeinträchtigen",
+    "Consider microservices or modern architecture patterns for faster iteration":
+      "Erwägen Sie Microservices oder moderne Architekturmuster für schnellere Iterationen",
+  },
+  ja: {
+    "Data not hosted in China": "データが中国国内にホストされていません",
+    "Establish data center or use local cloud provider (Alibaba Cloud, Tencent Cloud) for data residency compliance":
+      "データレジデンシー要件を満たすため、データセンターを設立するか、国内クラウドプロバイダー（Alibaba Cloud、Tencent Cloud）を利用してください",
+    "Foreign cloud providers may violate data sovereignty regulations":
+      "外国のクラウドプロバイダーはデータ主権規制に違反する可能性があります",
+    "Migrate workloads to locally-approved providers (Alibaba, Tencent) or implement local proxy infrastructure":
+      "ワークロードを国内で承認されたプロバイダー（Alibaba、Tencent）へ移行するか、国内プロキシ基盤を実装してください",
+    "CAC (Cybersecurity Assessment and Certification) not implemented":
+      "CAC（サイバーセキュリティ評価・認証）が未実施です",
+    "Pursue CAC certification from authorized assessment organizations":
+      "認定評価機関から CAC 認証の取得を進めてください",
+    "No encryption standard implemented": "暗号化標準が実装されていません",
+    "Implement AES-256 encryption for data at rest and in transit":
+      "保存データと転送データに AES-256 暗号化を実装してください",
+    "Data residency not fully compliant with CAC requirements":
+      "データレジデンシーが CAC 要件を完全には満たしていません",
+    "Establish full data locality compliance; establish data transfer approvals with regulatory bodies if needed":
+      "データローカリティの完全なコンプライアンスを確立し、必要に応じて規制当局からデータ移転の承認を取得してください",
+    "CITC (Communications and Information Technology Commission) requirements not addressed":
+      "CITC（通信情報技術委員会）の要件が対応されていません",
+    "Align with CITC cybersecurity standards; consider registering as CITC-compliant entity":
+      "CITC のサイバーセキュリティ基準に整合させ、CITC 準拠事業者としての登録を検討してください",
+    "SDAIA governance not documented for AI initiatives":
+      "AI 施策における SDAIA ガバナンスが文書化されていません",
+    "Implement SDAIA-compliant AI governance framework and documentation":
+      "SDAIA 準拠の AI ガバナンス枠組みと文書を整備してください",
+    "Critical services data not hosted in Saudi Arabia":
+      "重要サービスのデータがサウジアラビア国内にホストされていません",
+    "Establish Saudi Arabia data centers for critical services; use local cloud providers or data residency agreements":
+      "重要サービス向けにサウジアラビア国内のデータセンターを設立するか、国内プロバイダーまたはデータレジデンシー契約を利用してください",
+    "Full data residency documentation not provided for vision 2030 initiatives":
+      "Vision 2030 施策に必要なデータレジデンシー文書が揃っていません",
+    "Document data residency compliance for Vision 2030 and NEOM-related operations":
+      "Vision 2030 および NEOM 関連業務のデータレジデンシー準拠を文書化してください",
+    "No cross-border data transfer mechanism established":
+      "越境データ移転の仕組みが確立されていません",
+    "Implement Standard Contractual Clauses (SCC), Binding Corporate Rules (BCR), or equivalent mechanisms":
+      "標準契約条項（SCC）、拘束的企業準則（BCR）または同等の仕組みを実装してください",
+    "On-premise hosting may limit scalability for market entry":
+      "オンプレミスホスティングは市場参入時の拡張性を制限する可能性があります",
+    "Consider hybrid or cloud model for faster deployment and geographic expansion":
+      "迅速な展開と地理的拡大のため、ハイブリッドまたはクラウドモデルを検討してください",
+    "Traditional monolithic architecture may impact time-to-market":
+      "従来のモノリシックアーキテクチャは市場投入までの期間に影響する可能性があります",
+    "Consider microservices or modern architecture patterns for faster iteration":
+      "迅速な反復のため、マイクロサービスまたは最新のアーキテクチャパターンを検討してください",
+  },
+  ko: {
+    "Data not hosted in China": "데이터가 중국 내에 호스팅되지 않았습니다",
+    "Establish data center or use local cloud provider (Alibaba Cloud, Tencent Cloud) for data residency compliance":
+      "데이터 레지던시 준수를 위해 데이터 센터를 구축하거나 현지 클라우드 제공업체(Alibaba Cloud, Tencent Cloud)를 사용하세요",
+    "Foreign cloud providers may violate data sovereignty regulations":
+      "해외 클라우드 제공업체는 데이터 주권 규정을 위반할 수 있습니다",
+    "Migrate workloads to locally-approved providers (Alibaba, Tencent) or implement local proxy infrastructure":
+      "워크로드를 현지 승인 제공업체(Alibaba, Tencent)로 이전하거나 현지 프록시 인프라를 구현하세요",
+    "CAC (Cybersecurity Assessment and Certification) not implemented":
+      "CAC(사이버보안 평가 및 인증)가 구현되지 않았습니다",
+    "Pursue CAC certification from authorized assessment organizations":
+      "승인된 평가 기관을 통해 CAC 인증을 추진하세요",
+    "No encryption standard implemented": "암호화 표준이 구현되지 않았습니다",
+    "Implement AES-256 encryption for data at rest and in transit":
+      "저장 데이터와 전송 데이터에 AES-256 암호화를 구현하세요",
+    "Data residency not fully compliant with CAC requirements":
+      "데이터 레지던시가 CAC 요구사항을 완전히 충족하지 않습니다",
+    "Establish full data locality compliance; establish data transfer approvals with regulatory bodies if needed":
+      "데이터 현지화 준수를 완전히 확립하고 필요한 경우 규제 기관의 데이터 이전 승인을 받으세요",
+    "CITC (Communications and Information Technology Commission) requirements not addressed":
+      "CITC(통신정보기술위원회) 요구사항이 해결되지 않았습니다",
+    "Align with CITC cybersecurity standards; consider registering as CITC-compliant entity":
+      "CITC 사이버보안 표준에 맞추고 CITC 준수 기관으로 등록을 고려하세요",
+    "SDAIA governance not documented for AI initiatives":
+      "AI 이니셔티브에 대한 SDAIA 거버넌스가 문서화되지 않았습니다",
+    "Implement SDAIA-compliant AI governance framework and documentation":
+      "SDAIA 준수 AI 거버넌스 프레임워크와 문서를 구현하세요",
+    "Critical services data not hosted in Saudi Arabia":
+      "중요 서비스 데이터가 사우디아라비아 내에 호스팅되지 않았습니다",
+    "Establish Saudi Arabia data centers for critical services; use local cloud providers or data residency agreements":
+      "중요 서비스용 사우디아라비아 데이터 센터를 구축하거나 현지 클라우드 제공업체 또는 데이터 레지던시 계약을 사용하세요",
+    "Full data residency documentation not provided for vision 2030 initiatives":
+      "Vision 2030 이니셔티브에 대한 전체 데이터 레지던시 문서가 제공되지 않았습니다",
+    "Document data residency compliance for Vision 2030 and NEOM-related operations":
+      "Vision 2030 및 NEOM 관련 운영의 데이터 레지던시 준수를 문서화하세요",
+    "No cross-border data transfer mechanism established":
+      "국경 간 데이터 이전 메커니즘이 수립되지 않았습니다",
+    "Implement Standard Contractual Clauses (SCC), Binding Corporate Rules (BCR), or equivalent mechanisms":
+      "표준 계약 조항(SCC), 구속력 있는 기업 규칙(BCR) 또는 동등한 메커니즘을 구현하세요",
+    "On-premise hosting may limit scalability for market entry":
+      "온프레미스 호스팅은 시장 진입 시 확장성을 제한할 수 있습니다",
+    "Consider hybrid or cloud model for faster deployment and geographic expansion":
+      "더 빠른 배포와 지리적 확장을 위해 하이브리드 또는 클라우드 모델을 고려하세요",
+    "Traditional monolithic architecture may impact time-to-market":
+      "전통적인 모놀리식 아키텍처는 출시 시점에 영향을 미칠 수 있습니다",
+    "Consider microservices or modern architecture patterns for faster iteration":
+      "더 빠른 반복을 위해 마이크로서비스 또는 현대적 아키텍처 패턴을 고려하세요",
+  },
+  pt: {
+    "Data not hosted in China": "Dados não hospedados na China",
+    "Establish data center or use local cloud provider (Alibaba Cloud, Tencent Cloud) for data residency compliance":
+      "Estabeleça um data center ou use um provedor de nuvem local (Alibaba Cloud, Tencent Cloud) para conformidade com a residência de dados",
+    "Foreign cloud providers may violate data sovereignty regulations":
+      "Provedores de nuvem estrangeiros podem violar regulamentações de soberania de dados",
+    "Migrate workloads to locally-approved providers (Alibaba, Tencent) or implement local proxy infrastructure":
+      "Migre cargas de trabalho para provedores aprovados localmente (Alibaba, Tencent) ou implemente infraestrutura de proxy local",
+    "CAC (Cybersecurity Assessment and Certification) not implemented":
+      "CAC (Avaliação e Certificação de Cibersegurança) não implementada",
+    "Pursue CAC certification from authorized assessment organizations":
+      "Busque a certificação CAC junto a organizações de avaliação autorizadas",
+    "No encryption standard implemented":
+      "Nenhum padrão de criptografia implementado",
+    "Implement AES-256 encryption for data at rest and in transit":
+      "Implemente criptografia AES-256 para dados em repouso e em trânsito",
+    "Data residency not fully compliant with CAC requirements":
+      "A residência de dados não está totalmente em conformidade com os requisitos da CAC",
+    "Establish full data locality compliance; establish data transfer approvals with regulatory bodies if needed":
+      "Estabeleça conformidade completa de localização de dados; obtenha aprovações de transferência junto a órgãos reguladores, se necessário",
+    "CITC (Communications and Information Technology Commission) requirements not addressed":
+      "Requisitos da CITC (Comissão de Comunicações e Tecnologia da Informação) não atendidos",
+    "Align with CITC cybersecurity standards; consider registering as CITC-compliant entity":
+      "Alinhe-se aos padrões de cibersegurança da CITC; considere registrar-se como entidade compatível com a CITC",
+    "SDAIA governance not documented for AI initiatives":
+      "Governança da SDAIA não documentada para iniciativas de IA",
+    "Implement SDAIA-compliant AI governance framework and documentation":
+      "Implemente um framework de governança de IA compatível com a SDAIA e sua documentação",
+    "Critical services data not hosted in Saudi Arabia":
+      "Dados de serviços críticos não hospedados na Arábia Saudita",
+    "Establish Saudi Arabia data centers for critical services; use local cloud providers or data residency agreements":
+      "Estabeleça data centers na Arábia Saudita para serviços críticos; use provedores locais ou acordos de residência de dados",
+    "Full data residency documentation not provided for vision 2030 initiatives":
+      "Documentação completa de residência de dados não fornecida para iniciativas da Visão 2030",
+    "Document data residency compliance for Vision 2030 and NEOM-related operations":
+      "Documente a conformidade de residência de dados para a Visão 2030 e operações relacionadas à NEOM",
+    "No cross-border data transfer mechanism established":
+      "Nenhum mecanismo de transferência transfronteiriça de dados estabelecido",
+    "Implement Standard Contractual Clauses (SCC), Binding Corporate Rules (BCR), or equivalent mechanisms":
+      "Implemente Cláusulas Contratuais Padrão (SCC), Normas Corporativas Vinculantes (BCR) ou mecanismos equivalentes",
+    "On-premise hosting may limit scalability for market entry":
+      "A hospedagem local pode limitar a escalabilidade na entrada do mercado",
+    "Consider hybrid or cloud model for faster deployment and geographic expansion":
+      "Considere um modelo híbrido ou de nuvem para implantação mais rápida e expansão geográfica",
+    "Traditional monolithic architecture may impact time-to-market":
+      "Arquitetura monolítica tradicional pode impactar o tempo de entrada no mercado",
+    "Consider microservices or modern architecture patterns for faster iteration":
+      "Considere microsserviços ou padrões de arquitetura modernos para iteração mais rápida",
+  },
 };
 
 function localizeAssessmentText(text: string, locale: Locale): string {
@@ -1872,10 +2158,17 @@ function localizeAssessmentText(text: string, locale: Locale): string {
   const match = text.match(criticalRegex);
   if (match) {
     const count = match[1];
-    if (locale === "zh") {
-      return `最高优先级：进入市场前请先解决 ${count} 项关键合规/基础设施问题。`;
-    }
-    return `أولوية قصوى: عالج ${count} من مشكلات الامتثال/البنية التحتية الحرجة قبل دخول السوق.`;
+    const criticalByLocale: Record<Exclude<Locale, "en">, string> = {
+      ar: `أولوية قصوى: عالج ${count} من مشكلات الامتثال/البنية التحتية الحرجة قبل دخول السوق.`,
+      zh: `最高优先级：进入市场前请先解决 ${count} 项关键合规/基础设施问题。`,
+      fr: `CRITIQUE : corrigez ${count} problèmes critiques de conformité/d'infrastructure avant l'entrée sur le marché.`,
+      es: `CRÍTICO: resuelva ${count} problemas críticos de cumplimiento/infraestructura antes de entrar en el mercado.`,
+      de: `KRITISCH: Beheben Sie vor dem Markteintritt ${count} kritische Compliance-/Infrastrukturprobleme.`,
+      ja: `重大: 市場参入前に ${count} 件の重大なコンプライアンス/インフラストラクチャの問題を解決してください。`,
+      ko: `긴급: 시장 진입 전에 ${count}개의 중요한 규정 준수/인프라 문제를 해결하세요.`,
+      pt: `CRÍTICO: resolva ${count} problemas críticos de conformidade/infraestrutura antes de entrar no mercado.`,
+    };
+    return criticalByLocale[locale] ?? text;
   }
 
   const translated = ASSESSMENT_TEXT_TRANSLATIONS[locale]?.[text];

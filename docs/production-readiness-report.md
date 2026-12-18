@@ -330,11 +330,22 @@ docs/ops and build tooling, followed by targeted fixes and full local verificati
 - Added `scripts/generate-api-index.ts` + `pnpm api:index`, generating
   `docs/api-index.json` (263 procedures) linked from `docs/api.md`.
 
+**Fourth hardening batch (same engagement)**
+
+- Completed `VendorAssessment` finding translations for fr/es/de/ja/ko/pt (all
+  24 findings + the CRITICAL summary line; the summary previously fell back to
+  Arabic for every non-zh locale).
+- Hardened `getClientIp` (shared by both rate-limit layers): validates IP
+  syntax with `net.isIP`, rejects malformed forwarding headers, takes the last
+  valid `X-Forwarded-For` entry, normalises IPv4-mapped sockets, and adds a
+  `TRUST_PROXY_HEADERS=false` opt-out for direct-TLS deployments. Regression
+  tests added.
+
 ### Remaining risks / recommended infra actions (not changed here)
 
-- **Rate-limit IP trust:** `getClientIp` trusts forwarding headers; behind a
-  misconfigured edge an attacker can spoof them. Tighten by trusting headers
-  only from known proxy IPs (deployment-specific).
+- **Rate-limit IP trust:** `getClientIp` now validates IP syntax and supports
+  `TRUST_PROXY_HEADERS=false`; still set that flag only after confirming your
+  edge proxy overwrites forwarding headers (deployment-specific).
 - **MFA enforcement:** TOTP MFA is implemented but opt-in; privileged roles are
   not forced to enrol. Recommend enforcing enrollment for admin/founder roles
   with a controlled rollout to avoid lock-out.
@@ -347,9 +358,8 @@ docs/ops and build tooling, followed by targeted fixes and full local verificati
   should be moved to shared Zod schemas; role updates already restrict values.
 - **RTL:** major hot spots migrated; run a visual RTL pass on remaining
   low-traffic pages for any residual physical utilities.
-- **Assessment findings translation:** `VendorAssessment` finding strings are
-  translated for ar/zh only; fr/es/de/ja/ko/pt fall back to English (content
-  task, not a code blocker).
+- **Google OAuth state:** state is HMAC-signed/time-limited but not yet
+  bound to a browser cookie (login-CSRF hardening; flow-sensitive).
 - **DB indexes:** ~48 indexes exist in SQL migrations but only 6 in
   `drizzle/schema.ts`; reconcile schema/migrations before `drizzle-kit push`.
 - **Full OpenAPI schemas:** `docs/api-index.json` now provides a generated

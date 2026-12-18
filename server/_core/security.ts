@@ -1,4 +1,5 @@
 import { Request } from "express";
+import { isIP } from "node:net";
 import { ENV } from "./env";
 
 /** Strip potentially dangerous characters from user-supplied strings. */
@@ -183,24 +184,44 @@ export function parseCspReport(body: unknown): Record<string, unknown> {
  * Security note: always take the LAST value from X-Forwarded-For (set by the
  * trusted proxy) rather than the first (injectable by the client).
  */
+function pickValidIp(
+  headerValue: string | string[] | undefined,
+  takeLast: boolean
+): string | null {
+  const raw = Array.isArray(headerValue) ? headerValue.join(",") : headerValue;
+  if (!raw) return null;
+  const parts = raw
+    .split(",")
+    .map(p => p.trim())
+    .filter(Boolean);
+  const ordered = takeLast ? [...parts].reverse() : parts;
+  for (const part of ordered) {
+    const cleaned = part.replace(/^\[|\]$/g, "").split("%")[0];
+    if (isIP(cleaned)) return cleaned;
+  }
+  return null;
+}
+
 export function getClientIp(req: Request): string {
-  const cfConnectingIp = req.headers["cf-connecting-ip"];
-  if (typeof cfConnectingIp === "string" && cfConnectingIp.trim()) {
-    return cfConnectingIp.trim();
+  // Allow deployments that terminate TLS directly (no trusted proxy) to opt out
+  // of trusting forwarding headers, preventing client-side IP spoofing.
+  // Defaults to trusting headers for the managed Vercel/Cloudflare deployment.
+  if (process.env.TRUST_PROXY_HEADERS !== "false") {
+    const cf = pickValidIp(req.headers["cf-connecting-ip"], false);
+    if (cf) return cf;
+
+    const real = pickValidIp(req.headers["x-real-ip"], false);
+    if (real) return real;
+
+    // Always prefer the LAST X-Forwarded-For entry (appended by the trusted
+    // proxy) rather than the first (injectable by the client).
+    const forwarded = pickValidIp(req.headers["x-forwarded-for"], true);
+    if (forwarded) return forwarded;
   }
 
-  const realIp = req.headers["x-real-ip"];
-  if (typeof realIp === "string" && realIp.trim()) {
-    return realIp.trim();
-  }
-
-  const forwardedFor = req.headers["x-forwarded-for"];
-  const forwardedValue = Array.isArray(forwardedFor)
-    ? forwardedFor[0]
-    : forwardedFor;
-  if (forwardedValue && typeof forwardedValue === "string") {
-    return forwardedValue.trim().split(",").pop()!.trim();
-  }
-
-  return req.ip || req.socket.remoteAddress || "unknown";
+  const socketIp = (req.ip || req.socket?.remoteAddress || "").replace(
+    /^::ffff:/,
+    ""
+  );
+  return isIP(socketIp) ? socketIp : "unknown";
 }

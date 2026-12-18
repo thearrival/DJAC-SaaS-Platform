@@ -44,6 +44,7 @@ import express, {
   type Router,
 } from "express";
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+import { getClientIp as getSecurityClientIp } from "./security";
 import bcrypt from "bcryptjs";
 import { SignJWT, jwtVerify } from "jose";
 import { nanoid } from "nanoid";
@@ -178,16 +179,9 @@ const ENDPOINT_RATE_MAX = 300; // 300 requests per window per IP
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 export function getClientIp(req: Request): string {
-  // Behind Traefik, the proxy APPENDS the real client IP to X-Forwarded-For.
-  // Always use the LAST entry (set by the trusted proxy), never the first
-  // (which can be freely injected by the client to bypass rate limiting / IP allowlist).
-  const hdr = req.headers["x-forwarded-for"];
-  if (typeof hdr === "string") {
-    const parts = hdr.split(",");
-    return parts[parts.length - 1].trim();
-  }
-  if (Array.isArray(hdr)) return hdr[hdr.length - 1].trim();
-  return req.socket.remoteAddress ?? "unknown";
+  // Delegate to the shared, IP-validated resolver (respects the LAST
+  // X-Forwarded-For entry and the TRUST_PROXY_HEADERS opt-out).
+  return getSecurityClientIp(req);
 }
 
 // ─── Login lockout helpers (Redis-backed via rateLimiter) ────────────────────
