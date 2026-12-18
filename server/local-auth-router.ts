@@ -455,13 +455,16 @@ export const localAuthRouter = router({
           localUserId: eligible.id,
           payload: { method: "otp" },
         });
-        return {
-          success: true as const,
-          otpMessage: otpResult.message,
-        };
+        // Same response shape/message for existing, pending, suspended and
+        // unknown emails so callers cannot enumerate registered accounts.
+        void otpResult;
       }
 
-      return { success: true as const };
+      return {
+        success: true as const,
+        message:
+          "If an account exists for that email, a reset code has been sent.",
+      };
     }),
 
   /** Complete a password reset using OTP code + new password. */

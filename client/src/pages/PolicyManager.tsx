@@ -446,7 +446,7 @@ export default function PolicyManager() {
           </div>
         </div>
         <Button onClick={openNew} className="shrink-0">
-          <Plus className="h-4 w-4 mr-1" />
+          <Plus className="h-4 w-4 me-1" />
           {t("policy.addPolicy", "Add Policy")}
         </Button>
       </div>
@@ -551,7 +551,7 @@ export default function PolicyManager() {
                 void listQ.refetch();
               }}
             >
-              <RefreshCw className="h-3.5 w-3.5 mr-1" />
+              <RefreshCw className="h-3.5 w-3.5 me-1" />
               {t("common.retry", "Retry")}
             </Button>
           </CardContent>
@@ -574,7 +574,7 @@ export default function PolicyManager() {
               )}
             </p>
             <Button variant="outline" size="sm" onClick={openNew}>
-              <Plus className="h-3.5 w-3.5 mr-1" />
+              <Plus className="h-3.5 w-3.5 me-1" />
               {t("policy.addPolicy", "Add Policy")}
             </Button>
           </CardContent>
@@ -899,7 +899,7 @@ function PolicyCard({
 
   return (
     <Card
-      className={`border-l-4 ${overdue ? "border-l-red-500" : "border-l-primary/30"}`}
+      className={`border-s-4 ${overdue ? "border-s-red-500" : "border-s-primary/30"}`}
     >
       <CardContent className="p-4">
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">

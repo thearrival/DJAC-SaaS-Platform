@@ -8,6 +8,7 @@ import express, {
 import { sql } from "drizzle-orm";
 import { getDb } from "../db";
 import { ENV } from "./env";
+import { PLATFORM_ROLES } from "../../shared/const";
 import { logger } from "./logger";
 import { checkRateLimit } from "./rateLimiter";
 import {
@@ -302,8 +303,15 @@ export function createAdminDashboardRouter(): Router {
         res.status(400).json({ error: "Invalid user ID" });
         return;
       }
-      const { suspend } = req.body;
-      const success = await toggleUserSuspension(userId, suspend === true);
+      const parsed = z
+        .object({ suspend: z.boolean().optional() })
+        .safeParse(req.body ?? {});
+      if (!parsed.success) {
+        res.status(400).json({ error: "Invalid request body" });
+        return;
+      }
+      const suspend = parsed.data.suspend === true;
+      const success = await toggleUserSuspension(userId, suspend);
       if (!success) {
         res.status(404).json({ error: "User not found" });
         return;
@@ -337,7 +345,7 @@ export function createAdminDashboardRouter(): Router {
         return;
       }
       const role = sanitizeString(rawRole, 64);
-      if (!role) {
+      if (!role || !(PLATFORM_ROLES as readonly string[]).includes(role)) {
         res.status(400).json({ error: "Role is invalid" });
         return;
       }

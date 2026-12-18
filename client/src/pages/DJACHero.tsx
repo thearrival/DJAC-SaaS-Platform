@@ -472,7 +472,7 @@ function StatCard({
 
       {/* Bottom progress bar */}
       <div
-        className="absolute bottom-0 left-0 h-[2px] transition-[width] duration-[1800ms] ease-out"
+        className="absolute bottom-0 start-0 h-[2px] transition-[width] duration-[1800ms] ease-out"
         style={{
           width: active ? "100%" : "0%",
           background: `linear-gradient(90deg,transparent,${color}80,transparent)`,

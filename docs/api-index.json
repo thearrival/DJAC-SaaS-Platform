@@ -1,0 +1,2073 @@
+{
+  "generatedBy": "scripts/generate-api-index.ts",
+  "router": "server/routers.ts",
+  "count": 263,
+  "procedures": [
+    {
+      "name": "admin.accessRequests",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "admin.activity",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "admin.assessments",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "admin.auditLog",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "admin.consultations",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "admin.conversionStats",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "admin.deleteInteractionData",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": ["userId", "organizationId"]
+    },
+    {
+      "name": "admin.enforceInteractionRetention",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": ["retentionDays", "dryRun"]
+    },
+    {
+      "name": "admin.interactionHeatmap",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "admin.interactionPrivacyStats",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "admin.markNotificationRead",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": ["notificationId"]
+    },
+    {
+      "name": "admin.notifications",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "admin.overview",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "admin.provenanceQueue",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "admin.respondConsultation",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": ["consultationId", "status", "priority", "adminResponse"]
+    },
+    {
+      "name": "admin.updateAccessRequestStatus",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": ["accessRequestId", "status"]
+    },
+    {
+      "name": "admin.updateUserAccess",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": ["userId", "role", "status"]
+    },
+    {
+      "name": "admin.users",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "admin.vendors",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "ai.agentStatus",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "ai.clearHistory",
+      "type": "mutation",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "ai.getAssessmentJob",
+      "type": "query",
+      "hasInput": true,
+      "inputKeys": ["jobId"]
+    },
+    {
+      "name": "ai.historyDiagnostics",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "ai.latestCompletedAssessment",
+      "type": "query",
+      "hasInput": true,
+      "inputKeys": ["vendorId"]
+    },
+    {
+      "name": "ai.listAssessmentJobs",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "ai.resetAgents",
+      "type": "mutation",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "ai.streamConfig",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "ai.submitAssessment",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": [
+        "vendorId",
+        "rawDocumentText",
+        "engine",
+        "waitForCompletion",
+        "timeoutMs",
+        "persistResult"
+      ]
+    },
+    {
+      "name": "analytics.getRecentEvents",
+      "type": "query",
+      "hasInput": true,
+      "inputKeys": ["limit"]
+    },
+    {
+      "name": "analytics.getUserMetrics",
+      "type": "query",
+      "hasInput": true,
+      "inputKeys": ["days"]
+    },
+    {
+      "name": "analytics.track",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": ["event", "category", "properties", "sessionId"]
+    },
+    {
+      "name": "apiKeys.create",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": ["name", "scopes", "expiresInDays"]
+    },
+    {
+      "name": "apiKeys.list",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "apiKeys.revoke",
+      "type": "mutation",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "assetInventory.create",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": [
+        "name",
+        "assetType",
+        "criticality",
+        "exposure",
+        "status",
+        "identifier",
+        "owner",
+        "location",
+        "platform",
+        "version",
+        "tags",
+        "notes"
+      ]
+    },
+    {
+      "name": "assetInventory.get",
+      "type": "query",
+      "hasInput": true,
+      "inputKeys": ["id"]
+    },
+    {
+      "name": "assetInventory.list",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "assetInventory.patch",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": [
+        "id",
+        "name",
+        "assetType",
+        "criticality",
+        "exposure",
+        "status",
+        "identifier",
+        "owner",
+        "location",
+        "platform",
+        "version",
+        "tags",
+        "notes",
+        "openVulnCount"
+      ]
+    },
+    {
+      "name": "assetInventory.remove",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": ["id"]
+    },
+    {
+      "name": "assetInventory.summary",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "auditSchedule.complete",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": ["id", "findings"]
+    },
+    {
+      "name": "auditSchedule.create",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": [
+        "title",
+        "description",
+        "auditType",
+        "scope",
+        "status",
+        "scheduledDate",
+        "assignedToId",
+        "vendorId",
+        "findings",
+        "recurrence",
+        "notes"
+      ]
+    },
+    {
+      "name": "auditSchedule.list",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "auditSchedule.patch",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": [
+        "title",
+        "description",
+        "auditType",
+        "scope",
+        "status",
+        "scheduledDate",
+        "assignedToId",
+        "vendorId",
+        "findings",
+        "recurrence",
+        "notes",
+        "id"
+      ]
+    },
+    {
+      "name": "auditSchedule.remove",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": ["id"]
+    },
+    {
+      "name": "auth.logout",
+      "type": "mutation",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "auth.me",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "auth.updateProfile",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": [
+        "name",
+        "email",
+        "organizationName",
+        "organizationType",
+        "jobTitle",
+        "preferredLocale"
+      ]
+    },
+    {
+      "name": "billing.createCheckoutSession",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": ["plan", "interval", "organizationId"]
+    },
+    {
+      "name": "billing.createOrganization",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": ["name", "billingEmail", "industry", "primaryJurisdiction"]
+    },
+    {
+      "name": "billing.createPortalSession",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": ["organizationId"]
+    },
+    {
+      "name": "billing.getBillingHistory",
+      "type": "query",
+      "hasInput": true,
+      "inputKeys": ["organizationId"]
+    },
+    {
+      "name": "billing.getEntitlements",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "billing.getPriceCatalog",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "billing.getSubscriptionStatus",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "billing.getUsage",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "compliance.comparison",
+      "type": "query",
+      "hasInput": true,
+      "inputKeys": ["framework1Id", "framework2Id"]
+    },
+    {
+      "name": "compliance.comparisonTable",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "compliance.controls",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "compliance.createShareLink",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": ["jurisdiction", "locale", "reportType", "ttlDays"]
+    },
+    {
+      "name": "compliance.emailReport",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": ["jurisdiction", "locale", "reportType", "recipientEmail"]
+    },
+    {
+      "name": "compliance.frameworks",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "compliance.frameworksByCountry",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "compliance.globalAiAgents",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "compliance.globalAuthorities",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "compliance.globalFrameworkByCode",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "compliance.globalFrameworkCategories",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "compliance.globalFrameworks",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "compliance.globalFrameworksByCategory",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "compliance.globalFrameworksByJurisdiction",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "compliance.globalFrameworksByRegion",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "compliance.globalIndustryEditions",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "compliance.globalJurisdictions",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "compliance.globalKnowledgeGraph",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "compliance.globalRegistrySearch",
+      "type": "query",
+      "hasInput": true,
+      "inputKeys": ["query", "limit"]
+    },
+    {
+      "name": "compliance.globalRegistrySummary",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "compliance.lawBySlug",
+      "type": "query",
+      "hasInput": true,
+      "inputKeys": ["slug"]
+    },
+    {
+      "name": "compliance.laws",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "compliance.lawsSearch",
+      "type": "query",
+      "hasInput": true,
+      "inputKeys": ["query", "limit"]
+    },
+    {
+      "name": "compliance.matrix",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "compliance.relationships",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "compliance.report",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": ["jurisdiction", "locale", "reportType"]
+    },
+    {
+      "name": "compliance.reportByToken",
+      "type": "query",
+      "hasInput": true,
+      "inputKeys": ["token"]
+    },
+    {
+      "name": "compliance.reportDocx",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": ["jurisdiction", "locale", "reportType"]
+    },
+    {
+      "name": "compliance.reportPdf",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": ["jurisdiction", "locale", "reportType"]
+    },
+    {
+      "name": "compliance.timetable",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "compliance.timetableByCountry",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "complianceChat.chat",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": ["messages", "jurisdiction"]
+    },
+    {
+      "name": "complianceReport.moduleData",
+      "type": "query",
+      "hasInput": true,
+      "inputKeys": ["module"]
+    },
+    {
+      "name": "complianceReport.summary",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "complianceSimulation.archive",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": ["id"]
+    },
+    {
+      "name": "complianceSimulation.compare",
+      "type": "query",
+      "hasInput": true,
+      "inputKeys": ["id1", "id2"]
+    },
+    {
+      "name": "complianceSimulation.getById",
+      "type": "query",
+      "hasInput": true,
+      "inputKeys": ["id"]
+    },
+    {
+      "name": "complianceSimulation.getScenario",
+      "type": "query",
+      "hasInput": true,
+      "inputKeys": ["id"]
+    },
+    {
+      "name": "complianceSimulation.history",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "complianceSimulation.run",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": ["scenarioId"]
+    },
+    {
+      "name": "complianceSimulation.runCustom",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": ["name", "jurisdictions", "frameworks"]
+    },
+    {
+      "name": "complianceSimulation.runEngine",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": [
+        "name",
+        "description",
+        "simulationType",
+        "jurisdiction",
+        "frameworks",
+        "industry",
+        "organizationSize"
+      ]
+    },
+    {
+      "name": "complianceSimulation.scenarios",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "crossBorderFlow.analyzeRoute",
+      "type": "query",
+      "hasInput": true,
+      "inputKeys": ["source", "target", "dataCategories"]
+    },
+    {
+      "name": "crossBorderFlow.jurisdictionRequirements",
+      "type": "query",
+      "hasInput": true,
+      "inputKeys": ["jurisdiction"]
+    },
+    {
+      "name": "crossBorderFlow.jurisdictions",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "crossBorderFlow.matrix",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "ctem.createAsset",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": [
+        "vendorId",
+        "assetName",
+        "assetType",
+        "ipDomain",
+        "region",
+        "isInternetFacing",
+        "handlesPersonalData",
+        "handlesCriticalData",
+        "criticalityScore",
+        "status",
+        "notes"
+      ]
+    },
+    {
+      "name": "ctem.createVulnerability",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": [
+        "assetId",
+        "cveId",
+        "title",
+        "description",
+        "severity",
+        "cvssScore",
+        "exploitAvailable",
+        "isConfirmed",
+        "notes"
+      ]
+    },
+    {
+      "name": "ctem.deleteAsset",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": ["id"]
+    },
+    {
+      "name": "ctem.getFrameworkExposure",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "ctem.getRiskSummary",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "ctem.listAssets",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "ctem.listRiskScores",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "ctem.listRuns",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "ctem.listVendorsForAssets",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "ctem.listVulnerabilities",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "ctem.patchVulnerability",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": [
+        "id",
+        "isPatched",
+        "isConfirmed",
+        "exploitAvailable",
+        "severity",
+        "notes"
+      ]
+    },
+    {
+      "name": "ctem.triggerRun",
+      "type": "mutation",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "ctem.updateAsset",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": [
+        "vendorId",
+        "assetName",
+        "assetType",
+        "ipDomain",
+        "region",
+        "isInternetFacing",
+        "handlesPersonalData",
+        "handlesCriticalData",
+        "criticalityScore",
+        "status",
+        "notes",
+        "id"
+      ]
+    },
+    {
+      "name": "customer360.getProfile",
+      "type": "query",
+      "hasInput": true,
+      "inputKeys": ["userId"]
+    },
+    {
+      "name": "customer360.list",
+      "type": "query",
+      "hasInput": true,
+      "inputKeys": ["limit", "offset"]
+    },
+    {
+      "name": "deadlines.complete",
+      "type": "mutation",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "deadlines.create",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": [
+        "frameworkCode",
+        "title",
+        "description",
+        "deadlineDate",
+        "jurisdiction",
+        "priority",
+        "assignedToUserId"
+      ]
+    },
+    {
+      "name": "deadlines.list",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "deadlines.orgMembers",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "deadlines.summary",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "dsr.create",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": [
+        "requestType",
+        "jurisdiction",
+        "requesterName",
+        "requesterEmail",
+        "description",
+        "priority",
+        "assignedToUserId",
+        "notes"
+      ]
+    },
+    {
+      "name": "dsr.list",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "dsr.patch",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": [
+        "id",
+        "status",
+        "priority",
+        "assignedToUserId",
+        "notes",
+        "completedAt"
+      ]
+    },
+    {
+      "name": "dsr.remove",
+      "type": "mutation",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "dsr.summary",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "evidence.add",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": [
+        "title",
+        "url",
+        "sourceType",
+        "sourceId",
+        "description",
+        "tags"
+      ]
+    },
+    {
+      "name": "evidence.list",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "evidence.listSourceTypes",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "evidence.remove",
+      "type": "mutation",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "googleAuth.config",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "googleAuth.getAuthUrl",
+      "type": "query",
+      "hasInput": true,
+      "inputKeys": ["redirectTo"]
+    },
+    {
+      "name": "incidentRegister.create",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": [
+        "incidentCode",
+        "title",
+        "description",
+        "incidentType",
+        "severity",
+        "status",
+        "affectedFrameworks",
+        "affectedVendorId",
+        "affectedDataTypes",
+        "affectedDataSubjects",
+        "occurredAt",
+        "detectedAt",
+        "regulatoryNotificationRequired",
+        "notificationDeadlineHours",
+        "rootCause",
+        "lessonsLearned",
+        "notes"
+      ]
+    },
+    {
+      "name": "incidentRegister.list",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "incidentRegister.markNotified",
+      "type": "mutation",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "incidentRegister.patch",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": [
+        "id",
+        "incidentCode",
+        "title",
+        "description",
+        "incidentType",
+        "severity",
+        "status",
+        "affectedFrameworks",
+        "affectedVendorId",
+        "affectedDataTypes",
+        "affectedDataSubjects",
+        "occurredAt",
+        "detectedAt",
+        "regulatoryNotificationRequired",
+        "notificationDeadlineHours",
+        "rootCause",
+        "lessonsLearned",
+        "notes"
+      ]
+    },
+    {
+      "name": "incidentRegister.remove",
+      "type": "mutation",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "incidentRegister.updateStatus",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": ["id", "status"]
+    },
+    {
+      "name": "knowledgeGraph.allNodes",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "knowledgeGraph.createEdge",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": [
+        "sourceNodeId",
+        "targetNodeId",
+        "relation",
+        "organizationId"
+      ]
+    },
+    {
+      "name": "knowledgeGraph.createNode",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": [
+        "nodeId",
+        "label",
+        "kind",
+        "region",
+        "jurisdiction",
+        "description",
+        "organizationId"
+      ]
+    },
+    {
+      "name": "knowledgeGraph.deleteNode",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": ["nodeId"]
+    },
+    {
+      "name": "knowledgeGraph.query",
+      "type": "query",
+      "hasInput": true,
+      "inputKeys": [
+        "kinds",
+        "region",
+        "jurisdiction",
+        "search",
+        "limit",
+        "offset"
+      ]
+    },
+    {
+      "name": "knowledgeGraph.seed",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": ["organizationId"]
+    },
+    {
+      "name": "knowledgeGraph.stats",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "localAuth.adminList",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "localAuth.adminSetStatus",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": ["userId", "status"]
+    },
+    {
+      "name": "localAuth.changePassword",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": ["currentPassword", "newPassword"]
+    },
+    {
+      "name": "localAuth.confirm2fa",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": ["code"]
+    },
+    {
+      "name": "localAuth.disable2fa",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": ["password"]
+    },
+    {
+      "name": "localAuth.login",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": ["email", "password"]
+    },
+    {
+      "name": "localAuth.logout",
+      "type": "mutation",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "localAuth.me",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "localAuth.register",
+      "type": "mutation",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "localAuth.requestPasswordReset",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": ["email"]
+    },
+    {
+      "name": "localAuth.resetPassword",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": ["email", "code", "newPassword"]
+    },
+    {
+      "name": "localAuth.sendOtp",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": ["identifier", "purpose"]
+    },
+    {
+      "name": "localAuth.sendVerificationEmail",
+      "type": "mutation",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "localAuth.setup2fa",
+      "type": "mutation",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "localAuth.updateProfile",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": [
+        "name",
+        "jobTitle",
+        "companyName",
+        "industry",
+        "complianceResponsibility",
+        "preferredLocale"
+      ]
+    },
+    {
+      "name": "localAuth.verifyEmail",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": ["token"]
+    },
+    {
+      "name": "localAuth.verifyOtp",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": ["identifier", "code", "purpose", "name"]
+    },
+    {
+      "name": "localAuth.verifyTotp",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": ["pendingToken", "code"]
+    },
+    {
+      "name": "notifications.list",
+      "type": "query",
+      "hasInput": true,
+      "inputKeys": ["limit", "offset", "unreadOnly"]
+    },
+    {
+      "name": "notifications.markAllRead",
+      "type": "mutation",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "notifications.markRead",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": ["id"]
+    },
+    {
+      "name": "notifications.unreadCount",
+      "type": "query",
+      "hasInput": true,
+      "inputKeys": ["limit"]
+    },
+    {
+      "name": "onboarding.complete",
+      "type": "mutation",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "onboarding.dismissRecommendation",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": ["moduleId"]
+    },
+    {
+      "name": "onboarding.getProgress",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "onboarding.getQuestionnaire",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "onboarding.getRecommendations",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "onboarding.getState",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "onboarding.recordModuleSignal",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": ["moduleId", "signal"]
+    },
+    {
+      "name": "onboarding.skip",
+      "type": "mutation",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "onboarding.submitAnswer",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": ["questionId", "value", "stepNumber", "sessionId"]
+    },
+    {
+      "name": "onboarding.updateProgress",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": ["step", "responses"]
+    },
+    {
+      "name": "orgEntities.createChild",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": ["name"]
+    },
+    {
+      "name": "orgEntities.list",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "orgMembers.acceptInvite",
+      "type": "mutation",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "orgMembers.invite",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": ["email", "role"]
+    },
+    {
+      "name": "orgMembers.list",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "orgMembers.lookupInvite",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "orgMembers.myOrg",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "orgMembers.remove",
+      "type": "mutation",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "orgMembers.updateRole",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": ["memberId", "newRole"]
+    },
+    {
+      "name": "orgSettings.exportData",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "orgSettings.get",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "orgSettings.saveCompanyProfile",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": ["name", "industry", "primaryJurisdiction"]
+    },
+    {
+      "name": "orgSettings.update",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": ["name", "billingEmail", "industry", "primaryJurisdiction"]
+    },
+    {
+      "name": "personalization.getRecommendations",
+      "type": "query",
+      "hasInput": true,
+      "inputKeys": [
+        "frameworks",
+        "objectives",
+        "industry",
+        "country",
+        "complianceMaturity"
+      ]
+    },
+    {
+      "name": "policyManager.create",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": [
+        "policyCode",
+        "title",
+        "description",
+        "policyType",
+        "frameworks",
+        "controlReferences",
+        "status",
+        "ownerId",
+        "reviewCycleMonths",
+        "nextReviewAt",
+        "version",
+        "documentUrl",
+        "notes"
+      ]
+    },
+    {
+      "name": "policyManager.list",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "policyManager.patch",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": [
+        "id",
+        "policyCode",
+        "title",
+        "description",
+        "policyType",
+        "frameworks",
+        "controlReferences",
+        "status",
+        "ownerId",
+        "reviewCycleMonths",
+        "nextReviewAt",
+        "version",
+        "documentUrl",
+        "notes"
+      ]
+    },
+    {
+      "name": "policyManager.remove",
+      "type": "mutation",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "policyManager.updateStatus",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": ["id", "status"]
+    },
+    {
+      "name": "portal.submitAccessRequest",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": [
+        "fullName",
+        "email",
+        "organizationName",
+        "organizationType",
+        "useCase",
+        "preferredLocale"
+      ]
+    },
+    {
+      "name": "portal.submitAuthenticatedConsultation",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": [
+        "contactName",
+        "contactEmail",
+        "organizationName",
+        "topic",
+        "jurisdictions",
+        "summary",
+        "vendorName",
+        "techStackSummary"
+      ]
+    },
+    {
+      "name": "portal.submitConsultationRequest",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": [
+        "contactName",
+        "contactEmail",
+        "organizationName",
+        "topic",
+        "jurisdictions",
+        "summary",
+        "vendorName",
+        "techStackSummary"
+      ]
+    },
+    {
+      "name": "portal.submitEventApplication",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": [
+        "senderName",
+        "senderEmail",
+        "organizationName",
+        "eventName",
+        "eventDate",
+        "role",
+        "experience",
+        "availability"
+      ]
+    },
+    {
+      "name": "portal.submitGeneralInquiry",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": [
+        "senderName",
+        "senderEmail",
+        "organizationName",
+        "subject",
+        "message",
+        "priority"
+      ]
+    },
+    {
+      "name": "portal.submitPartnershipRequest",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": [
+        "senderName",
+        "senderEmail",
+        "organizationName",
+        "partnershipType",
+        "proposalSummary",
+        "expectedBudget",
+        "timeline"
+      ]
+    },
+    {
+      "name": "portal.submitSponsorshipRequest",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": [
+        "senderName",
+        "senderEmail",
+        "organizationName",
+        "sponsorshipTier",
+        "sponsorshipAmount",
+        "benefitsRequired",
+        "eventName"
+      ]
+    },
+    {
+      "name": "rbac.getAllModulePermissions",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "rbac.getModulePermissions",
+      "type": "query",
+      "hasInput": true,
+      "inputKeys": ["module"]
+    },
+    {
+      "name": "rbac.myRoles",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "rbac.onboardingStatus",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "regulatoryChanges.create",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": [
+        "frameworkCode",
+        "title",
+        "description",
+        "changeType",
+        "jurisdiction",
+        "source",
+        "effectiveDate",
+        "publicationDate",
+        "impact",
+        "url",
+        "status"
+      ]
+    },
+    {
+      "name": "regulatoryChanges.getById",
+      "type": "query",
+      "hasInput": true,
+      "inputKeys": ["id"]
+    },
+    {
+      "name": "regulatoryChanges.jurisdictions",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "regulatoryChanges.list",
+      "type": "query",
+      "hasInput": true,
+      "inputKeys": [
+        "jurisdiction",
+        "status",
+        "changeType",
+        "frameworkCode",
+        "limit",
+        "offset"
+      ]
+    },
+    {
+      "name": "regulatoryChanges.markEffective",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": ["id"]
+    },
+    {
+      "name": "regulatoryChanges.remove",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": ["id"]
+    },
+    {
+      "name": "regulatoryChanges.stats",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "remediation.create",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": [
+        "title",
+        "description",
+        "severity",
+        "status",
+        "gapCode",
+        "vendorId",
+        "assignedToUserId",
+        "dueDate",
+        "notes"
+      ]
+    },
+    {
+      "name": "remediation.list",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "remediation.patch",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": [
+        "id",
+        "title",
+        "description",
+        "severity",
+        "status",
+        "assignedToUserId",
+        "dueDate",
+        "notes"
+      ]
+    },
+    {
+      "name": "remediation.remove",
+      "type": "mutation",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "remediation.updateStatus",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": ["id", "status"]
+    },
+    {
+      "name": "riskRegister.create",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": [
+        "title",
+        "description",
+        "category",
+        "likelihood",
+        "impact",
+        "treatment",
+        "status",
+        "ownerId",
+        "vendorId",
+        "gapCode",
+        "controlReference",
+        "reviewDate",
+        "notes"
+      ]
+    },
+    {
+      "name": "riskRegister.list",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "riskRegister.patch",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": [
+        "title",
+        "description",
+        "category",
+        "likelihood",
+        "impact",
+        "treatment",
+        "status",
+        "ownerId",
+        "vendorId",
+        "gapCode",
+        "controlReference",
+        "reviewDate",
+        "notes",
+        "id"
+      ]
+    },
+    {
+      "name": "riskRegister.remove",
+      "type": "mutation",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "role.assignLocalUserRole",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": ["targetLocalUserId", "newUserType"]
+    },
+    {
+      "name": "role.assignUserRole",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": ["targetUserId", "newRole"]
+    },
+    {
+      "name": "role.auditLogs",
+      "type": "query",
+      "hasInput": true,
+      "inputKeys": ["limit", "offset", "category", "outcome"]
+    },
+    {
+      "name": "role.listUsersWithRoles",
+      "type": "query",
+      "hasInput": true,
+      "inputKeys": ["limit", "offset"]
+    },
+    {
+      "name": "role.myRole",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "scorecard.orgScorecard",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "securityMaturity.create",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": [
+        "title",
+        "frameworkRef",
+        "scoreGovernance",
+        "scoreAssetManagement",
+        "scoreAccessControl",
+        "scoreDataProtection",
+        "scoreNetworkSecurity",
+        "scoreVulnerabilityMgmt",
+        "scoreIncidentResponse",
+        "scoreBackupRecovery",
+        "scoreThirdPartyRisk",
+        "scoreSecurityAwareness",
+        "recommendations"
+      ]
+    },
+    {
+      "name": "securityMaturity.delete",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": ["id"]
+    },
+    {
+      "name": "securityMaturity.get",
+      "type": "query",
+      "hasInput": true,
+      "inputKeys": ["id"]
+    },
+    {
+      "name": "securityMaturity.latest",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "securityMaturity.list",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "serviceRequests.adminList",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "serviceRequests.adminUpdate",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": [
+        "id",
+        "status",
+        "assignedToUserId",
+        "internalNotes",
+        "clientResponse",
+        "priority"
+      ]
+    },
+    {
+      "name": "serviceRequests.cancel",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": ["id"]
+    },
+    {
+      "name": "serviceRequests.create",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": [
+        "serviceType",
+        "title",
+        "description",
+        "scopeDetails",
+        "preferredStartDate",
+        "budgetRange",
+        "priority"
+      ]
+    },
+    {
+      "name": "serviceRequests.get",
+      "type": "query",
+      "hasInput": true,
+      "inputKeys": ["id"]
+    },
+    {
+      "name": "serviceRequests.list",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "system.health",
+      "type": "query",
+      "hasInput": true,
+      "inputKeys": ["timestamp"]
+    },
+    {
+      "name": "system.notifyOwner",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": ["title", "content"]
+    },
+    {
+      "name": "system.readiness",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "threatIntel.adminCreate",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": [
+        "title",
+        "summary",
+        "category",
+        "severity",
+        "tlp",
+        "organizationId",
+        "threatActor",
+        "affectedSectors",
+        "indicators",
+        "referenceUrl",
+        "cveId",
+        "cvssScore",
+        "publishedAt"
+      ]
+    },
+    {
+      "name": "threatIntel.adminRemove",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": ["id"]
+    },
+    {
+      "name": "threatIntel.adminUpdate",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": [
+        "id",
+        "title",
+        "summary",
+        "category",
+        "severity",
+        "tlp",
+        "organizationId",
+        "threatActor",
+        "affectedSectors",
+        "indicators",
+        "referenceUrl",
+        "cveId",
+        "cvssScore",
+        "publishedAt",
+        "isActive"
+      ]
+    },
+    {
+      "name": "threatIntel.feed",
+      "type": "query",
+      "hasInput": true,
+      "inputKeys": ["severity", "category", "limit"]
+    },
+    {
+      "name": "threatIntel.get",
+      "type": "query",
+      "hasInput": true,
+      "inputKeys": ["id"]
+    },
+    {
+      "name": "vendor.assess",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": ["vendorId"]
+    },
+    {
+      "name": "vendor.assessDraft",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": [
+        "vendorName",
+        "vendorDescription",
+        "industry",
+        "businessRegistrationNumber",
+        "headquartersLocation",
+        "primaryContactName",
+        "primaryContactEmail",
+        "primaryContactRole",
+        "primaryContactPhone",
+        "serviceType",
+        "serviceScope",
+        "hostingEnvironment",
+        "cloudProviders",
+        "operatingCountries",
+        "dataLocations",
+        "regulatoryJurisdictions",
+        "certifications",
+        "dataProcessingActivities",
+        "criticalityLevel",
+        "riskTier",
+        "thirdPartyDependencies",
+        "fourthPartyDependencies",
+        "techStackComponents"
+      ]
+    },
+    {
+      "name": "vendor.bulkAssess",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": ["vendorIds"]
+    },
+    {
+      "name": "vendor.create",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": [
+        "vendorName",
+        "vendorDescription",
+        "industry",
+        "businessRegistrationNumber",
+        "headquartersLocation",
+        "primaryContactName",
+        "primaryContactEmail",
+        "primaryContactRole",
+        "primaryContactPhone",
+        "serviceType",
+        "serviceScope",
+        "hostingEnvironment",
+        "cloudProviders",
+        "operatingCountries",
+        "dataLocations",
+        "regulatoryJurisdictions",
+        "certifications",
+        "dataProcessingActivities",
+        "criticalityLevel",
+        "riskTier",
+        "thirdPartyDependencies",
+        "fourthPartyDependencies",
+        "techStackComponents"
+      ]
+    },
+    {
+      "name": "vendor.dataFlow",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "vendor.delete",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": ["vendorId"]
+    },
+    {
+      "name": "vendor.gapSummary",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "vendor.getDetail",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "vendor.list",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "vendor.patch",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": [
+        "vendorId",
+        "vendorName",
+        "vendorDescription",
+        "criticalityLevel",
+        "riskTier",
+        "primaryContactName",
+        "primaryContactEmail",
+        "primaryContactRole",
+        "primaryContactPhone"
+      ]
+    },
+    {
+      "name": "vendor.report",
+      "type": "mutation",
+      "hasInput": true,
+      "inputKeys": ["vendorId", "format"]
+    },
+    {
+      "name": "vendorCompliance.list",
+      "type": "query",
+      "hasInput": false,
+      "inputKeys": []
+    },
+    {
+      "name": "vendorCompliance.profile",
+      "type": "query",
+      "hasInput": true,
+      "inputKeys": ["vendorId"]
+    }
+  ]
+}

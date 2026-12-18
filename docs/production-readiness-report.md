@@ -318,6 +318,18 @@ docs/ops and build tooling, followed by targeted fixes and full local verificati
   login; Founders console uses logical/RTL-aware properties and honours locale
   direction; corrected design-system header and docs-subdomain status.
 
+**Third hardening batch (same engagement)**
+
+- Validated Express admin JSON bodies with Zod and constrained the role-change
+  endpoint to the `PLATFORM_ROLES` enum (admin-dashboard router).
+- Unified the password-reset response (no `otpMessage` differential) to prevent
+  account enumeration.
+- Applied logical/RTL utilities across customer pages and UI primitives
+  (`table`, `field`, `toggle-group`, `dropdown-menu`, PolicyManager,
+  AuditSchedule, AssetInventory, DocsPortal, DJACHero, `.container`).
+- Added `scripts/generate-api-index.ts` + `pnpm api:index`, generating
+  `docs/api-index.json` (263 procedures) linked from `docs/api.md`.
+
 ### Remaining risks / recommended infra actions (not changed here)
 
 - **Rate-limit IP trust:** `getClientIp` trusts forwarding headers; behind a
@@ -333,11 +345,13 @@ docs/ops and build tooling, followed by targeted fixes and full local verificati
   existing drill covers the JSON snapshot only.
 - **Express admin route input validation:** several raw `req.body` handlers
   should be moved to shared Zod schemas; role updates already restrict values.
-- **RTL:** the Founders console is fixed; partial physical-property usage
-  remains in several customer pages — migrate to logical utilities incrementally.
+- **RTL:** major hot spots migrated; run a visual RTL pass on remaining
+  low-traffic pages for any residual physical utilities.
 - **Assessment findings translation:** `VendorAssessment` finding strings are
   translated for ar/zh only; fr/es/de/ja/ko/pt fall back to English (content
   task, not a code blocker).
-- **DB indexes:** many indexes exist only in SQL migrations, not in
-  `drizzle/schema.ts`; keep schema/migrations in sync before `drizzle-kit push`.
-- **OpenAPI spec** for hand-maintained `docs/api.md` not yet generated.
+- **DB indexes:** ~48 indexes exist in SQL migrations but only 6 in
+  `drizzle/schema.ts`; reconcile schema/migrations before `drizzle-kit push`.
+- **Full OpenAPI schemas:** `docs/api-index.json` now provides a generated
+  procedure index; full per-procedure OpenAPI schemas/examples remain a future
+  enhancement.

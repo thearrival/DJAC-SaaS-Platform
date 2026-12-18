@@ -2384,7 +2384,7 @@ export default function DocsPortal() {
                   className={`djac-docs-palette-item ${active ? "djac-docs-palette-item-active" : ""}`}
                 >
                   <SecIcon className="h-4 w-4 text-primary shrink-0" />
-                  <div className="min-w-0 flex-1 text-left">
+                  <div className="min-w-0 flex-1 text-start">
                     <div className="text-sm truncate">
                       {highlightMatch(r.page.title, paletteQuery)}
                     </div>
@@ -2837,9 +2837,9 @@ export default function DocsPortal() {
                   placeholder={ui.search_placeholder}
                   value={searchQuery}
                   onChange={e => setSearchQuery(e.target.value)}
-                  className="pl-8 h-8 text-xs"
+                  className="ps-8 h-8 text-xs"
                 />
-                <kbd className="absolute right-2 top-1.5 px-1.5 py-0.5 rounded text-[10px] font-mono text-muted-foreground bg-muted border hidden sm:block">
+                <kbd className="absolute end-2 top-1.5 px-1.5 py-0.5 rounded text-[10px] font-mono text-muted-foreground bg-muted border hidden sm:block">
                   ⌘K
                 </kbd>
               </div>
@@ -3446,8 +3446,8 @@ export default function DocsPortal() {
                                 .getElementById(entry.id)
                                 ?.scrollIntoView({ behavior: "smooth" });
                             }}
-                            className={`block text-xs py-1 transition-colors border-l-2 ${
-                              entry.level === 3 ? "pl-3" : "pl-6"
+                            className={`block text-xs py-1 transition-colors border-s-2 ${
+                              entry.level === 3 ? "ps-3" : "ps-6"
                             } ${
                               activeTocId === entry.id
                                 ? "text-primary border-primary font-medium"
@@ -3635,7 +3635,7 @@ export default function DocsPortal() {
                     onClick={() =>
                       navigateToPage(nextPage!.sectionId, nextPage!.pageId)
                     }
-                    className="flex items-start gap-2 p-3 rounded-lg border hover:border-primary/40 hover:bg-accent transition-all text-right group flex-1 min-w-0 justify-end"
+                    className="flex items-start gap-2 p-3 rounded-lg border hover:border-primary/40 hover:bg-accent transition-all text-end group flex-1 min-w-0 justify-end"
                   >
                     <div className="min-w-0">
                       <div className="text-xs text-muted-foreground mb-0.5">

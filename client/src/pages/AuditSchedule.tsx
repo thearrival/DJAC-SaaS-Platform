@@ -124,10 +124,10 @@ const STATUS_COLORS: Record<AuditStatus, string> = {
 };
 
 const TYPE_BORDERS: Record<AuditType, string> = {
-  internal: "border-l-blue-400",
-  external: "border-l-purple-400",
-  regulatory: "border-l-orange-400",
-  certification: "border-l-emerald-400",
+  internal: "border-s-blue-400",
+  external: "border-s-purple-400",
+  regulatory: "border-s-orange-400",
+  certification: "border-s-emerald-400",
 };
 
 // ─── Utility ──────────────────────────────────────────────────────────────────
@@ -543,7 +543,7 @@ export default function AuditSchedule() {
             const typeBorder =
               TYPE_BORDERS[(a.auditType ?? "internal") as AuditType];
             return (
-              <Card key={a.id} className={`border-l-4 ${typeBorder}`}>
+              <Card key={a.id} className={`border-s-4 ${typeBorder}`}>
                 <CardContent className="pt-4 pb-4 px-5">
                   <div className="flex items-start justify-between gap-3 flex-wrap">
                     <div className="flex-1 min-w-0 space-y-1.5">

@@ -436,25 +436,25 @@ export default function AssetInventory() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="text-xs text-zinc-500 uppercase border-b border-zinc-800">
-                    <th className="text-left py-2 pr-4 font-medium">
+                    <th className="text-start py-2 pe-4 font-medium">
                       {t("assetInventory.col.asset", "Asset")}
                     </th>
-                    <th className="text-left py-2 pr-4 font-medium">
+                    <th className="text-start py-2 pe-4 font-medium">
                       {t("assetInventory.col.type", "Type")}
                     </th>
-                    <th className="text-left py-2 pr-4 font-medium">
+                    <th className="text-start py-2 pe-4 font-medium">
                       {t("assetInventory.col.owner", "Owner")}
                     </th>
-                    <th className="text-left py-2 pr-4 font-medium">
+                    <th className="text-start py-2 pe-4 font-medium">
                       {t("assetInventory.col.criticality", "Criticality")}
                     </th>
-                    <th className="text-left py-2 pr-4 font-medium">
+                    <th className="text-start py-2 pe-4 font-medium">
                       {t("assetInventory.col.exposure", "Exposure")}
                     </th>
-                    <th className="text-right py-2 pr-4 font-medium">
+                    <th className="text-end py-2 pe-4 font-medium">
                       {t("assetInventory.col.risk", "Risk")}
                     </th>
-                    <th className="text-right py-2 font-medium">
+                    <th className="text-end py-2 font-medium">
                       {t("assetInventory.col.actions", "Actions")}
                     </th>
                   </tr>

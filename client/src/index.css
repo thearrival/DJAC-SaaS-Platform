@@ -328,11 +328,8 @@
    */
   .container {
     width: 100%;
-    margin-left: auto;
-    margin-right: auto;
-    padding-left: 1rem;
-    /* 16px - mobile padding */
-    padding-right: 1rem;
+    margin-inline: auto;
+    padding-inline: 1rem; /* 16px - mobile padding */
   }
 
   /* NOTE: removed broad .flex override — it collapsed sidebar groups and flex containers.
@@ -340,19 +337,14 @@
 
   @media (min-width: 640px) {
     .container {
-      padding-left: 1.5rem;
-      /* 24px - tablet padding */
-      padding-right: 1.5rem;
+      padding-inline: 1.5rem; /* 24px - tablet padding */
     }
   }
 
   @media (min-width: 1024px) {
     .container {
-      padding-left: 2rem;
-      /* 32px - desktop padding */
-      padding-right: 2rem;
-      max-width: 1280px;
-      /* Standard content width */
+      padding-inline: 2rem; /* 32px - desktop padding */
+      max-width: 1280px; /* Standard content width */
     }
   }
 
