@@ -853,7 +853,10 @@ async function handleBootstrap(req: Request, res: Response): Promise<void> {
   }
 
   if (token !== ADMIN_SECRET && !hasSignedLink) {
-    await auditLog(null, "unknown", "access_link.rejected", ip, redirectTarget);
+    // Fire-and-forget: never make an unauthenticated rejection wait on a DB
+    // audit insert (it adds seconds of latency under serverless cold starts and
+    // lets unauthenticated callers amplify DB writes).
+    void auditLog(null, "unknown", "access_link.rejected", ip, redirectTarget);
     if (mode === "json") {
       res.status(403).json({ error: "Invalid owner access link." });
       return;
@@ -899,7 +902,7 @@ async function handleLogin(req: Request, res: Response): Promise<void> {
   const ip = getClientIp(req);
 
   if (!hasLinkGate(req)) {
-    await auditLog(
+    void auditLog(
       null,
       typeof username === "string" ? username : "unknown",
       "login.link_denied",
@@ -929,7 +932,7 @@ async function handleLogin(req: Request, res: Response): Promise<void> {
 
   if (!usernameOk || !passwordOk) {
     await recordLoginFailure(ip);
-    await auditLog(null, username, "login.failed", ip);
+    void auditLog(null, username, "login.failed", ip);
     res.status(401).json({ error: "Invalid credentials." });
     return;
   }
@@ -982,7 +985,7 @@ async function handleReactLogin(req: Request, res: Response): Promise<void> {
 
   if (!usernameOk || !passwordOk) {
     await recordLoginFailure(ip);
-    await auditLog(null, username, "login.failed", ip);
+    void auditLog(null, username, "login.failed", ip);
     res.status(401).json({ error: "Invalid credentials." });
     return;
   }

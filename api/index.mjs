@@ -39596,7 +39596,7 @@ async function handleBootstrap(req, res) {
     return;
   }
   if (token !== ADMIN_SECRET && !hasSignedLink) {
-    await auditLog(null, "unknown", "access_link.rejected", ip, redirectTarget);
+    void auditLog(null, "unknown", "access_link.rejected", ip, redirectTarget);
     if (mode === "json") {
       res.status(403).json({ error: "Invalid owner access link." });
       return;
@@ -39637,7 +39637,7 @@ async function handleLogin(req, res) {
   const { username, password } = req.body ?? {};
   const ip = getClientIp5(req);
   if (!hasLinkGate(req)) {
-    await auditLog(
+    void auditLog(
       null,
       typeof username === "string" ? username : "unknown",
       "login.link_denied",
@@ -39661,7 +39661,7 @@ async function handleLogin(req, res) {
   const passwordOk = usernameOk && await verifyAdminPassword(password);
   if (!usernameOk || !passwordOk) {
     await recordLoginFailure(ip);
-    await auditLog(null, username, "login.failed", ip);
+    void auditLog(null, username, "login.failed", ip);
     res.status(401).json({ error: "Invalid credentials." });
     return;
   }
@@ -39693,7 +39693,7 @@ async function handleReactLogin(req, res) {
   const passwordOk = usernameOk && await verifyAdminPassword(password);
   if (!usernameOk || !passwordOk) {
     await recordLoginFailure(ip);
-    await auditLog(null, username, "login.failed", ip);
+    void auditLog(null, username, "login.failed", ip);
     res.status(401).json({ error: "Invalid credentials." });
     return;
   }

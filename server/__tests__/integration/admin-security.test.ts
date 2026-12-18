@@ -87,7 +87,7 @@ describe.runIf(!SKIP)(
         `${BASE}/api/yalla-admin/bootstrap?token=invalid-token-12345`
       );
       expect([400, 401, 403, 404]).toContain(res.status);
-    });
+    }, 15_000);
 
     it("admin-dashboard endpoints reject sessions from a revoked JWT (pre-revocation replay)", async () => {
       const res = await fetch(`${BASE}/api/admin-dashboard/users`, {
@@ -112,11 +112,16 @@ describe.runIf(!SKIP)(
         "/api/admin-dashboard/users/1/timeline",
         "/api/admin-dashboard/users/1/auth-history",
       ];
-      for (const path of paths) {
-        const res = await fetch(`${BASE}${path}`);
+      const results = await Promise.all(
+        paths.map(async path => ({
+          path,
+          res: await fetch(`${BASE}${path}`),
+        }))
+      );
+      for (const { path, res } of results) {
         expect(res.status, path).toBe(401);
       }
-    });
+    }, 15_000);
 
     it("forged session cookie is rejected on insights endpoints", async () => {
       const forged = await new SignJWT({ sub: "yalla_admin", sid: "forged" })

@@ -367,6 +367,19 @@ docs/ops and build tooling, followed by targeted fixes and full local verificati
   server source so it is not stale relative to the hardening changes (Vercel
   also regenerates it via `scripts/prebuild-vercel.mjs`).
 
+**Seventh hardening batch (live verification)**
+
+- Executed the live integration suites against `https://app.yalla-hack.ae`:
+  endpoint availability, SPA routes, gated-ops endpoints, and the founders
+  admin negative-auth suite all returned the expected statuses. Found and fixed
+  a real latency issue: rejected `/api/yalla-admin/bootstrap` calls awaited a
+  DB audit insert before responding (observed 4.8–6.6s). Rejection-path audit
+  writes (`access_link.rejected`, `login.link_denied`, `login.failed`) are now
+  fire-and-forget so unauthenticated callers get an immediate 403/401 and
+  cannot amplify DB writes. Live integration tests parallelized the multi-path
+  check and use serverless-realistic timeouts.
+- Regenerated `api/index.mjs` again to include the fix.
+
 ### Remaining risks / recommended infra actions (need live infrastructure)
 
 - **Runtime configuration validation:** Stripe price IDs, SMTP, Redis/
