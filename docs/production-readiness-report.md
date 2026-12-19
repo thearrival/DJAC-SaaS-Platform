@@ -410,6 +410,23 @@ docs/ops and build tooling, followed by targeted fixes and full local verificati
   tests added. Run `pnpm seed:compliance` with `DATABASE_URL` to persist the
   expanded corpus into the DB.
 
+**Ninth hardening batch (accessibility + market-readiness copy)**
+
+- Ran the accessibility gate against live public pages (login/signup/pricing/
+  privacy/terms): all pass with 0 critical/serious axe violations.
+- Audited authenticated `/pro-intelligence` with axe in light/dark desktop and
+  light/RTL mobile; fixed all findings → **0 violations in all four modes**:
+  - Light-mode accent contrast in RegulatoryPulseMatrix and
+    AIOrchestrationFeed; darker pulse-feed status badges.
+  - Removed `maximum-scale=1` from the viewport meta (zoom/accessibility).
+  - Notification bell badge uses darker red + logical positioning, and its
+    accessible name now includes the unread count; locale switcher accessible
+    name includes visible label; globe "Report" button label matches visible
+    text in RTL; trial "Upgrade Now" contrast fixed.
+- `getComplianceComparison` now merges unseeded reference frameworks/controls.
+- Updated market-facing docs/README/index.html/meta numbers to 31
+  jurisdictions, 108 framework packs, 56 control-level frameworks.
+
 ### Remaining risks / recommended infra actions (need live infrastructure)
 
 - **Runtime configuration validation:** Stripe price IDs, SMTP, Redis/

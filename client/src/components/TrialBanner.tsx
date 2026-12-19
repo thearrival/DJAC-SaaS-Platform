@@ -95,8 +95,10 @@ export default function TrialBanner() {
       <div className="flex items-center gap-2 shrink-0">
         <Link
           href="/pricing"
-          className="rounded-lg px-3 py-1.5 text-xs font-bold transition-opacity hover:opacity-80 text-black"
-          style={{ background: accentColor }}
+          className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-opacity hover:opacity-80 ${
+            isExpired ? "text-white" : "text-black"
+          }`}
+          style={{ background: isExpired ? "#b91c1c" : accentColor }}
         >
           {t("trial.bannerCta", "Upgrade Now")}
         </Link>

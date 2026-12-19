@@ -2,11 +2,11 @@
 
 **Powering yalla-hack.ae — The Advanced Compliance Platform**
 
-A production-ready, multi-tenant compliance management SaaS platform tailored for organizations operating across **28 jurisdictions** and **9 supported languages**.
+A production-ready, multi-tenant compliance management SaaS platform tailored for organizations operating across **31 jurisdictions** and **9 supported languages**.
 
 ## Overview
 
-DJAC provides comprehensive compliance management including framework mapping, AI-powered risk assessment, vendor management, continuous threat monitoring, and automated reporting. The platform supports **9 languages** (English, Arabic, Chinese, French, Spanish, German, Japanese, Korean, Portuguese) and **28 jurisdictions** with localized compliance frameworks.
+DJAC provides comprehensive compliance management including framework mapping, AI-powered risk assessment, vendor management, continuous threat monitoring, and automated reporting. The platform supports **9 languages** (English, Arabic, Chinese, French, Spanish, German, Japanese, Korean, Portuguese) and **31 jurisdictions** (108 framework packs, 56 control-level frameworks) with localized compliance frameworks.
 
 **Powering yalla-hack.ae:** The platform backend administers the yalla-hack founders and compliance portal at `/yalla-hack-owners-console`.
 

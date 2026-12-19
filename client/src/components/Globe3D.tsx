@@ -1259,7 +1259,7 @@ export function Globe3D({
       <button
         type="button"
         onClick={downloadReport}
-        aria-label={t("globe.downloadReport", "Download one-page report")}
+        aria-label={`${t("globe.downloadReport", "Download one-page report")} · Report`}
         style={{
           position: "absolute",
           right: 8,

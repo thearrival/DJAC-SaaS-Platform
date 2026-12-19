@@ -305,11 +305,15 @@ export function NotificationCenter() {
           variant="ghost"
           size="icon"
           className="relative h-8 w-8 shrink-0"
-          aria-label={t("notif.bellLabel", "Notifications")}
+          aria-label={
+            unreadCount > 0
+              ? `${unreadCount > 9 ? "9+" : unreadCount} ${t("notif.bellLabel", "Notifications")}`
+              : t("notif.bellLabel", "Notifications")
+          }
         >
           <Bell className="h-4 w-4" />
           {unreadCount > 0 && (
-            <span className="absolute -right-0.5 -top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[9px] font-bold leading-none text-white">
+            <span className="absolute -end-0.5 -top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-red-600 text-[9px] font-bold leading-none text-white">
               {unreadCount > 9 ? "9+" : unreadCount}
             </span>
           )}

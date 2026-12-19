@@ -222,19 +222,19 @@ function MiniGauge({
 function RiskBadge({ level, isDark }: { level: string; isDark: boolean }) {
   const colorMap: Record<string, [string, string]> = {
     low: [
-      isDark ? "#10b981" : "#10b981",
+      isDark ? "#10b981" : "#047857",
       isDark ? "rgba(1,255,127,0.12)" : "rgba(22,163,74,0.1)",
     ],
     medium: [
-      isDark ? "#f59e0b" : "#f59e0b",
+      isDark ? "#f59e0b" : "#b45309",
       isDark ? "rgba(255,214,0,0.12)" : "rgba(217,119,6,0.1)",
     ],
     high: [
-      isDark ? "#f59e0b" : "#f59e0b",
+      isDark ? "#f59e0b" : "#b45309",
       isDark ? "rgba(255,107,43,0.12)" : "rgba(234,88,12,0.1)",
     ],
     critical: [
-      isDark ? "#ef4444" : "#ef4444",
+      isDark ? "#ef4444" : "#b91c1c",
       isDark ? "rgba(255,23,68,0.12)" : "rgba(220,38,38,0.1)",
     ],
   };
@@ -282,12 +282,12 @@ export const AIOrchestrationFeed = memo(function AIOrchestrationFeed() {
 
   const C = useMemo(
     () => ({
-      cyan: isDark ? "#00d2ff" : "#00d2ff",
-      green: isDark ? "#10b981" : "#10b981",
-      red: isDark ? "#ef4444" : "#ef4444",
-      orange: isDark ? "#f59e0b" : "#f59e0b",
-      yellow: isDark ? "#f59e0b" : "#f59e0b",
-      purple: isDark ? "#d900ff" : "#d900ff",
+      cyan: isDark ? "#00d2ff" : "#0369a1",
+      green: isDark ? "#10b981" : "#047857",
+      red: isDark ? "#ef4444" : "#b91c1c",
+      orange: isDark ? "#f59e0b" : "#b45309",
+      yellow: isDark ? "#f59e0b" : "#a16207",
+      purple: isDark ? "#d900ff" : "#7e22ce",
     }),
     [isDark]
   );
@@ -540,12 +540,12 @@ export const AIOrchestrationFeed = memo(function AIOrchestrationFeed() {
           />
           <MiniGauge
             value={assessment.jurisdictionScores?.china ?? 0}
-            color={isDark ? "#f59e0b" : "#f59e0b"}
+            color={isDark ? "#f59e0b" : "#b45309"}
             label={`${t("assessmentHistory.scoreRegion1", "APAC")} (PIPL)`}
           />
           <MiniGauge
             value={assessment.jurisdictionScores?.saudiArabia ?? 0}
-            color={isDark ? "#f59e0b" : "#f59e0b"}
+            color={isDark ? "#f59e0b" : "#b45309"}
             label={`${t("assessmentHistory.scoreRegion2", "EMEA")} (PDPL)`}
           />
           {/* Additional global jurisdiction gauges — up to 4 below-threshold scores */}
@@ -564,10 +564,16 @@ export const AIOrchestrationFeed = memo(function AIOrchestrationFeed() {
                 value={score as number}
                 color={
                   (score as number) >= 85
-                    ? "#10b981"
+                    ? isDark
+                      ? "#10b981"
+                      : "#047857"
                     : (score as number) >= 65
-                      ? "#f59e0b"
-                      : "#ef4444"
+                      ? isDark
+                        ? "#f59e0b"
+                        : "#b45309"
+                      : isDark
+                        ? "#ef4444"
+                        : "#b91c1c"
                 }
                 label={GLOBAL_SCORE_LABELS[key]}
               />

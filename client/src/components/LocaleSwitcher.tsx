@@ -31,6 +31,9 @@ export function LocaleSwitcher() {
   const isMobile = useIsMobile();
   const activeLocale =
     LOCALES.find(item => item.value === locale) ?? LOCALES[0];
+  const visibleLanguageLabel = isMobile
+    ? activeLocale.short
+    : activeLocale.label;
 
   return (
     <DropdownMenu>
@@ -38,14 +41,12 @@ export function LocaleSwitcher() {
         <button
           type="button"
           className="djac-locale-switcher inline-flex h-9 max-w-full items-center gap-2 rounded-md border border-border bg-card px-2.5 text-xs font-medium text-foreground shadow-sm transition-colors hover:bg-accent"
-          aria-label={`Selected language: ${activeLocale.label}`}
+          aria-label={`${visibleLanguageLabel} — ${activeLocale.label} (selected language)`}
           title={activeLocale.label}
         >
           <Languages className="h-3.5 w-3.5 text-muted-foreground" />
           <span className="text-sm leading-none">{activeLocale.flag}</span>
-          <span className="max-w-[7rem] truncate">
-            {isMobile ? activeLocale.short : activeLocale.label}
-          </span>
+          <span className="max-w-[7rem] truncate">{visibleLanguageLabel}</span>
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-[11rem]">

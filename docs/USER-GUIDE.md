@@ -48,7 +48,7 @@
 
 | Capability             | What you get                                                                                                                              |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| **Framework registry** | 107 framework packs across 7 regions; 46 frameworks with full control-level detail in the database                                        |
+| **Framework registry** | 108 framework packs across 7 regions; 56 frameworks with full control-level detail in the database                                        |
 | **Jurisdictions**      | 31 supported jurisdictions, from China & Saudi Arabia to Brazil, India, Nigeria and Vietnam                                               |
 | **Conflict detection** | Framework↔framework relationships typed as `overlap`, `conflict`, `harmonization`, `coordination`, `gap`, `dependency`                    |
 | **Simulation engine**  | Deterministic readiness / gap / cost / cross-border scenario modeling with per-framework maturity scores                                  |
@@ -266,7 +266,7 @@ Browse and search the full framework catalog.
 - **KPIs:** Regions · Jurisdictions · Frameworks · Categories · Authorities
 - Jump-off links to Industry Editions and AI Agents
 
-**Registry scope (107 framework packs):**
+**Registry scope (108 framework packs):**
 
 | Region                 | Examples                                                                                                                                                                                                                                                  |
 | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -968,7 +968,7 @@ A: No. DJAC produces compliance intelligence. For legal advice, use **Client Wor
 A: No. Scores are deterministic estimates from framework base scores plus industry/size modifiers — useful for planning, not certification.
 
 **Q: Which frameworks are deepest?**
-A: 46 frameworks have full control-level data in the database (China: PIPL, CSL, DSL, MLPS2, NDSM, CIIP, VULN, CBDT; Saudi: PDPL, NCA baseline, M/117, ECC-1:2018, CCC-2:2024, CSCC-1, OTCC-1, DCC-1, TCC-1; plus UAE PDPL, GDPR, DORA, EU AI Act, CCPA, SOC 2, NIST CSF 2.0, HIPAA, PCI DSS, LGPD, ISO 27001/27701, UK-GDPR, PIPEDA and 17 national privacy laws).
+A: 56 frameworks have full control-level data in the database (China: PIPL, CSL, DSL, MLPS2, NDSM, CIIP, VULN, CBDT; Saudi: PDPL, NCA baseline, M/117, ECC-1:2018, CCC-2:2024, CSCC-1, OTCC-1, DCC-1, TCC-1; plus UAE PDPL, GDPR, DORA, EU AI Act, CCPA, SOC 2, NIST CSF 2.0, HIPAA, PCI DSS, LGPD, ISO 27001/27701, UK-GDPR, PIPEDA, 17 national privacy laws, and Qatar, Bahrain, Oman, Kuwait, Egypt and Jordan frameworks).
 
 **Q: How often does regulatory data update?**
 A: The regulatory change feed is maintained continuously; scheduled jobs run daily at **06:00 UTC** (deadlines) and **08:00 UTC** (trial reminders).

@@ -676,6 +676,29 @@ export async function getComplianceComparison(
       allFrameworkRows = await db.select().from(frameworks);
       allControlRows = await db.select().from(complianceControls);
       allRelationshipRows = await db.select().from(frameworkRelationships);
+
+      // Merge reference frameworks/controls added since the last DB reseed so
+      // comparisons work for newly added frameworks/controls too.
+      if (allFrameworkRows.length > 0 && allRelationshipRows.length > 0) {
+        const fallback = await loadFallbackData();
+        const haveFwCodes = new Set(allFrameworkRows.map(f => f.code));
+        const missingFw = fallback.frameworks.filter(
+          f => !haveFwCodes.has(f.code)
+        );
+        if (missingFw.length > 0) {
+          allFrameworkRows = [...allFrameworkRows, ...missingFw];
+        }
+        const controlFrameworkIds = new Set(
+          allControlRows.map(c => c.frameworkId)
+        );
+        const missingControls = fallback.controls.filter(c => {
+          const newFramework = missingFw.some(f => f.id === c.frameworkId);
+          return newFramework || !controlFrameworkIds.has(c.frameworkId);
+        });
+        if (missingControls.length > 0) {
+          allControlRows = [...allControlRows, ...missingControls];
+        }
+      }
     }
 
     if (

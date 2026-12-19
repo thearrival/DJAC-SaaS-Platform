@@ -5,7 +5,8 @@
  * Usage: node scripts/seed-compliance.mjs
  *
  * This script runs outside the Vercel function timeout (60s) so it can
- * handle all 46 frameworks and 97 control definitions in a single batch.
+ * handle all reference framework, control and relationship definitions in a
+ * single idempotent batch (upserts frameworks, skips existing controls/links).
  *
  * Prerequisites: DATABASE_URL environment variable must be set.
  */
