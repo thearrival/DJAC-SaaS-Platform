@@ -36,7 +36,7 @@ import { ensureMigrated } from "./auto-migrate";
 import { runDatabaseBackup } from "./backup";
 import { ENV } from "./env";
 import { parsedEnv } from "../services/config-schema";
-import { closeDbPool, getDbPoolStats } from "../db";
+import { closeDbPool, getDb, getDbPoolStats } from "../db";
 import { nanoid } from "nanoid";
 import { isAuthProcedureRequest } from "./auth-rate-limit";
 import {
@@ -476,6 +476,39 @@ export async function createApp() {
   app.get("/readyz", sendReadiness);
   app.get("/api/readiness", sendReadiness);
   app.get("/api/readyz", sendReadiness);
+
+  // Build/runtime status endpoint (mirrors the Vercel serverless handler so
+  // local/dev and production expose the same /api/status contract).
+  app.get("/api/status", async (_req: Request, res: Response) => {
+    res.setHeader("Cache-Control", "no-store");
+    try {
+      const db = await getDb();
+      const commitSha =
+        process.env.VERCEL_GIT_COMMIT_SHA ?? process.env.GIT_COMMIT ?? null;
+      res.json({
+        ok: true,
+        status: "healthy",
+        timestamp: new Date().toISOString(),
+        service: "djac-tool",
+        node: process.version,
+        uptime: process.uptime(),
+        dbConnected: !!db,
+        env: ENV.isProduction
+          ? "production"
+          : ENV.isDevelopment
+            ? "development"
+            : "test",
+        commit: commitSha,
+        version:
+          process.env.APP_VERSION ??
+          (commitSha ? commitSha.slice(0, 7) : "dev"),
+      });
+    } catch (e) {
+      res
+        .status(500)
+        .json({ ok: false, error: e instanceof Error ? e.message : String(e) });
+    }
+  });
 
   // ─── Client error telemetry ───────────────────────────────────────────────
   // The client ErrorBoundary reports crashes here so a failure that only shows

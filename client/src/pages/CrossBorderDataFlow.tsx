@@ -58,6 +58,42 @@ export default function CrossBorderDataFlow() {
   const matrix = matrixQ.data ?? [];
   const jurisdictions = jurisdictionsQ.data ?? [];
 
+  // All hooks must run before any early return so the hook order stays stable
+  // across loading → loaded transitions.
+  const filteredMatrix = useMemo(() => {
+    return matrix.filter(row => {
+      if (sourceFilter !== "all" && row.source !== sourceFilter) return false;
+      if (targetFilter !== "all" && row.target !== targetFilter) return false;
+      if (riskFilter !== "all" && row.riskLevel !== riskFilter) return false;
+      return true;
+    });
+  }, [matrix, sourceFilter, targetFilter, riskFilter]);
+
+  const { data: routeDetail, isLoading: routeLoading } =
+    trpc.crossBorderFlow.analyzeRoute.useQuery(
+      { source: selectedSource, target: selectedTarget },
+      { enabled: !!selectedSource && !!selectedTarget }
+    );
+
+  const riskMatrix = useMemo(() => {
+    const jurs = jurisdictions;
+    const map: Record<string, Record<string, string>> = {};
+    for (const s of jurs) {
+      map[s] = {};
+      for (const t of jurs) {
+        if (s === t) {
+          map[s][t] = "same";
+          continue;
+        }
+        const row = matrix.find(r => r.source === s && r.target === t);
+        map[s][t] = row?.riskLevel ?? "unknown";
+      }
+    }
+    return { jurs, map };
+  }, [matrix, jurisdictions]);
+
+  const jurs10 = riskMatrix.jurs.slice(0, 10);
+
   if (isLoading) {
     return (
       <div className="p-4 md:p-6 space-y-6 max-w-7xl mx-auto">
@@ -100,40 +136,6 @@ export default function CrossBorderDataFlow() {
       </div>
     );
   }
-
-  const filteredMatrix = useMemo(() => {
-    return matrix.filter(row => {
-      if (sourceFilter !== "all" && row.source !== sourceFilter) return false;
-      if (targetFilter !== "all" && row.target !== targetFilter) return false;
-      if (riskFilter !== "all" && row.riskLevel !== riskFilter) return false;
-      return true;
-    });
-  }, [matrix, sourceFilter, targetFilter, riskFilter]);
-
-  const { data: routeDetail, isLoading: routeLoading } =
-    trpc.crossBorderFlow.analyzeRoute.useQuery(
-      { source: selectedSource, target: selectedTarget },
-      { enabled: !!selectedSource && !!selectedTarget }
-    );
-
-  const riskMatrix = useMemo(() => {
-    const jurs = jurisdictions;
-    const map: Record<string, Record<string, string>> = {};
-    for (const s of jurs) {
-      map[s] = {};
-      for (const t of jurs) {
-        if (s === t) {
-          map[s][t] = "same";
-          continue;
-        }
-        const row = matrix.find(r => r.source === s && r.target === t);
-        map[s][t] = row?.riskLevel ?? "unknown";
-      }
-    }
-    return { jurs, map };
-  }, [matrix, jurisdictions]);
-
-  const jurs10 = riskMatrix.jurs.slice(0, 10);
 
   return (
     <div className="p-4 md:p-6 space-y-6 max-w-7xl mx-auto">

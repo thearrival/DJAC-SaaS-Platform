@@ -16032,7 +16032,7 @@ var INLINE_SCRIPT_HASHES = [
   "'sha256-b8HHhxgpPQOBt+YfV7Dng67nVx5OD/mMCc1ccB3kgZc='",
   "'sha256-K9Pxi9uJDKUL7vdKcTh14CF2I8fIvfQiH0BoH/Hec6U='",
   "'sha256-3HOZD86+Qs+PZBFyeafbkeALcAvCkuCxNeWP0DMM80k='",
-  "'sha256-iqo2FjLo6RiAmUfcCHtPr8Vaz7aivy3B2kxRhSPOess='"
+  "'sha256-heHsSBUc7Mr6ujsEWjdZV98dzbMROELWzxjHF2Xo6cc='"
 ];
 var FORGE_HOST = "https://forge.butterfly-effect.dev";
 function buildCsp(isProduction) {
@@ -43497,6 +43497,27 @@ async function createApp() {
   app.get("/readyz", sendReadiness);
   app.get("/api/readiness", sendReadiness);
   app.get("/api/readyz", sendReadiness);
+  app.get("/api/status", async (_req, res) => {
+    res.setHeader("Cache-Control", "no-store");
+    try {
+      const db = await getDb();
+      const commitSha = process.env.VERCEL_GIT_COMMIT_SHA ?? process.env.GIT_COMMIT ?? null;
+      res.json({
+        ok: true,
+        status: "healthy",
+        timestamp: (/* @__PURE__ */ new Date()).toISOString(),
+        service: "djac-tool",
+        node: process.version,
+        uptime: process.uptime(),
+        dbConnected: !!db,
+        env: ENV.isProduction ? "production" : ENV.isDevelopment ? "development" : "test",
+        commit: commitSha,
+        version: process.env.APP_VERSION ?? (commitSha ? commitSha.slice(0, 7) : "dev")
+      });
+    } catch (e) {
+      res.status(500).json({ ok: false, error: e instanceof Error ? e.message : String(e) });
+    }
+  });
   app.post("/api/client-error", async (req, res) => {
     try {
       const ip = req.ip || req.socket.remoteAddress || "unknown";

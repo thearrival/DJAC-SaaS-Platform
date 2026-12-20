@@ -87,7 +87,7 @@ const INLINE_SCRIPT_HASHES = [
   "'sha256-b8HHhxgpPQOBt+YfV7Dng67nVx5OD/mMCc1ccB3kgZc='",
   "'sha256-K9Pxi9uJDKUL7vdKcTh14CF2I8fIvfQiH0BoH/Hec6U='",
   "'sha256-3HOZD86+Qs+PZBFyeafbkeALcAvCkuCxNeWP0DMM80k='",
-  "'sha256-iqo2FjLo6RiAmUfcCHtPr8Vaz7aivy3B2kxRhSPOess='",
+  "'sha256-heHsSBUc7Mr6ujsEWjdZV98dzbMROELWzxjHF2Xo6cc='",
 ];
 
 const FORGE_HOST = "https://forge.butterfly-effect.dev";

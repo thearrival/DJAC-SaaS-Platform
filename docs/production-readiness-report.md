@@ -427,6 +427,18 @@ docs/ops and build tooling, followed by targeted fixes and full local verificati
 - Updated market-facing docs/README/index.html/meta numbers to 31
   jurisdictions, 108 framework packs, 56 control-level frameworks.
 
+**Tenth hardening batch (authenticated route sweep)**
+
+- Swept 54 authenticated routes locally (dev bypass): fixed a React
+  Rules-of-Hooks violation on `/cross-border-data-flow` (hooks called after
+  conditional early returns), added `/api/status` to the Express server for
+  parity with the Vercel handler (previously `/operations` logged a 404 in dev),
+  and guarded service-worker registration outside localhost (removed a
+  dev-only console error on every page).
+- Mobile (390px) responsive sweep across 44 authenticated routes: 0 horizontal
+  overflow and 0 real console errors. Re-verified `/cross-border-data-flow`,
+  `/operations` and `/pro-intelligence` render cleanly on desktop.
+
 ### Remaining risks / recommended infra actions (need live infrastructure)
 
 - **Runtime configuration validation:** Stripe price IDs, SMTP, Redis/
