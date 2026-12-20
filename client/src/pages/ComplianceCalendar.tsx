@@ -249,9 +249,9 @@ function DeadlineCard({
             <div
               className={`shrink-0 text-end text-xs font-bold tabular-nums ${
                 isOverdue
-                  ? "text-red-500"
+                  ? "text-red-700 dark:text-red-400"
                   : days <= 7
-                    ? "text-orange-500"
+                    ? "text-orange-700 dark:text-orange-400"
                     : "text-muted-foreground"
               }`}
             >
@@ -793,19 +793,19 @@ export default function ComplianceCalendar() {
             label: t("calendar.statsOverdue", "Overdue"),
             value: summary?.overdue,
             icon: <AlertTriangle className="h-4 w-4" />,
-            color: "text-red-500",
+            color: "text-red-700 dark:text-red-400",
           },
           {
             label: t("calendar.statsUpcoming", "Upcoming"),
             value: summary?.upcoming,
             icon: <Clock className="h-4 w-4" />,
-            color: "text-blue-500",
+            color: "text-blue-700 dark:text-blue-400",
           },
           {
             label: t("calendar.statsCritical", "Critical"),
             value: summary?.critical,
             icon: <ShieldAlert className="h-4 w-4" />,
-            color: "text-orange-500",
+            color: "text-orange-700 dark:text-orange-400",
           },
         ].map(stat => (
           <Card key={stat.label}>

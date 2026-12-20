@@ -690,12 +690,12 @@ export default function TransferChecker() {
 
   const C = useMemo(
     () => ({
-      bg: isDark ? "#050508" : "rgba(255,255,255,0.05)",
+      bg: isDark ? "#050508" : "#ffffff",
       card: isDark ? "rgba(6,14,36,0.97)" : "rgba(248,252,255,0.98)",
       border: isDark ? "rgba(255,255,255,0.07)" : "rgba(0,0,0,0.06)",
-      text: isDark ? "rgba(255,255,255,0.05)" : "#050508",
-      muted: isDark ? "#94a3b8" : "#7d8aa0",
-      accent: isDark ? "#00d2ff" : "#00d2ff",
+      text: isDark ? "#f8fafc" : "#050508",
+      muted: isDark ? "#94a3b8" : "#475569",
+      accent: isDark ? "#00d2ff" : "#0369a1",
       inputBg: isDark ? "rgba(255,255,255,0.04)" : "rgba(0,0,0,0.03)",
       hover: isDark ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.04)",
     }),

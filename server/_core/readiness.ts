@@ -86,7 +86,11 @@ async function checkDatabaseReadiness(): Promise<ServiceReadiness> {
 
   let client: pg.Client | null = null;
   try {
-    client = new pg.Client(fixSslMode(ENV.databaseUrl));
+    client = new pg.Client({
+      connectionString: fixSslMode(ENV.databaseUrl),
+      connectionTimeoutMillis: 2500,
+      query_timeout: 2500,
+    });
     await client.connect();
     await client.query("SELECT 1");
 
@@ -133,6 +137,8 @@ async function checkRedisReadiness(): Promise<ServiceReadiness> {
   const client = new IORedis(ENV.redisUrl, {
     lazyConnect: true,
     maxRetriesPerRequest: 1,
+    connectTimeout: 2500,
+    commandTimeout: 2500,
   });
 
   try {
@@ -234,7 +240,7 @@ async function validateStripePrices(
           `https://api.stripe.com/v1/prices/${encodeURIComponent(id)}`,
           {
             headers: { Authorization: `Bearer ${secret}` },
-            signal: AbortSignal.timeout(8000),
+            signal: AbortSignal.timeout(2500),
           }
         );
         if (r.status >= 400 && r.status < 500) invalid.push(id);
@@ -302,8 +308,6 @@ function checkIntegrations() {
 }
 
 export async function getSystemReadiness() {
-  const database = await checkDatabaseReadiness();
-  const redis = await checkRedisReadiness();
   const billing = checkBillingReadiness();
   const priceIds = [
     parsedEnv.STRIPE_PRICE_STARTER_MONTHLY,
@@ -319,13 +323,20 @@ export async function getSystemReadiness() {
     parsedEnv.STRIPE_PRICE_ENTERPRISE_BIANNUAL,
     parsedEnv.STRIPE_PRICE_ENTERPRISE_ANNUAL,
   ].filter((v): v is string => Boolean(v && v.trim()));
-  if (
-    billing.enabled &&
-    billing.ready &&
-    ENV.stripeSecretKey &&
-    priceIds.length
-  ) {
-    const v = await validateStripePrices(ENV.stripeSecretKey, priceIds);
+  const validationPromise =
+    billing.enabled && billing.ready && ENV.stripeSecretKey && priceIds.length
+      ? validateStripePrices(ENV.stripeSecretKey, priceIds)
+      : Promise.resolve<PriceValidation | null>(null);
+
+  // Run all live probes concurrently and keep every one bounded by a short
+  // timeout so readiness/health probes always answer promptly even when a
+  // dependency is unreachable.
+  const [database, redis, v] = await Promise.all([
+    checkDatabaseReadiness(),
+    checkRedisReadiness(),
+    validationPromise,
+  ]);
+  if (v) {
     if (v.invalid.length) {
       billing.ready = false;
       billing.details = `Stripe price id(s) not found in the live account: ${v.invalid.join(", ")}.`;

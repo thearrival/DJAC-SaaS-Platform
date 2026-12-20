@@ -71,14 +71,26 @@ const SERVICE_TYPES = [
 ] as const;
 
 const PRIORITIES = [
-  { value: "low", label: "Low", color: "bg-blue-500/10 text-blue-400" },
+  {
+    value: "low",
+    label: "Low",
+    color: "bg-blue-500/10 text-blue-700 dark:text-blue-400",
+  },
   {
     value: "medium",
     label: "Medium",
-    color: "bg-yellow-500/10 text-yellow-400",
+    color: "bg-yellow-500/10 text-yellow-700 dark:text-yellow-400",
   },
-  { value: "high", label: "High", color: "bg-orange-500/10 text-orange-400" },
-  { value: "critical", label: "Critical", color: "bg-red-500/10 text-red-400" },
+  {
+    value: "high",
+    label: "High",
+    color: "bg-orange-500/10 text-orange-700 dark:text-orange-400",
+  },
+  {
+    value: "critical",
+    label: "Critical",
+    color: "bg-red-500/10 text-red-700 dark:text-red-400",
+  },
 ] as const;
 
 const STATUS_CONFIG: Record<
@@ -87,12 +99,12 @@ const STATUS_CONFIG: Record<
 > = {
   draft: {
     label: "Draft",
-    color: "bg-zinc-500/10 text-zinc-400",
+    color: "bg-muted-foreground/40/10 text-muted-foreground",
     icon: <ClipboardList className="size-3" />,
   },
   submitted: {
     label: "Submitted",
-    color: "bg-blue-500/10 text-blue-400",
+    color: "bg-blue-500/10 text-blue-700 dark:text-blue-400",
     icon: <Clock className="size-3" />,
   },
   under_review: {
@@ -112,22 +124,22 @@ const STATUS_CONFIG: Record<
   },
   in_progress: {
     label: "In Progress",
-    color: "bg-yellow-500/10 text-yellow-400",
+    color: "bg-yellow-500/10 text-yellow-700 dark:text-yellow-400",
     icon: <Shield className="size-3" />,
   },
   completed: {
     label: "Completed",
-    color: "bg-green-500/10 text-green-400",
+    color: "bg-green-500/10 text-green-700 dark:text-green-400",
     icon: <CheckCircle2 className="size-3" />,
   },
   cancelled: {
     label: "Cancelled",
-    color: "bg-zinc-500/10 text-zinc-500",
+    color: "bg-muted-foreground/40/10 text-muted-foreground",
     icon: <XCircle className="size-3" />,
   },
   on_hold: {
     label: "On Hold",
-    color: "bg-orange-500/10 text-orange-400",
+    color: "bg-orange-500/10 text-orange-700 dark:text-orange-400",
     icon: <AlertTriangle className="size-3" />,
   },
 };
@@ -233,10 +245,10 @@ export default function ServiceRequests() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-white">
+          <h1 className="text-2xl font-bold text-foreground">
             {t("serviceRequests.title", "Service Requests")}
           </h1>
-          <p className="text-sm text-zinc-400 mt-1">
+          <p className="text-sm text-muted-foreground mt-1">
             Request cybersecurity services from the Yalla-Hack team
           </p>
         </div>
@@ -251,32 +263,36 @@ export default function ServiceRequests() {
         <StatCard
           title={t("serviceRequests.stats.total", "Total Requests")}
           value={isLoading ? "—" : requests.length}
-          icon={<ClipboardList className="size-5 text-zinc-400" />}
+          icon={<ClipboardList className="size-5 text-muted-foreground" />}
         />
         <StatCard
           title={t("serviceRequests.stats.active", "Active")}
           value={isLoading ? "—" : activeCount}
-          icon={<Shield className="size-5 text-blue-400" />}
-          accent="text-blue-400"
+          icon={<Shield className="size-5 text-blue-700 dark:text-blue-400" />}
+          accent="text-blue-700 dark:text-blue-400"
         />
         <StatCard
           title={t("serviceRequests.stats.pendingReview", "Pending Review")}
           value={isLoading ? "—" : pendingReviewCount}
-          icon={<Clock className="size-5 text-yellow-400" />}
-          accent="text-yellow-400"
+          icon={
+            <Clock className="size-5 text-yellow-700 dark:text-yellow-400" />
+          }
+          accent="text-yellow-700 dark:text-yellow-400"
         />
         <StatCard
           title={t("serviceRequests.stats.completed", "Completed")}
           value={isLoading ? "—" : completedCount}
-          icon={<CheckCircle2 className="size-5 text-green-400" />}
-          accent="text-green-400"
+          icon={
+            <CheckCircle2 className="size-5 text-green-700 dark:text-green-400" />
+          }
+          accent="text-green-700 dark:text-green-400"
         />
       </div>
 
       {/* Request List */}
-      <Card className="bg-zinc-900 border-zinc-800">
+      <Card className="bg-card border-border">
         <CardHeader>
-          <CardTitle className="text-white">
+          <CardTitle className="text-foreground">
             {t("serviceRequests.yourRequests", "Your Requests")}
           </CardTitle>
           <CardDescription>
@@ -288,7 +304,7 @@ export default function ServiceRequests() {
         </CardHeader>
         <CardContent>
           {isError ? (
-            <div className="text-center py-12 text-zinc-500">
+            <div className="text-center py-12 text-muted-foreground">
               <Shield className="size-12 mx-auto mb-3 opacity-30" />
               <p>
                 {t(
@@ -308,11 +324,11 @@ export default function ServiceRequests() {
               </Button>
             </div>
           ) : isLoading ? (
-            <div className="text-center py-12 text-zinc-500">
+            <div className="text-center py-12 text-muted-foreground">
               {t("serviceRequests.loading", "Loading requests...")}
             </div>
           ) : requests.length === 0 ? (
-            <div className="text-center py-12 text-zinc-500">
+            <div className="text-center py-12 text-muted-foreground">
               <Shield className="size-12 mx-auto mb-3 opacity-30" />
               <p>{t("serviceRequests.empty", "No service requests yet.")}</p>
               <p className="text-xs mt-1">
@@ -320,7 +336,7 @@ export default function ServiceRequests() {
               </p>
             </div>
           ) : (
-            <div className="divide-y divide-zinc-800">
+            <div className="divide-y divide-border">
               {requests.map(req => {
                 const sc = STATUS_CONFIG[req.status] ?? STATUS_CONFIG.submitted;
                 const canCancel = ["draft", "submitted"].includes(req.status);
@@ -331,7 +347,7 @@ export default function ServiceRequests() {
                   >
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-medium text-white truncate">
+                        <span className="font-medium text-foreground truncate">
                           {req.title}
                         </span>
                         <Badge className={`gap-1 text-xs ${sc.color}`}>
@@ -344,7 +360,7 @@ export default function ServiceRequests() {
                           {req.priority}
                         </Badge>
                       </div>
-                      <div className="flex items-center gap-3 mt-1 text-xs text-zinc-500">
+                      <div className="flex items-center gap-3 mt-1 text-xs text-muted-foreground">
                         <span>{getServiceLabel(req.serviceType)}</span>
                         <span>•</span>
                         <span>
@@ -362,7 +378,7 @@ export default function ServiceRequests() {
                         )}
                       </div>
                       {req.clientResponse && (
-                        <p className="mt-2 text-xs text-zinc-300 bg-zinc-800 rounded p-2 border-s-2 border-teal-500">
+                        <p className="mt-2 text-xs text-foreground bg-muted rounded p-2 border-s-2 border-teal-500">
                           {req.clientResponse}
                         </p>
                       )}
@@ -371,7 +387,7 @@ export default function ServiceRequests() {
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="text-zinc-500 hover:text-red-400 shrink-0"
+                        className="text-muted-foreground hover:text-red-700 dark:text-red-400 shrink-0"
                         disabled={cancelMutation.isPending}
                         onClick={() => cancelMutation.mutate({ id: req.id })}
                       >
@@ -389,9 +405,9 @@ export default function ServiceRequests() {
 
       {/* Create Dialog */}
       <Dialog open={showCreate} onOpenChange={setShowCreate}>
-        <DialogContent className="bg-zinc-900 border-zinc-800 sm:max-w-2xl">
+        <DialogContent className="bg-card border-border sm:max-w-2xl">
           <DialogHeader>
-            <DialogTitle className="text-white">
+            <DialogTitle className="text-foreground">
               New Service Request
             </DialogTitle>
             <DialogDescription>
@@ -409,10 +425,10 @@ export default function ServiceRequests() {
                   value={form.serviceType}
                   onValueChange={v => setForm(f => ({ ...f, serviceType: v }))}
                 >
-                  <SelectTrigger className="bg-zinc-800 border-zinc-700">
+                  <SelectTrigger className="bg-muted border-border">
                     <SelectValue />
                   </SelectTrigger>
-                  <SelectContent className="bg-zinc-800 border-zinc-700">
+                  <SelectContent className="bg-muted border-border">
                     {SERVICE_TYPES.map(s => (
                       <SelectItem key={s.value} value={s.value}>
                         {t(`serviceRequests.type.${s.value}`, s.label)}
@@ -427,10 +443,10 @@ export default function ServiceRequests() {
                   value={form.priority}
                   onValueChange={v => setForm(f => ({ ...f, priority: v }))}
                 >
-                  <SelectTrigger className="bg-zinc-800 border-zinc-700">
+                  <SelectTrigger className="bg-muted border-border">
                     <SelectValue />
                   </SelectTrigger>
-                  <SelectContent className="bg-zinc-800 border-zinc-700">
+                  <SelectContent className="bg-muted border-border">
                     {PRIORITIES.map(p => (
                       <SelectItem key={p.value} value={p.value}>
                         {t(`serviceRequests.priority.${p.value}`, p.label)}
@@ -449,7 +465,7 @@ export default function ServiceRequests() {
                 )}
                 value={form.title}
                 onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
-                className="bg-zinc-800 border-zinc-700"
+                className="bg-muted border-border"
               />
             </div>
             <div className="space-y-1.5">
@@ -469,13 +485,13 @@ export default function ServiceRequests() {
                 onChange={e =>
                   setForm(f => ({ ...f, description: e.target.value }))
                 }
-                className="bg-zinc-800 border-zinc-700 resize-none"
+                className="bg-muted border-border resize-none"
               />
             </div>
             <div className="space-y-1.5">
               <Label>
                 {t("serviceRequests.field.scope", "Scope Details")}{" "}
-                <span className="text-zinc-500">
+                <span className="text-muted-foreground">
                   {t("common.optional", "(optional)")}
                 </span>
               </Label>
@@ -489,14 +505,14 @@ export default function ServiceRequests() {
                 onChange={e =>
                   setForm(f => ({ ...f, scopeDetails: e.target.value }))
                 }
-                className="bg-zinc-800 border-zinc-700 resize-none"
+                className="bg-muted border-border resize-none"
               />
             </div>
             <div className="grid sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <Label>
                   {t("serviceRequests.field.startDate", "Preferred Start Date")}{" "}
-                  <span className="text-zinc-500">
+                  <span className="text-muted-foreground">
                     {t("common.optional", "(optional)")}
                   </span>
                 </Label>
@@ -506,13 +522,13 @@ export default function ServiceRequests() {
                   onChange={e =>
                     setForm(f => ({ ...f, preferredStartDate: e.target.value }))
                   }
-                  className="bg-zinc-800 border-zinc-700"
+                  className="bg-muted border-border"
                 />
               </div>
               <div className="space-y-1.5">
                 <Label>
                   {t("serviceRequests.field.budget", "Budget Range")}{" "}
-                  <span className="text-zinc-500">
+                  <span className="text-muted-foreground">
                     {t("common.optional", "(optional)")}
                   </span>
                 </Label>
@@ -525,7 +541,7 @@ export default function ServiceRequests() {
                   onChange={e =>
                     setForm(f => ({ ...f, budgetRange: e.target.value }))
                   }
-                  className="bg-zinc-800 border-zinc-700"
+                  className="bg-muted border-border"
                 />
               </div>
             </div>
@@ -554,7 +570,7 @@ function StatCard({
   title,
   value,
   icon,
-  accent = "text-white",
+  accent = "text-foreground",
 }: {
   title: string;
   value: number | string;
@@ -562,10 +578,10 @@ function StatCard({
   accent?: string;
 }) {
   return (
-    <Card className="bg-zinc-900 border-zinc-800">
+    <Card className="bg-card border-border">
       <CardContent className="pt-5 flex items-center justify-between">
         <div>
-          <p className="text-xs text-zinc-500 uppercase tracking-wide">
+          <p className="text-xs text-muted-foreground uppercase tracking-wide">
             {title}
           </p>
           <p className={`text-3xl font-bold mt-1 ${accent}`}>{value}</p>

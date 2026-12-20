@@ -509,7 +509,7 @@ export default function ComplianceHeatmap() {
                       <div className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
                         {src}
                       </div>
-                      <div className="text-[10px] text-muted-foreground/60 hidden lg:block">
+                      <div className="text-[10px] text-muted-foreground hidden lg:block">
                         {FRAMEWORK_LABELS[src].country}
                       </div>
                     </div>
@@ -592,7 +592,7 @@ export default function ComplianceHeatmap() {
                           {cell ? severityLabel(severity) : "—"}
                         </span>
                         {cell && cell.relationships.length > 0 && (
-                          <span className="text-[9px] text-muted-foreground/70 truncate max-w-[62px] text-center">
+                          <span className="text-[9px] text-muted-foreground truncate max-w-[62px] text-center">
                             {cell.relationships[0]}
                             {cell.relationships.length > 1
                               ? ` +${cell.relationships.length - 1}`
@@ -629,7 +629,7 @@ export default function ComplianceHeatmap() {
         <div className="flex flex-wrap gap-x-6 gap-y-3">
           {/* Severity */}
           <div>
-            <p className="text-[10px] text-muted-foreground/70 mb-1.5 uppercase tracking-wide">
+            <p className="text-[10px] text-muted-foreground mb-1.5 uppercase tracking-wide">
               {t("heatmap.legendSeverity", "Severity")}
             </p>
             <div className="flex flex-wrap gap-2">
@@ -657,7 +657,7 @@ export default function ComplianceHeatmap() {
 
           {/* Relationship types */}
           <div>
-            <p className="text-[10px] text-muted-foreground/70 mb-1.5 uppercase tracking-wide">
+            <p className="text-[10px] text-muted-foreground mb-1.5 uppercase tracking-wide">
               {t("heatmap.legendRelationship", "Relationship Types")}
             </p>
             <div className="flex flex-wrap gap-1.5">

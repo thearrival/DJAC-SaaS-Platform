@@ -385,12 +385,12 @@ export default function EvidenceLocker() {
         <CardContent className="p-0">
           {listQuery.isError ? (
             <div className="djac-empty-state flex flex-col items-center justify-center py-20 gap-4">
-              <FolderSearch className="h-14 w-14 text-muted-foreground/40" />
+              <FolderSearch className="h-14 w-14 text-muted-foreground" />
               <div className="text-center">
                 <p className="text-lg font-semibold text-muted-foreground">
                   {t("evidence.loadError", "Failed to load evidence items")}
                 </p>
-                <p className="text-sm text-muted-foreground/70 mt-1">
+                <p className="text-sm text-muted-foreground mt-1">
                   {t(
                     "evidence.loadErrorSub",
                     "Retry to fetch your evidence library again."
@@ -414,12 +414,12 @@ export default function EvidenceLocker() {
           ) : items.length === 0 ? (
             /* Empty State */
             <div className="djac-empty-state flex flex-col items-center justify-center py-20 gap-4">
-              <FolderSearch className="h-14 w-14 text-muted-foreground/40" />
+              <FolderSearch className="h-14 w-14 text-muted-foreground" />
               <div className="text-center">
                 <p className="text-lg font-semibold text-muted-foreground">
                   {t("evidence.emptyTitle", "No evidence linked yet")}
                 </p>
-                <p className="text-sm text-muted-foreground/70 mt-1">
+                <p className="text-sm text-muted-foreground mt-1">
                   {t(
                     "evidence.emptySub",
                     "Add URL-based documents, reports, or certificates to track compliance evidence."

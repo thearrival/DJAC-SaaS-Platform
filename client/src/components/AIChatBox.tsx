@@ -355,7 +355,7 @@ export function AIChatBox({
         </div>
         <p
           id="chat-input-hint"
-          className="text-[11px] text-muted-foreground/70 select-none"
+          className="text-[11px] text-muted-foreground select-none"
         >
           <kbd className="rounded border border-border px-1 font-sans text-[10px]">
             Enter

@@ -212,7 +212,7 @@ export default function ComplianceChat() {
       </div>
 
       {/* ── Notice banner ───────────────────────────────────────────── */}
-      <div className="rounded-lg border border-amber-500/20 bg-amber-500/5 px-4 py-2.5 text-xs text-amber-600 dark:text-amber-400">
+      <div className="rounded-lg border border-amber-500/20 bg-amber-500/5 px-4 py-2.5 text-xs text-amber-700 dark:text-amber-300">
         {t(
           "chat.disclaimer",
           "This assistant provides general regulatory guidance based on the DJAC knowledge base. It is not legal advice. Consult a qualified legal professional for specific compliance decisions."
@@ -237,7 +237,7 @@ export default function ComplianceChat() {
       />
 
       {/* ── Footer note ─────────────────────────────────────────────── */}
-      <p className="text-center text-xs text-muted-foreground/60">
+      <p className="text-center text-xs text-muted-foreground">
         {t(
           "chat.footerNote",
           "Powered by DJAC law knowledge base · GDPR · PIPL · PDPL · LGPD · and more"

@@ -119,11 +119,12 @@
   --djac-section-alt: #f7f8fb;
   /* ── DJAC accent colors (brand + status) ── */
   --djac-cyan: #007a99;
-  --djac-green: #059669;
-  --djac-red: #dc2626;
-  --djac-orange: #d97706;
-  --djac-yellow: #d97706;
-  --djac-purple: #c100e6;
+  --djac-green: #047857;
+  --djac-red: #b91c1c;
+  --djac-orange: #b45309;
+  --djac-yellow: #854d0e;
+  --djac-purple: #7e22ce;
+  --djac-purple-text: #7e22ce;
   /* ── Semantic HSL channel vars — used as hsl(var(--success)) in animation components ── */
   --success: 160 84% 30%;
   --success-foreground: 0 0% 100%;
@@ -139,7 +140,7 @@
 .dark {
   /* ── DJAC Premium Dark Palette (brand magenta→cyan) ── */
   --primary: #d900ff;
-  --primary-foreground: #ffffff;
+  --primary-foreground: #050508;
   --chart-1: #00d2ff;
   --chart-2: #d900ff;
   --chart-3: #10b981;
@@ -190,6 +191,7 @@
   --djac-orange: #f59e0b;
   --djac-yellow: #f59e0b;
   --djac-purple: #d900ff;
+  --djac-purple-text: #f0abfc;
   /* ── Semantic HSL channel vars ── */
   --success: 160 84% 39%;
   --success-foreground: 0 0% 100%;

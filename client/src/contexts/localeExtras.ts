@@ -155,6 +155,21 @@ export const LOCALE_EXTRAS: Partial<Record<ExtendedLocale, Catalog>> = {
     "proIntel.radarBadge": "RADAR",
     "proIntel.aiActivityTitle": "AI Pipeline Activity (illustrative)",
     "proIntel.tickerLabel": "REG FEED",
+    "vendorAssessment.completion.title": "Assessment completion",
+    "vendorAssessment.completion.subtitle":
+      "Build a complete market-entry profile before running the risk model.",
+    "vendorAssessment.completion.company": "Company",
+    "vendorAssessment.completion.industry": "Industry",
+    "vendorAssessment.completion.jurisdiction": "Jurisdiction",
+    "vendorAssessment.completion.frameworks": "Frameworks",
+    "vendorAssessment.insights.frameworks":
+      "Recommended frameworks adapt to the chosen industry and jurisdiction.",
+    "vendorAssessment.insights.readiness":
+      "Results separate infrastructure readiness from pure compliance exposure.",
+    "vendorAssessment.insights.priorities":
+      "The final output prioritizes immediate blockers before lower-severity actions.",
+    "crossBorder.subtitle":
+      "Analyze data transfer requirements, restrictions, and risk levels between jurisdictions worldwide.",
   },
   ar: {
     "layout.toggleSidebar": "إظهار/إخفاء الشريط الجانبي",
@@ -301,6 +316,21 @@ export const LOCALE_EXTRAS: Partial<Record<ExtendedLocale, Catalog>> = {
     "proIntel.radarBadge": "رادار",
     "proIntel.aiActivityTitle": "نشاط خط أنابيب الذكاء الاصطناعي (توضيحي)",
     "proIntel.tickerLabel": "التغذية التنظيمية",
+    "vendorAssessment.completion.title": "اكتمال التقييم",
+    "vendorAssessment.completion.subtitle":
+      "أنشئ ملفًا كاملًا للدخول إلى السوق قبل تشغيل نموذج المخاطر.",
+    "vendorAssessment.completion.company": "الشركة",
+    "vendorAssessment.completion.industry": "القطاع",
+    "vendorAssessment.completion.jurisdiction": "الولاية القضائية",
+    "vendorAssessment.completion.frameworks": "الأطر",
+    "vendorAssessment.insights.frameworks":
+      "تتكيّف الأطر الموصى بها مع القطاع والولاية القضائية المختارين.",
+    "vendorAssessment.insights.readiness":
+      "تفصل النتائج جاهزية البنية التحتية عن التعرض التنظيمي البحت.",
+    "vendorAssessment.insights.priorities":
+      "تُعطي المخرجات النهائية الأولوية للعوائق الفورية قبل الإجراءات الأقل خطورة.",
+    "crossBorder.subtitle":
+      "حلّل متطلبات نقل البيانات والقيود ومستويات المخاطر بين الولايات القضائية حول العالم.",
   },
   zh: {
     "layout.toggleSidebar": "切换侧边栏",
@@ -442,6 +472,21 @@ export const LOCALE_EXTRAS: Partial<Record<ExtendedLocale, Catalog>> = {
     "proIntel.radarBadge": "雷达",
     "proIntel.aiActivityTitle": "AI 流水线活动（示意）",
     "proIntel.tickerLabel": "监管动态",
+    "vendorAssessment.completion.title": "评估完成度",
+    "vendorAssessment.completion.subtitle":
+      "在运行风险模型之前，先建立完整的市场准入档案。",
+    "vendorAssessment.completion.company": "公司",
+    "vendorAssessment.completion.industry": "行业",
+    "vendorAssessment.completion.jurisdiction": "司法管辖区",
+    "vendorAssessment.completion.frameworks": "框架",
+    "vendorAssessment.insights.frameworks":
+      "推荐的框架会根据所选行业和司法管辖区进行调整。",
+    "vendorAssessment.insights.readiness":
+      "结果将基础设施就绪度与纯粹的合规风险分开呈现。",
+    "vendorAssessment.insights.priorities":
+      "最终输出会优先处理即时障碍，然后再处理严重性较低的行动。",
+    "crossBorder.subtitle":
+      "分析全球各司法管辖区之间的数据传输要求、限制和风险等级。",
   },
   fr: {
     "layout.toggleSidebar": "Afficher/masquer la barre latérale",
@@ -596,6 +641,21 @@ export const LOCALE_EXTRAS: Partial<Record<ExtendedLocale, Catalog>> = {
     "proIntel.radarBadge": "RADAR",
     "proIntel.aiActivityTitle": "Activité du pipeline IA (illustratif)",
     "proIntel.tickerLabel": "FLUX RÉG.",
+    "vendorAssessment.completion.title": "Achèvement de l'évaluation",
+    "vendorAssessment.completion.subtitle":
+      "Établissez un profil complet d'entrée sur le marché avant d'exécuter le modèle de risque.",
+    "vendorAssessment.completion.company": "Entreprise",
+    "vendorAssessment.completion.industry": "Secteur",
+    "vendorAssessment.completion.jurisdiction": "Juridiction",
+    "vendorAssessment.completion.frameworks": "Référentiels",
+    "vendorAssessment.insights.frameworks":
+      "Les référentiels recommandés s'adaptent au secteur et à la juridiction choisis.",
+    "vendorAssessment.insights.readiness":
+      "Les résultats distinguent la préparation de l'infrastructure de l'exposition pure à la conformité.",
+    "vendorAssessment.insights.priorities":
+      "Le résultat final priorise les blocages immédiats avant les actions de moindre gravité.",
+    "crossBorder.subtitle":
+      "Analysez les exigences de transfert de données, les restrictions et les niveaux de risque entre juridictions dans le monde entier.",
   },
   es: {
     "layout.toggleSidebar": "Mostrar/ocultar barra lateral",
@@ -749,6 +809,21 @@ export const LOCALE_EXTRAS: Partial<Record<ExtendedLocale, Catalog>> = {
     "proIntel.radarBadge": "RADAR",
     "proIntel.aiActivityTitle": "Actividad del canal de IA (ilustrativa)",
     "proIntel.tickerLabel": "FEED REG.",
+    "vendorAssessment.completion.title": "Finalización de la evaluación",
+    "vendorAssessment.completion.subtitle":
+      "Cree un perfil completo de entrada al mercado antes de ejecutar el modelo de riesgo.",
+    "vendorAssessment.completion.company": "Empresa",
+    "vendorAssessment.completion.industry": "Sector",
+    "vendorAssessment.completion.jurisdiction": "Jurisdicción",
+    "vendorAssessment.completion.frameworks": "Marcos",
+    "vendorAssessment.insights.frameworks":
+      "Los marcos recomendados se adaptan al sector y la jurisdicción elegidos.",
+    "vendorAssessment.insights.readiness":
+      "Los resultados separan la preparación de la infraestructura de la exposición puramente normativa.",
+    "vendorAssessment.insights.priorities":
+      "El resultado final prioriza los bloqueos inmediatos antes que las acciones de menor gravedad.",
+    "crossBorder.subtitle":
+      "Analice los requisitos de transferencia de datos, las restricciones y los niveles de riesgo entre jurisdicciones de todo el mundo.",
   },
   de: {
     "layout.toggleSidebar": "Seitenleiste umschalten",
@@ -902,6 +977,21 @@ export const LOCALE_EXTRAS: Partial<Record<ExtendedLocale, Catalog>> = {
     "proIntel.radarBadge": "RADAR",
     "proIntel.aiActivityTitle": "KI-Pipeline-Aktivität (illustrativ)",
     "proIntel.tickerLabel": "REG-FEED",
+    "vendorAssessment.completion.title": "Abschluss der Bewertung",
+    "vendorAssessment.completion.subtitle":
+      "Erstellen Sie ein vollständiges Markteintrittsprofil, bevor Sie das Risikomodell ausführen.",
+    "vendorAssessment.completion.company": "Unternehmen",
+    "vendorAssessment.completion.industry": "Branche",
+    "vendorAssessment.completion.jurisdiction": "Jurisdiktion",
+    "vendorAssessment.completion.frameworks": "Frameworks",
+    "vendorAssessment.insights.frameworks":
+      "Empfohlene Frameworks passen sich an die gewählte Branche und Jurisdiktion an.",
+    "vendorAssessment.insights.readiness":
+      "Die Ergebnisse trennen Infrastrukturbereitschaft von reiner Compliance-Exposition.",
+    "vendorAssessment.insights.priorities":
+      "Das Endergebnis priorisiert unmittelbare Blockaden vor Maßnahmen geringerer Schwere.",
+    "crossBorder.subtitle":
+      "Analysieren Sie Datenübermittlungsanforderungen, Beschränkungen und Risikostufen zwischen Jurisdiktionen weltweit.",
   },
   ja: {
     "layout.toggleSidebar": "サイドバーの切り替え",
@@ -1051,6 +1141,21 @@ export const LOCALE_EXTRAS: Partial<Record<ExtendedLocale, Catalog>> = {
     "proIntel.radarBadge": "レーダー",
     "proIntel.aiActivityTitle": "AI パイプライン アクティビティ（参考）",
     "proIntel.tickerLabel": "規制フィード",
+    "vendorAssessment.completion.title": "評価の完了状況",
+    "vendorAssessment.completion.subtitle":
+      "リスクモデルを実行する前に、完全な市場参入プロファイルを作成してください。",
+    "vendorAssessment.completion.company": "企業",
+    "vendorAssessment.completion.industry": "業種",
+    "vendorAssessment.completion.jurisdiction": "法域",
+    "vendorAssessment.completion.frameworks": "フレームワーク",
+    "vendorAssessment.insights.frameworks":
+      "推奨フレームワークは、選択した業種と法域に合わせて調整されます。",
+    "vendorAssessment.insights.readiness":
+      "結果は、インフラの準備状況と純粋なコンプライアンス上のエクスポージャーを分けて示します。",
+    "vendorAssessment.insights.priorities":
+      "最終出力では、重大度の低いアクションよりも当面の阻害要因が優先されます。",
+    "crossBorder.subtitle":
+      "世界各地の法域間におけるデータ移転要件、制限、リスクレベルを分析します。",
   },
   ko: {
     "layout.toggleSidebar": "사이드바 전환",
@@ -1197,6 +1302,21 @@ export const LOCALE_EXTRAS: Partial<Record<ExtendedLocale, Catalog>> = {
     "proIntel.radarBadge": "레이더",
     "proIntel.aiActivityTitle": "AI 파이프라인 활동(예시)",
     "proIntel.tickerLabel": "규제 피드",
+    "vendorAssessment.completion.title": "평가 완료율",
+    "vendorAssessment.completion.subtitle":
+      "위험 모델을 실행하기 전에 완전한 시장 진입 프로필을 작성하세요.",
+    "vendorAssessment.completion.company": "회사",
+    "vendorAssessment.completion.industry": "산업",
+    "vendorAssessment.completion.jurisdiction": "관할권",
+    "vendorAssessment.completion.frameworks": "프레임워크",
+    "vendorAssessment.insights.frameworks":
+      "권장 프레임워크는 선택한 산업과 관할권에 맞게 조정됩니다.",
+    "vendorAssessment.insights.readiness":
+      "결과는 인프라 준비 상태와 순수한 규정 준수 노출을 분리하여 보여줍니다.",
+    "vendorAssessment.insights.priorities":
+      "최종 결과는 심각도가 낮은 조치보다 즉각적인 차단 요인을 우선시합니다.",
+    "crossBorder.subtitle":
+      "전 세계 관할권 간의 데이터 이전 요건, 제한 및 위험 수준을 분석합니다.",
   },
   pt: {
     "layout.toggleSidebar": "Alternar barra lateral",
@@ -1350,5 +1470,20 @@ export const LOCALE_EXTRAS: Partial<Record<ExtendedLocale, Catalog>> = {
     "proIntel.radarBadge": "RADAR",
     "proIntel.aiActivityTitle": "Atividade do pipeline de IA (ilustrativa)",
     "proIntel.tickerLabel": "FEED REG.",
+    "vendorAssessment.completion.title": "Conclusão da avaliação",
+    "vendorAssessment.completion.subtitle":
+      "Crie um perfil completo de entrada no mercado antes de executar o modelo de risco.",
+    "vendorAssessment.completion.company": "Empresa",
+    "vendorAssessment.completion.industry": "Setor",
+    "vendorAssessment.completion.jurisdiction": "Jurisdição",
+    "vendorAssessment.completion.frameworks": "Frameworks",
+    "vendorAssessment.insights.frameworks":
+      "Os frameworks recomendados se adaptam ao setor e à jurisdição escolhidos.",
+    "vendorAssessment.insights.readiness":
+      "Os resultados separam a prontidão da infraestrutura da exposição puramente regulatória.",
+    "vendorAssessment.insights.priorities":
+      "O resultado final prioriza os bloqueios imediatos antes das ações de menor gravidade.",
+    "crossBorder.subtitle":
+      "Analise os requisitos de transferência de dados, as restrições e os níveis de risco entre jurisdições em todo o mundo.",
   },
 };

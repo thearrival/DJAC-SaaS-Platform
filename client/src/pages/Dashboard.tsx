@@ -264,12 +264,12 @@ export default function Dashboard() {
       borderHi: "var(--djac-border-hi)",
       text: "var(--djac-text)",
       muted: "var(--djac-muted)",
-      cyan: isDark ? "#00d2ff" : "#00d2ff",
-      green: isDark ? "#10b981" : "#10b981",
-      red: isDark ? "#ef4444" : "#ef4444",
-      orange: isDark ? "#f59e0b" : "#f59e0b",
-      yellow: isDark ? "#f59e0b" : "#f59e0b",
-      purple: isDark ? "#d900ff" : "#d900ff",
+      cyan: isDark ? "#00d2ff" : "#0369a1",
+      green: isDark ? "#10b981" : "#047857",
+      red: isDark ? "#ef4444" : "#b91c1c",
+      orange: isDark ? "#f59e0b" : "#92400e",
+      yellow: isDark ? "#f59e0b" : "#854d0e",
+      purple: isDark ? "#d900ff" : "#7e22ce",
     }),
     [isDark]
   );

@@ -619,7 +619,7 @@ export default function ComplianceReports() {
                           className="px-4 py-1.5 whitespace-nowrap max-w-[200px] truncate"
                         >
                           {val === null || val === undefined ? (
-                            <span className="text-muted-foreground/50">—</span>
+                            <span className="text-muted-foreground">—</span>
                           ) : (
                             String(val)
                           )}

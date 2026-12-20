@@ -835,7 +835,7 @@ export default function ContinuousCompliance() {
             </div>
           ) : !assetsQ.data || assetsQ.data.length === 0 ? (
             <div className="flex flex-col items-center gap-2 py-16">
-              <ShieldCheck size={32} className="text-muted-foreground/40" />
+              <ShieldCheck size={32} className="text-muted-foreground" />
               <p className="text-sm font-medium">
                 {t("ctem.noAssets", "No assets registered")}
               </p>
@@ -915,7 +915,7 @@ export default function ContinuousCompliance() {
                               </TooltipContent>
                             </Tooltip>
                           ) : (
-                            <span className="text-xs text-muted-foreground/40">
+                            <span className="text-xs text-muted-foreground">
                               —
                             </span>
                           )}
@@ -934,7 +934,7 @@ export default function ContinuousCompliance() {
                               </TooltipContent>
                             </Tooltip>
                           ) : (
-                            <span className="text-xs text-muted-foreground/40">
+                            <span className="text-xs text-muted-foreground">
                               —
                             </span>
                           )}

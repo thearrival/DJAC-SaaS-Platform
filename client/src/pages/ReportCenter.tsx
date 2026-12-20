@@ -843,7 +843,7 @@ export default function ReportCenter() {
         {/* ── Pre-generate placeholder ── */}
         {!result && !isLoading && (
           <div className="no-print flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-border/50 bg-card/20 py-24 text-center">
-            <FileText className="h-10 w-10 text-muted-foreground/40" />
+            <FileText className="h-10 w-10 text-muted-foreground" />
             <p className="text-base font-medium text-foreground/90">
               {t("reportCenter.emptyTitle", "No report generated yet")}
             </p>
@@ -853,7 +853,7 @@ export default function ReportCenter() {
                 "Select jurisdiction and language, then click Generate Report."
               )}
             </p>
-            <p className="text-xs text-muted-foreground/60">
+            <p className="text-xs text-muted-foreground">
               {t(
                 "reportCenter.placeholderSub",
                 "Reports are generated server-side from live compliance data and are signed with a unique Report ID."

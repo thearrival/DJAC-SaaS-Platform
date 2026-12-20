@@ -450,6 +450,32 @@ docs/ops and build tooling, followed by targeted fixes and full local verificati
   remaining private routes (`/regulatory-review`, `/entities`,
   `/component-showcase`).
 
+**Twelfth batch (accessibility + theme sweep, 23 authenticated routes)**
+
+- Converted the remaining dark-only pages (`AssetInventory`, `SecurityMaturity`,
+  `ServiceRequests`, `ThreatIntelFeed`) to theme-aware tokens and fixed the
+  swapped dark palette in `TransferChecker` (body text was near-invisible in
+  dark mode).
+- Accessibility: added accessible names to `VendorAssessment` checkbox groups;
+  added an `aria-label` fallback to `SelectTrigger`; made the `ScrollArea`
+  viewport keyboard-focusable; converted `CrossBorderDataFlow` tabs to real
+  `TabsContent`; fixed unread-dot semantics in `Notifications`; localized the
+  `VendorAssessment` completion/insight block and the `CrossBorderDataFlow`
+  header across all 9 locales (0 untranslated keys).
+- Contrast: fixed light/dark `--djac-*` accent tokens and the forced neon text
+  overrides in `yh-design-system.css`; darkened light-mode severity colours
+  (Dashboard, Notifications, Compliance Calendar, Gap Tracker, Law Library,
+  Threat Intel); set dark `--primary-foreground` so primary buttons meet AA.
+- Axe (WCAG 2.1 A/AA): **23/23 authenticated routes clean in both light and
+  dark desktop**; RTL mobile (Arabic, 390px) clean on the changed routes;
+  light/dark screenshots verified for the four converted pages.
+- Reliability: `/api/readiness` now runs DB/Redis/Stripe probes concurrently
+  with 2.5s timeouts so health probes answer promptly when a dependency is
+  slow or unreachable; regenerated `api/index.mjs`.
+- Verification: `pnpm check`, `pnpm lint`, `pnpm format:check`,
+  `pnpm i18n:report` (0 untranslated), `pnpm test` (740 passed / 35 skipped),
+  `pnpm build`, `pnpm bundle:check` all pass.
+
 ### Remaining risks / recommended infra actions (need live infrastructure)
 
 - **Runtime configuration validated:** health, readiness and all integrations

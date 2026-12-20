@@ -84,14 +84,26 @@ const ASSET_TYPES = [
 ] as const;
 
 const CRITICALITY_LEVELS = [
-  { value: "low", label: "Low", color: "bg-blue-500/10 text-blue-400" },
+  {
+    value: "low",
+    label: "Low",
+    color: "bg-blue-500/10 text-blue-700 dark:text-blue-400",
+  },
   {
     value: "medium",
     label: "Medium",
-    color: "bg-yellow-500/10 text-yellow-400",
+    color: "bg-yellow-500/10 text-yellow-700 dark:text-yellow-400",
   },
-  { value: "high", label: "High", color: "bg-orange-500/10 text-orange-400" },
-  { value: "critical", label: "Critical", color: "bg-red-500/10 text-red-400" },
+  {
+    value: "high",
+    label: "High",
+    color: "bg-orange-500/10 text-orange-700 dark:text-orange-400",
+  },
+  {
+    value: "critical",
+    label: "Critical",
+    color: "bg-red-500/10 text-red-700 dark:text-red-400",
+  },
 ] as const;
 
 const EXPOSURE_LEVELS = [
@@ -109,17 +121,19 @@ const ASSET_STATUSES = [
 ] as const;
 
 function riskColor(score: number) {
-  if (score >= 75) return "text-red-400";
-  if (score >= 50) return "text-orange-400";
-  if (score >= 25) return "text-yellow-400";
-  return "text-green-400";
+  if (score >= 75) return "text-red-700 dark:text-red-400";
+  if (score >= 50) return "text-orange-700 dark:text-orange-400";
+  if (score >= 25) return "text-yellow-700 dark:text-yellow-400";
+  return "text-green-700 dark:text-green-400";
 }
 
 function riskBadgeClass(score: number) {
-  if (score >= 75) return "bg-red-500/10 text-red-400";
-  if (score >= 50) return "bg-orange-500/10 text-orange-400";
-  if (score >= 25) return "bg-yellow-500/10 text-yellow-400";
-  return "bg-green-500/10 text-green-400";
+  if (score >= 75) return "bg-red-500/10 text-red-700 dark:text-red-400";
+  if (score >= 50)
+    return "bg-orange-500/10 text-orange-700 dark:text-orange-400";
+  if (score >= 25)
+    return "bg-yellow-500/10 text-yellow-700 dark:text-yellow-400";
+  return "bg-green-500/10 text-green-700 dark:text-green-400";
 }
 
 const EMPTY_FORM = {
@@ -269,10 +283,10 @@ export default function AssetInventory() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-white">
+          <h1 className="text-2xl font-bold text-foreground">
             {t("assetInventory.title", "Asset Inventory")}
           </h1>
-          <p className="text-sm text-zinc-400 mt-1">
+          <p className="text-sm text-muted-foreground mt-1">
             {t(
               "assetInventory.subtitle",
               "Manage your organization's IT/OT/Cloud asset register"
@@ -287,9 +301,9 @@ export default function AssetInventory() {
 
       {/* Summary Cards */}
       {summaryQuery.isError && (
-        <Card className="bg-zinc-900 border-zinc-800">
+        <Card className="bg-card border-border">
           <CardContent className="py-4 flex items-center justify-between gap-3">
-            <p className="text-sm text-zinc-400">
+            <p className="text-sm text-muted-foreground">
               {summaryQuery.error?.message ??
                 t(
                   "assetInventory.summaryError",
@@ -317,11 +331,11 @@ export default function AssetInventory() {
               ? 0
               : (summary?.total ?? 0)
           }
-          icon={<Layers className="size-5 text-zinc-400" />}
+          icon={<Layers className="size-5 text-muted-foreground" />}
           accent={
             summaryQuery.isLoading || summaryQuery.isError
-              ? "text-zinc-500"
-              : "text-white"
+              ? "text-muted-foreground"
+              : "text-foreground"
           }
         />
         <StatCard
@@ -331,11 +345,13 @@ export default function AssetInventory() {
               ? 0
               : (summary?.criticalCount ?? 0)
           }
-          icon={<AlertTriangle className="size-5 text-red-400" />}
+          icon={
+            <AlertTriangle className="size-5 text-red-700 dark:text-red-400" />
+          }
           accent={
             summaryQuery.isLoading || summaryQuery.isError
-              ? "text-zinc-500"
-              : "text-red-400"
+              ? "text-muted-foreground"
+              : "text-red-700 dark:text-red-400"
           }
         />
         <StatCard
@@ -345,11 +361,13 @@ export default function AssetInventory() {
               ? 0
               : (summary?.internetFacingCount ?? 0)
           }
-          icon={<Globe className="size-5 text-orange-400" />}
+          icon={
+            <Globe className="size-5 text-orange-700 dark:text-orange-400" />
+          }
           accent={
             summaryQuery.isLoading || summaryQuery.isError
-              ? "text-zinc-500"
-              : "text-orange-400"
+              ? "text-muted-foreground"
+              : "text-orange-700 dark:text-orange-400"
           }
         />
         <StatCard
@@ -359,27 +377,29 @@ export default function AssetInventory() {
               ? 0
               : (summary?.avgRisk ?? 0)
           }
-          icon={<ShieldAlert className="size-5 text-yellow-400" />}
+          icon={
+            <ShieldAlert className="size-5 text-yellow-700 dark:text-yellow-400" />
+          }
           accent={
             summaryQuery.isLoading || summaryQuery.isError
-              ? "text-zinc-500"
+              ? "text-muted-foreground"
               : riskColor(summary?.avgRisk ?? 0)
           }
           suffix="/100"
         />
       </div>
       {summaryQuery.isLoading && (
-        <p className="text-xs text-zinc-500">
+        <p className="text-xs text-muted-foreground">
           {t("assetInventory.loadingSummary", "Loading summary metrics...")}
         </p>
       )}
 
       {/* Asset Table */}
-      <Card className="bg-zinc-900 border-zinc-800">
+      <Card className="bg-card border-border">
         <CardHeader>
           <div className="flex items-center justify-between gap-4 flex-wrap">
             <div>
-              <CardTitle className="text-white">
+              <CardTitle className="text-foreground">
                 {t("assetInventory.assets", "Assets")}
               </CardTitle>
               <CardDescription>
@@ -395,13 +415,13 @@ export default function AssetInventory() {
               )}
               value={filter}
               onChange={e => setFilter(e.target.value)}
-              className="bg-zinc-800 border-zinc-700 w-64"
+              className="bg-muted border-border w-64"
             />
           </div>
         </CardHeader>
         <CardContent>
           {isError ? (
-            <div className="text-center py-12 text-zinc-500">
+            <div className="text-center py-12 text-muted-foreground">
               <ShieldAlert className="size-12 mx-auto mb-3 opacity-30" />
               <p>{t("assetInventory.loadError", "Failed to load assets.")}</p>
               <Button
@@ -416,11 +436,11 @@ export default function AssetInventory() {
               </Button>
             </div>
           ) : isLoading ? (
-            <div className="text-center py-12 text-zinc-500">
+            <div className="text-center py-12 text-muted-foreground">
               {t("assetInventory.loading", "Loading assets…")}
             </div>
           ) : filtered.length === 0 ? (
-            <div className="text-center py-12 text-zinc-500">
+            <div className="text-center py-12 text-muted-foreground">
               <Server className="size-12 mx-auto mb-3 opacity-30" />
               <p>
                 {assets.length === 0
@@ -435,7 +455,7 @@ export default function AssetInventory() {
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="text-xs text-zinc-500 uppercase border-b border-zinc-800">
+                  <tr className="text-xs text-muted-foreground uppercase border-b border-border">
                     <th className="text-start py-2 pe-4 font-medium">
                       {t("assetInventory.col.asset", "Asset")}
                     </th>
@@ -459,29 +479,29 @@ export default function AssetInventory() {
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-zinc-800/50">
+                <tbody className="divide-y divide-border">
                   {filtered.map(asset => (
                     <tr
                       key={asset.id}
-                      className="group hover:bg-zinc-800/30 transition-colors"
+                      className="group hover:bg-muted/30 transition-colors"
                     >
                       <td className="py-3 pe-4">
-                        <div className="font-medium text-white">
+                        <div className="font-medium text-foreground">
                           {asset.name}
                         </div>
                         {asset.identifier && (
-                          <div className="text-xs text-zinc-500 font-mono truncate max-w-[180px]">
+                          <div className="text-xs text-muted-foreground font-mono truncate max-w-[180px]">
                             {asset.identifier}
                           </div>
                         )}
                       </td>
-                      <td className="py-3 pe-4 text-zinc-400">
+                      <td className="py-3 pe-4 text-muted-foreground">
                         {t(
                           `assetInventory.type.${asset.assetType}`,
                           getAssetLabel(asset.assetType)
                         )}
                       </td>
-                      <td className="py-3 pe-4 text-zinc-400">
+                      <td className="py-3 pe-4 text-muted-foreground">
                         {asset.owner ?? "—"}
                       </td>
                       <td className="py-3 pe-4">
@@ -494,7 +514,7 @@ export default function AssetInventory() {
                           )}
                         </Badge>
                       </td>
-                      <td className="py-3 pe-4 text-zinc-400 capitalize">
+                      <td className="py-3 pe-4 text-muted-foreground capitalize">
                         {t(
                           `assetInventory.exposure.${asset.exposure}`,
                           asset.exposure.replace(/_/g, " ")
@@ -524,7 +544,7 @@ export default function AssetInventory() {
                           <Button
                             variant="ghost"
                             size="icon"
-                            className="size-7 text-red-400 hover:text-red-300"
+                            className="size-7 text-red-700 dark:text-red-400 hover:text-red-300"
                             aria-label={t(
                               "assetInventory.deleteAction",
                               "Delete asset"
@@ -551,9 +571,9 @@ export default function AssetInventory() {
           if (!o) closeForm();
         }}
       >
-        <DialogContent className="bg-zinc-900 border-zinc-800 sm:max-w-2xl">
+        <DialogContent className="bg-card border-border sm:max-w-2xl">
           <DialogHeader>
-            <DialogTitle className="text-white">
+            <DialogTitle className="text-foreground">
               {editingId
                 ? t("assetInventory.editAsset", "Edit Asset")
                 : t("assetInventory.registerAsset", "Register Asset")}
@@ -581,7 +601,7 @@ export default function AssetInventory() {
                   )}
                   value={form.name}
                   onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
-                  className="bg-zinc-800 border-zinc-700"
+                  className="bg-muted border-border"
                 />
               </div>
               <div className="space-y-1.5">
@@ -590,10 +610,10 @@ export default function AssetInventory() {
                   value={form.assetType}
                   onValueChange={v => setForm(f => ({ ...f, assetType: v }))}
                 >
-                  <SelectTrigger className="bg-zinc-800 border-zinc-700">
+                  <SelectTrigger className="bg-muted border-border">
                     <SelectValue />
                   </SelectTrigger>
-                  <SelectContent className="bg-zinc-800 border-zinc-700">
+                  <SelectContent className="bg-muted border-border">
                     {ASSET_TYPES.map(type => (
                       <SelectItem key={type.value} value={type.value}>
                         {t(`assetInventory.type.${type.value}`, type.label)}
@@ -606,7 +626,7 @@ export default function AssetInventory() {
             <div className="space-y-1.5">
               <Label>
                 {t("assetInventory.field.identifier", "Identifier")}{" "}
-                <span className="text-zinc-500">
+                <span className="text-muted-foreground">
                   {t(
                     "assetInventory.field.identifierHint",
                     "(IP, hostname, URL)"
@@ -622,7 +642,7 @@ export default function AssetInventory() {
                 onChange={e =>
                   setForm(f => ({ ...f, identifier: e.target.value }))
                 }
-                className="bg-zinc-800 border-zinc-700"
+                className="bg-muted border-border"
               />
             </div>
             <div className="grid sm:grid-cols-3 gap-4">
@@ -634,10 +654,10 @@ export default function AssetInventory() {
                   value={form.criticality}
                   onValueChange={v => setForm(f => ({ ...f, criticality: v }))}
                 >
-                  <SelectTrigger className="bg-zinc-800 border-zinc-700">
+                  <SelectTrigger className="bg-muted border-border">
                     <SelectValue />
                   </SelectTrigger>
-                  <SelectContent className="bg-zinc-800 border-zinc-700">
+                  <SelectContent className="bg-muted border-border">
                     {CRITICALITY_LEVELS.map(c => (
                       <SelectItem key={c.value} value={c.value}>
                         {t(`assetInventory.criticality.${c.value}`, c.label)}
@@ -652,10 +672,10 @@ export default function AssetInventory() {
                   value={form.exposure}
                   onValueChange={v => setForm(f => ({ ...f, exposure: v }))}
                 >
-                  <SelectTrigger className="bg-zinc-800 border-zinc-700">
+                  <SelectTrigger className="bg-muted border-border">
                     <SelectValue />
                   </SelectTrigger>
-                  <SelectContent className="bg-zinc-800 border-zinc-700">
+                  <SelectContent className="bg-muted border-border">
                     {EXPOSURE_LEVELS.map(e => (
                       <SelectItem key={e.value} value={e.value}>
                         {t(`assetInventory.exposure.${e.value}`, e.label)}
@@ -670,10 +690,10 @@ export default function AssetInventory() {
                   value={form.status}
                   onValueChange={v => setForm(f => ({ ...f, status: v }))}
                 >
-                  <SelectTrigger className="bg-zinc-800 border-zinc-700">
+                  <SelectTrigger className="bg-muted border-border">
                     <SelectValue />
                   </SelectTrigger>
-                  <SelectContent className="bg-zinc-800 border-zinc-700">
+                  <SelectContent className="bg-muted border-border">
                     {ASSET_STATUSES.map(s => (
                       <SelectItem key={s.value} value={s.value}>
                         {t(`assetInventory.status.${s.value}`, s.label)}
@@ -691,7 +711,7 @@ export default function AssetInventory() {
                   onChange={e =>
                     setForm(f => ({ ...f, owner: e.target.value }))
                   }
-                  className="bg-zinc-800 border-zinc-700"
+                  className="bg-muted border-border"
                   placeholder={t(
                     "assetInventory.placeholder.owner",
                     "e.g. DevOps"
@@ -707,7 +727,7 @@ export default function AssetInventory() {
                   onChange={e =>
                     setForm(f => ({ ...f, platform: e.target.value }))
                   }
-                  className="bg-zinc-800 border-zinc-700"
+                  className="bg-muted border-border"
                   placeholder={t(
                     "assetInventory.placeholder.platform",
                     "e.g. Ubuntu 22.04"
@@ -721,7 +741,7 @@ export default function AssetInventory() {
                   onChange={e =>
                     setForm(f => ({ ...f, version: e.target.value }))
                   }
-                  className="bg-zinc-800 border-zinc-700"
+                  className="bg-muted border-border"
                   placeholder={t(
                     "assetInventory.placeholder.version",
                     "e.g. 1.4.2"
@@ -735,7 +755,7 @@ export default function AssetInventory() {
                 rows={2}
                 value={form.notes}
                 onChange={e => setForm(f => ({ ...f, notes: e.target.value }))}
-                className="bg-zinc-800 border-zinc-700 resize-none"
+                className="bg-muted border-border resize-none"
                 placeholder={t(
                   "assetInventory.placeholder.notes",
                   "Any additional context, risk notes, or dependencies."
@@ -766,7 +786,7 @@ export default function AssetInventory() {
           if (!o) setDeleteId(null);
         }}
       >
-        <AlertDialogContent className="bg-zinc-900 border-zinc-800">
+        <AlertDialogContent className="bg-card border-border">
           <AlertDialogHeader>
             <AlertDialogTitle>
               {t("assetInventory.removeTitle", "Remove Asset")}
@@ -813,7 +833,7 @@ function StatCard({
   title,
   value,
   icon,
-  accent = "text-white",
+  accent = "text-foreground",
   suffix = "",
 }: {
   title: string;
@@ -823,10 +843,10 @@ function StatCard({
   suffix?: string;
 }) {
   return (
-    <Card className="bg-zinc-900 border-zinc-800">
+    <Card className="bg-card border-border">
       <CardContent className="pt-5 flex items-center justify-between">
         <div>
-          <p className="text-xs text-zinc-500 uppercase tracking-wide">
+          <p className="text-xs text-muted-foreground uppercase tracking-wide">
             {title}
           </p>
           <p className={`text-3xl font-bold mt-1 ${accent}`}>

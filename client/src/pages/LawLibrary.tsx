@@ -57,7 +57,7 @@ const FW_STYLE: Record<string, string> = {
   PIPEDA:
     "bg-red-100 text-red-700 border-red-200 dark:bg-red-900/30 dark:text-red-300",
   "PRIVACY-ACT-AU":
-    "bg-green-100 text-green-700 border-green-200 dark:bg-green-900/30 dark:text-green-300",
+    "bg-green-100 text-green-800 border-green-200 dark:bg-green-900/30 dark:text-green-300",
   APPI: "bg-rose-100 text-rose-700 border-rose-200 dark:bg-rose-900/30 dark:text-rose-300",
   "PIPA-KR":
     "bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-900/30 dark:text-blue-300",
@@ -66,7 +66,7 @@ const FW_STYLE: Record<string, string> = {
   "DPDP-IN":
     "bg-orange-100 text-orange-700 border-orange-200 dark:bg-orange-900/30 dark:text-orange-300",
   POPIA:
-    "bg-green-100 text-green-700 border-green-200 dark:bg-green-900/30 dark:text-green-300",
+    "bg-green-100 text-green-800 border-green-200 dark:bg-green-900/30 dark:text-green-300",
   "MEXICO-DPA":
     "bg-lime-100 text-lime-700 border-lime-200 dark:bg-lime-900/30 dark:text-lime-300",
 };
@@ -75,7 +75,7 @@ const JX_STYLE: Record<string, string> = {
   China:
     "bg-red-50    text-red-700    border-red-200    dark:bg-red-900/20    dark:text-red-300",
   "Saudi Arabia":
-    "bg-green-50  text-green-700  border-green-200  dark:bg-green-900/20  dark:text-green-300",
+    "bg-green-50  text-green-800  border-green-200  dark:bg-green-900/20  dark:text-green-300",
   EU: "bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-900/20 dark:text-blue-300",
   US: "bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-900/20 dark:text-purple-300",
   Brazil:
@@ -87,7 +87,7 @@ const JX_STYLE: Record<string, string> = {
   Canada:
     "bg-red-50 text-red-700 border-red-200 dark:bg-red-900/20 dark:text-red-300",
   Australia:
-    "bg-green-50 text-green-700 border-green-200 dark:bg-green-900/20 dark:text-green-300",
+    "bg-green-50 text-green-800 border-green-200 dark:bg-green-900/20 dark:text-green-300",
   Japan:
     "bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-900/20 dark:text-rose-300",
   "South Korea":
@@ -97,9 +97,9 @@ const JX_STYLE: Record<string, string> = {
   India:
     "bg-orange-50 text-orange-700 border-orange-200 dark:bg-orange-900/20 dark:text-orange-300",
   "South Africa":
-    "bg-green-50 text-green-700 border-green-200 dark:bg-green-900/20 dark:text-green-300",
+    "bg-green-50 text-green-800 border-green-200 dark:bg-green-900/20 dark:text-green-300",
   "United Arab Emirates":
-    "bg-green-50 text-green-700 border-green-200 dark:bg-green-900/20 dark:text-green-300",
+    "bg-green-50 text-green-800 border-green-200 dark:bg-green-900/20 dark:text-green-300",
   "Cross-border":
     "bg-violet-50 text-violet-700 border-violet-200 dark:bg-violet-900/20 dark:text-violet-300",
 };

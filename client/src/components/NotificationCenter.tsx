@@ -341,7 +341,7 @@ export function NotificationCenter() {
         <div className="max-h-[min(26rem,70vh)] overflow-y-auto">
           {notifications.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-2 py-10 text-center">
-              <Bell className="h-7 w-7 text-muted-foreground/30" />
+              <Bell className="h-7 w-7 text-muted-foreground" />
               <p className="text-sm text-muted-foreground">
                 {t("notif.empty", "All clear — no alerts")}
               </p>
@@ -352,7 +352,7 @@ export function NotificationCenter() {
               if (!items.length) return null;
               return (
                 <div key={cat}>
-                  <p className="px-4 pt-3 pb-1 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/70">
+                  <p className="px-4 pt-3 pb-1 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
                     {CATEGORY_LABELS[cat]}
                   </p>
                   {items.map(n => {

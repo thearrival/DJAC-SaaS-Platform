@@ -298,7 +298,7 @@ function FrameworkTag({ code }: { code: string }) {
         fontSize: 10,
         fontWeight: 600,
         background: "var(--djac-muted, rgba(148,163,184,0.12))",
-        color: "var(--djac-muted-foreground, #94a3b8)",
+        color: "var(--muted-foreground)",
         border: "1px solid var(--djac-border, rgba(148,163,184,0.15))",
       }}
     >
@@ -328,9 +328,7 @@ function ScorePill({ label, score }: { label: string; score: number }) {
       >
         {score}
       </span>
-      <span
-        style={{ fontSize: 10, color: "var(--djac-muted-foreground, #94a3b8)" }}
-      >
+      <span style={{ fontSize: 10, color: "var(--muted-foreground)" }}>
         {label}
       </span>
     </div>
@@ -416,7 +414,7 @@ function GapItem({
                 margin: 0,
                 fontSize: 12,
                 fontWeight: 600,
-                color: "var(--djac-muted-foreground, #94a3b8)",
+                color: "var(--muted-foreground)",
                 textTransform: "uppercase",
                 letterSpacing: "0.06em",
               }}
@@ -681,7 +679,7 @@ function VendorCard({ entry }: { entry: GapEntry }) {
                   background: "none",
                   border: "none",
                   cursor: "pointer",
-                  color: "var(--djac-muted-foreground, #94a3b8)",
+                  color: "var(--muted-foreground)",
                   fontSize: 12,
                   fontWeight: 500,
                 }}
@@ -800,7 +798,7 @@ function StatCard({
       <div
         style={{
           fontSize: 11,
-          color: "var(--djac-muted-foreground, #94a3b8)",
+          color: "var(--muted-foreground)",
           textTransform: "uppercase",
           letterSpacing: "0.06em",
         }}
@@ -906,7 +904,7 @@ export default function GapTracker() {
           style={{
             margin: 0,
             fontSize: 13,
-            color: "var(--djac-muted-foreground, #94a3b8)",
+            color: "var(--muted-foreground)",
             maxWidth: 680,
           }}
         >
@@ -1000,7 +998,7 @@ export default function GapTracker() {
                 fontWeight: 500,
                 border:
                   severityFilter === sev
-                    ? "1px solid #d900ff"
+                    ? "1px solid var(--djac-purple)"
                     : "1px solid var(--djac-border, rgba(148,163,184,0.15))",
                 background:
                   severityFilter === sev
@@ -1008,8 +1006,8 @@ export default function GapTracker() {
                     : "transparent",
                 color:
                   severityFilter === sev
-                    ? "#f0abfc"
-                    : "var(--djac-muted-foreground, #94a3b8)",
+                    ? "var(--djac-purple-text, var(--djac-purple))"
+                    : "var(--muted-foreground)",
                 cursor: "pointer",
                 transition: "all 0.15s",
                 textTransform: "capitalize",
@@ -1045,7 +1043,7 @@ export default function GapTracker() {
                 fontWeight: 500,
                 border:
                   jurisFilter === jur
-                    ? "1px solid #d900ff"
+                    ? "1px solid var(--djac-purple)"
                     : "1px solid var(--djac-border, rgba(148,163,184,0.15))",
                 background:
                   jurisFilter === jur
@@ -1053,8 +1051,8 @@ export default function GapTracker() {
                     : "transparent",
                 color:
                   jurisFilter === jur
-                    ? "#f0abfc"
-                    : "var(--djac-muted-foreground, #94a3b8)",
+                    ? "var(--djac-purple-text, var(--djac-purple))"
+                    : "var(--muted-foreground)",
                 cursor: "pointer",
                 transition: "all 0.15s",
                 textTransform: "capitalize",

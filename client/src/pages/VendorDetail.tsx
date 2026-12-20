@@ -974,7 +974,7 @@ export default function VendorDetail() {
           {techStack.length === 0 ? (
             <Card>
               <CardContent className="py-10 text-center">
-                <Server className="h-8 w-8 text-muted-foreground/40 mx-auto mb-3" />
+                <Server className="h-8 w-8 text-muted-foreground mx-auto mb-3" />
                 <p className="text-sm font-medium text-muted-foreground">
                   {t(
                     "vendorDetail.noTechStack",

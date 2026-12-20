@@ -339,17 +339,18 @@ div:has(> div > [role="log"]) textarea:focus,
   transition: var(--transition);
 }
 
-/* Legacy hard-coded status pills used by job-progress components */
+/* Legacy hard-coded status pills used by job-progress components.
+   Keep the tinted background/border, but do NOT force the text colour here:
+   an unlayered `color: … !important` overrides the component's own
+   text-*-800/700 utility and produced low-contrast neon text in light mode. */
 .bg-green-100 {
   background-color: rgba(16, 185, 129, 0.1) !important;
   border: 1px solid rgba(16, 185, 129, 0.2) !important;
-  color: var(--status-success) !important;
 }
 
 .bg-red-100 {
   background-color: rgba(239, 68, 68, 0.1) !important;
   border: 1px solid rgba(239, 68, 68, 0.2) !important;
-  color: var(--status-danger) !important;
 }
 
 .bg-blue-100 {
@@ -359,7 +360,6 @@ div:has(> div > [role="log"]) textarea:focus,
     transparent
   ) !important;
   border: 1px solid color-mix(in srgb, var(--yh-cyan) 20%, transparent) !important;
-  color: var(--yh-cyan) !important;
 }
 
 /* ── 9. RISK / PROGRESS BARS ──────────────────────────────────────────────

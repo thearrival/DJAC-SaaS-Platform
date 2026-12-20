@@ -1630,7 +1630,7 @@ function SidebarPageRow({
           {highlightMatch(page.title, query)}
         </span>
         {query && (titleMatches || summaryMatches || snippet) && (
-          <span className="block truncate text-[10px] text-muted-foreground/80">
+          <span className="block truncate text-[10px] text-muted-foreground">
             {snippet || page.summary}
           </span>
         )}

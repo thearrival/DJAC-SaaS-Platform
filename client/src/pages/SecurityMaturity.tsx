@@ -75,31 +75,31 @@ type DomainKey = (typeof DOMAINS)[number]["key"];
 const MATURITY_CONFIG = {
   initial: {
     label: "Initial",
-    color: "text-red-400",
+    color: "text-red-700 dark:text-red-400",
     bg: "bg-red-500",
     pct: 10,
   },
   developing: {
     label: "Developing",
-    color: "text-orange-400",
+    color: "text-orange-700 dark:text-orange-400",
     bg: "bg-orange-500",
     pct: 30,
   },
   defined: {
     label: "Defined",
-    color: "text-yellow-400",
+    color: "text-yellow-700 dark:text-yellow-400",
     bg: "bg-yellow-500",
     pct: 55,
   },
   managed: {
     label: "Managed",
-    color: "text-blue-400",
+    color: "text-blue-700 dark:text-blue-400",
     bg: "bg-blue-500",
     pct: 75,
   },
   optimized: {
     label: "Optimized",
-    color: "text-green-400",
+    color: "text-green-700 dark:text-green-400",
     bg: "bg-green-500",
     pct: 95,
   },
@@ -128,11 +128,11 @@ const SCORE_LABELS: Record<number, string> = {
 };
 
 function scoreColor(score: number) {
-  if (score >= 5) return "bg-green-500";
-  if (score >= 4) return "bg-blue-500";
-  if (score >= 3) return "bg-yellow-500";
-  if (score >= 2) return "bg-orange-500";
-  return "bg-red-500";
+  if (score >= 5) return "bg-green-700";
+  if (score >= 4) return "bg-blue-700";
+  if (score >= 3) return "bg-amber-700";
+  if (score >= 2) return "bg-orange-700";
+  return "bg-red-700";
 }
 
 type DefaultScores = Record<DomainKey, number>;
@@ -220,10 +220,10 @@ export default function SecurityMaturity() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-white">
+          <h1 className="text-2xl font-bold text-foreground">
             {t("securityMaturity.title", "Security Maturity")}
           </h1>
-          <p className="text-sm text-zinc-400 mt-1">
+          <p className="text-sm text-muted-foreground mt-1">
             Assess your organization's cybersecurity maturity across 10 domains
           </p>
         </div>
@@ -234,8 +234,8 @@ export default function SecurityMaturity() {
       </div>
 
       {hasLoadError && (
-        <Card className="bg-zinc-900 border-zinc-800">
-          <CardContent className="py-6 text-center text-zinc-400">
+        <Card className="bg-card border-border">
+          <CardContent className="py-6 text-center text-muted-foreground">
             <p>
               {t(
                 "securityMaturity.loadFailed",
@@ -261,9 +261,9 @@ export default function SecurityMaturity() {
       {latest ? (
         <div className="grid gap-4 lg:grid-cols-3">
           {/* Overall score card */}
-          <Card className="bg-zinc-900 border-zinc-800 lg:col-span-1">
+          <Card className="bg-card border-border lg:col-span-1">
             <CardHeader>
-              <CardTitle className="text-white text-base">
+              <CardTitle className="text-foreground text-base">
                 Overall Maturity
               </CardTitle>
               <CardDescription>{latest.title}</CardDescription>
@@ -272,7 +272,9 @@ export default function SecurityMaturity() {
               <div className="text-center py-4">
                 <div className={`text-6xl font-black ${maturityInfo?.color}`}>
                   {latest.overallScore}
-                  <span className="text-2xl font-medium text-zinc-500">%</span>
+                  <span className="text-2xl font-medium text-muted-foreground">
+                    %
+                  </span>
                 </div>
                 <Badge
                   className={`mt-3 text-sm px-3 py-1 ${maturityInfo?.color} bg-transparent border border-current`}
@@ -282,24 +284,24 @@ export default function SecurityMaturity() {
               </div>
               {/* Progress bar */}
               <div className="space-y-1">
-                <div className="flex justify-between text-xs text-zinc-500">
+                <div className="flex justify-between text-xs text-muted-foreground">
                   <span>{t("securityMaturity.initial", "Initial")}</span>
                   <span>{t("securityMaturity.optimized", "Optimized")}</span>
                 </div>
-                <div className="h-2 bg-zinc-800 rounded-full overflow-hidden">
+                <div className="h-2 bg-muted rounded-full overflow-hidden">
                   <div
-                    className={`h-full rounded-full transition-all duration-700 ${maturityInfo?.bg ?? "bg-zinc-500"}`}
+                    className={`h-full rounded-full transition-all duration-700 ${maturityInfo?.bg ?? "bg-muted-foreground/40"}`}
                     style={{ width: `${latest.overallScore}%` }}
                   />
                 </div>
               </div>
               {latest.frameworkRef && (
-                <p className="text-xs text-zinc-500 text-center">
+                <p className="text-xs text-muted-foreground text-center">
                   Framework:{" "}
-                  <span className="text-zinc-300">{latest.frameworkRef}</span>
+                  <span className="text-foreground">{latest.frameworkRef}</span>
                 </p>
               )}
-              <p className="text-xs text-zinc-600 text-center">
+              <p className="text-xs text-muted-foreground text-center">
                 Assessed{" "}
                 {new Date(latest.createdAt).toLocaleDateString(
                   localeTag(locale)
@@ -309,9 +311,9 @@ export default function SecurityMaturity() {
           </Card>
 
           {/* Domain breakdown */}
-          <Card className="bg-zinc-900 border-zinc-800 lg:col-span-2">
+          <Card className="bg-card border-border lg:col-span-2">
             <CardHeader>
-              <CardTitle className="text-white text-base">
+              <CardTitle className="text-foreground text-base">
                 Domain Scores
               </CardTitle>
               <CardDescription>
@@ -327,12 +329,12 @@ export default function SecurityMaturity() {
                   return (
                     <div key={key} className="space-y-1">
                       <div className="flex items-center justify-between">
-                        <span className="text-sm text-zinc-300">{label}</span>
-                        <span className="text-sm font-medium text-white">
+                        <span className="text-sm text-foreground">{label}</span>
+                        <span className="text-sm font-medium text-foreground">
                           {score}/5
                         </span>
                       </div>
-                      <div className="h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+                      <div className="h-1.5 bg-muted rounded-full overflow-hidden">
                         <div
                           className={`h-full rounded-full transition-all duration-700 ${scoreColor(score)}`}
                           style={{ width: `${pct}%` }}
@@ -347,15 +349,15 @@ export default function SecurityMaturity() {
 
           {/* Recommendations */}
           {latest.recommendations && (
-            <Card className="bg-zinc-900 border-zinc-800 lg:col-span-3">
+            <Card className="bg-card border-border lg:col-span-3">
               <CardHeader>
-                <CardTitle className="text-white text-base flex items-center gap-2">
-                  <TrendingUp className="size-4 text-blue-400" />
+                <CardTitle className="text-foreground text-base flex items-center gap-2">
+                  <TrendingUp className="size-4 text-blue-700 dark:text-blue-400" />
                   Recommendations
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="text-sm text-zinc-300 whitespace-pre-line leading-relaxed">
+                <p className="text-sm text-foreground whitespace-pre-line leading-relaxed">
                   {latest.recommendations}
                 </p>
               </CardContent>
@@ -363,13 +365,13 @@ export default function SecurityMaturity() {
           )}
         </div>
       ) : !isLoading && !hasLoadError ? (
-        <Card className="bg-zinc-900 border-zinc-800">
+        <Card className="bg-card border-border">
           <CardContent className="py-16 text-center">
-            <Shield className="size-12 mx-auto mb-3 text-zinc-700" />
-            <p className="text-zinc-400">
+            <Shield className="size-12 mx-auto mb-3 text-muted-foreground" />
+            <p className="text-muted-foreground">
               {t("securityMaturity.noAssessments", "No assessments yet.")}
             </p>
-            <p className="text-xs text-zinc-600 mt-1">
+            <p className="text-xs text-muted-foreground mt-1">
               Create your first security maturity assessment to get started.
             </p>
             <Button className="mt-4 gap-2" onClick={() => setShowCreate(true)}>
@@ -381,9 +383,9 @@ export default function SecurityMaturity() {
 
       {/* History */}
       {!hasLoadError && history.length > 1 && (
-        <Card className="bg-zinc-900 border-zinc-800">
+        <Card className="bg-card border-border">
           <CardHeader>
-            <CardTitle className="text-white text-base">
+            <CardTitle className="text-foreground text-base">
               Assessment History
             </CardTitle>
             <CardDescription>
@@ -391,7 +393,7 @@ export default function SecurityMaturity() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="divide-y divide-zinc-800">
+            <div className="divide-y divide-border">
               {history.map(a => {
                 const mi =
                   MATURITY_CONFIG[
@@ -403,10 +405,10 @@ export default function SecurityMaturity() {
                     className="flex items-center justify-between py-3 group"
                   >
                     <div>
-                      <p className="text-sm font-medium text-white">
+                      <p className="text-sm font-medium text-foreground">
                         {a.title}
                       </p>
-                      <p className="text-xs text-zinc-500 mt-0.5">
+                      <p className="text-xs text-muted-foreground mt-0.5">
                         {new Date(a.createdAt).toLocaleDateString(
                           localeTag(locale),
                           {
@@ -430,7 +432,7 @@ export default function SecurityMaturity() {
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="size-7 text-red-400 hover:text-red-300 opacity-0 group-hover:opacity-100 transition-opacity"
+                        className="size-7 text-red-700 dark:text-red-400 hover:text-red-300 opacity-0 group-hover:opacity-100 transition-opacity"
                         onClick={() => setDeleteId(a.id)}
                       >
                         <Trash2 className="size-3.5" />
@@ -451,9 +453,9 @@ export default function SecurityMaturity() {
           if (!o) setShowCreate(false);
         }}
       >
-        <DialogContent className="bg-zinc-900 border-zinc-800 sm:max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="bg-card border-border sm:max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle className="text-white">
+            <DialogTitle className="text-foreground">
               New Security Maturity Assessment
             </DialogTitle>
             <DialogDescription>
@@ -477,19 +479,21 @@ export default function SecurityMaturity() {
                     setTitle(e.target.value);
                     if (titleError) setTitleError("");
                   }}
-                  className="bg-zinc-800 border-zinc-700"
+                  className="bg-muted border-border"
                 />
                 {titleError && (
-                  <p className="text-sm text-red-400">{titleError}</p>
+                  <p className="text-sm text-red-700 dark:text-red-400">
+                    {titleError}
+                  </p>
                 )}
               </div>
               <div className="space-y-1.5">
                 <Label>
                   Framework Reference{" "}
-                  <span className="text-zinc-500">(optional)</span>
+                  <span className="text-muted-foreground">(optional)</span>
                 </Label>
                 <Select value={framework} onValueChange={setFramework}>
-                  <SelectTrigger className="bg-zinc-800 border-zinc-700">
+                  <SelectTrigger className="bg-muted border-border">
                     <SelectValue
                       placeholder={t(
                         "securityMaturity.placeholder.framework",
@@ -497,7 +501,7 @@ export default function SecurityMaturity() {
                       )}
                     />
                   </SelectTrigger>
-                  <SelectContent className="bg-zinc-800 border-zinc-700">
+                  <SelectContent className="bg-muted border-border">
                     {FRAMEWORKS.map(f => (
                       <SelectItem key={f} value={f}>
                         {f}
@@ -510,7 +514,7 @@ export default function SecurityMaturity() {
 
             {/* Domain scores */}
             <div className="space-y-3">
-              <h4 className="text-sm font-medium text-white">
+              <h4 className="text-sm font-medium text-foreground">
                 {t("securityMaturity.domainScores", "Domain Scores")}
               </h4>
               <div className="grid gap-3">
@@ -520,7 +524,7 @@ export default function SecurityMaturity() {
                     className="flex items-center justify-between gap-4"
                   >
                     <div className="flex-1 min-w-0">
-                      <span className="text-sm text-zinc-300">{label}</span>
+                      <span className="text-sm text-foreground">{label}</span>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       {/* Score buttons 1–5 */}
@@ -533,7 +537,7 @@ export default function SecurityMaturity() {
                             className={`size-8 rounded text-xs font-bold transition-colors ${
                               scores[key] === v
                                 ? `${scoreColor(v)} text-white`
-                                : "bg-zinc-800 text-zinc-500 hover:bg-zinc-700"
+                                : "bg-muted text-muted-foreground hover:bg-muted"
                             }`}
                             title={SCORE_LABELS[v]}
                           >
@@ -541,7 +545,7 @@ export default function SecurityMaturity() {
                           </button>
                         ))}
                       </div>
-                      <span className="text-xs text-zinc-500 w-24 truncate hidden sm:block">
+                      <span className="text-xs text-muted-foreground w-24 truncate hidden sm:block">
                         {SCORE_LABELS[scores[key]]?.split("—")[0].trim()}
                       </span>
                     </div>
@@ -551,11 +555,11 @@ export default function SecurityMaturity() {
             </div>
 
             {/* Preview computed score */}
-            <div className="bg-zinc-800 rounded-lg p-3 flex items-center justify-between">
-              <span className="text-sm text-zinc-400">
+            <div className="bg-muted rounded-lg p-3 flex items-center justify-between">
+              <span className="text-sm text-muted-foreground">
                 Computed overall score
               </span>
-              <span className="text-lg font-bold text-white">
+              <span className="text-lg font-bold text-foreground">
                 {Math.round(
                   ((Object.values(scores).reduce((a, b) => a + b, 0) /
                     Object.values(scores).length -
@@ -570,7 +574,7 @@ export default function SecurityMaturity() {
             <div className="space-y-1.5">
               <Label>
                 Recommendations{" "}
-                <span className="text-zinc-500">(optional)</span>
+                <span className="text-muted-foreground">(optional)</span>
               </Label>
               <Textarea
                 rows={3}
@@ -580,7 +584,7 @@ export default function SecurityMaturity() {
                 )}
                 value={recommendations}
                 onChange={e => setRecommendations(e.target.value)}
-                className="bg-zinc-800 border-zinc-700 resize-none"
+                className="bg-muted border-border resize-none"
               />
             </div>
 
@@ -612,7 +616,7 @@ export default function SecurityMaturity() {
           if (!o) setDeleteId(null);
         }}
       >
-        <AlertDialogContent className="bg-zinc-900 border-zinc-800">
+        <AlertDialogContent className="bg-card border-border">
           <AlertDialogHeader>
             <AlertDialogTitle>
               {t("securityMaturity.deleteAssessment", "Delete Assessment")}

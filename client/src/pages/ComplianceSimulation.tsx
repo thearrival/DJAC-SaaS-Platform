@@ -386,14 +386,14 @@ export default function ComplianceSimulation() {
               !result && (
                 <Card>
                   <CardContent className="p-12 text-center">
-                    <FlaskConical className="h-12 w-12 text-muted-foreground/40 mx-auto mb-3" />
+                    <FlaskConical className="h-12 w-12 text-muted-foreground mx-auto mb-3" />
                     <h3 className="text-lg font-medium text-muted-foreground">
                       {t(
                         "simulation.emptyTitle",
                         "Select a scenario or create a custom simulation"
                       )}
                     </h3>
-                    <p className="text-sm text-muted-foreground/60 mt-1">
+                    <p className="text-sm text-muted-foreground mt-1">
                       {t(
                         "simulation.emptyDesc",
                         "Model compliance risks, gaps, and costs before entering new markets."
@@ -533,14 +533,14 @@ export default function ComplianceSimulation() {
                 {!dtResult && (
                   <Card>
                     <CardContent className="p-12 text-center">
-                      <SplitSquareHorizontal className="h-12 w-12 text-muted-foreground/40 mx-auto mb-3" />
+                      <SplitSquareHorizontal className="h-12 w-12 text-muted-foreground mx-auto mb-3" />
                       <h3 className="text-lg font-medium text-muted-foreground">
                         {t(
                           "simulation.dt.emptyTitle",
                           "Adjust the sliders and project impact"
                         )}
                       </h3>
-                      <p className="text-sm text-muted-foreground/60 mt-1">
+                      <p className="text-sm text-muted-foreground mt-1">
                         {t(
                           "simulation.dt.emptyDesc",
                           "See how changes to jurisdictions, frameworks, and risk tolerance affect your compliance posture."

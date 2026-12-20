@@ -66,7 +66,7 @@ class ErrorBoundary extends Component<Props, State> {
               An unexpected error occurred. The team has been notified. Try
               reloading or going back to the dashboard.
             </p>
-            <p className="text-xs text-muted-foreground/60 mb-6 font-mono">
+            <p className="text-xs text-muted-foreground mb-6 font-mono">
               Ref: {this.state.errorId}
             </p>
 

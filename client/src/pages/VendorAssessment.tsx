@@ -3045,11 +3045,16 @@ export default function VendorAssessment() {
                 <div className="flex items-center justify-between gap-4">
                   <div>
                     <p className="text-sm font-semibold text-foreground dark:text-slate-100">
-                      Assessment completion
+                      {t(
+                        "vendorAssessment.completion.title",
+                        "Assessment completion"
+                      )}
                     </p>
-                    <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                      Build a complete market-entry profile before running the
-                      risk model.
+                    <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+                      {t(
+                        "vendorAssessment.completion.subtitle",
+                        "Build a complete market-entry profile before running the risk model."
+                      )}
                     </p>
                   </div>
                   <Badge variant="outline" className="text-sm">
@@ -3065,25 +3070,37 @@ export default function VendorAssessment() {
                 <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                   {[
                     {
-                      label: "Company",
+                      label: t(
+                        "vendorAssessment.completion.company",
+                        "Company"
+                      ),
                       complete: profile.companyName.trim().length > 0,
                     },
                     {
-                      label: "Industry",
+                      label: t(
+                        "vendorAssessment.completion.industry",
+                        "Industry"
+                      ),
                       complete: profile.industry.trim().length > 0,
                     },
                     {
-                      label: "Jurisdiction",
+                      label: t(
+                        "vendorAssessment.completion.jurisdiction",
+                        "Jurisdiction"
+                      ),
                       complete: profile.targetCountry.length > 0,
                     },
                     {
-                      label: "Frameworks",
+                      label: t(
+                        "vendorAssessment.completion.frameworks",
+                        "Frameworks"
+                      ),
                       complete: compliance.cybersecurityFrameworks.length > 0,
                     },
                   ].map(item => (
                     <div
                       key={item.label}
-                      className={`rounded-xl border px-3 py-3 ${item.complete ? "border-emerald-200 dark:border-emerald-800/40 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-300" : "border-slate-200 dark:border-slate-700 bg-muted dark:bg-slate-800 text-slate-500 dark:text-slate-400"}`}
+                      className={`rounded-xl border px-3 py-3 ${item.complete ? "border-emerald-200 dark:border-emerald-800/40 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-300" : "border-slate-200 dark:border-slate-700 bg-muted dark:bg-slate-800 text-slate-600 dark:text-slate-400"}`}
                     >
                       <div className="flex items-center gap-2 text-sm font-medium">
                         {item.complete ? (
@@ -3106,16 +3123,22 @@ export default function VendorAssessment() {
                 </div>
                 <ul className="mt-4 space-y-3 text-sm text-slate-600 dark:text-slate-400">
                   <li>
-                    Recommended frameworks adapt to the chosen industry and
-                    jurisdiction.
+                    {t(
+                      "vendorAssessment.insights.frameworks",
+                      "Recommended frameworks adapt to the chosen industry and jurisdiction."
+                    )}
                   </li>
                   <li>
-                    Results separate infrastructure readiness from pure
-                    compliance exposure.
+                    {t(
+                      "vendorAssessment.insights.readiness",
+                      "Results separate infrastructure readiness from pure compliance exposure."
+                    )}
                   </li>
                   <li>
-                    The final output prioritizes immediate blockers before
-                    lower-severity actions.
+                    {t(
+                      "vendorAssessment.insights.priorities",
+                      "The final output prioritizes immediate blockers before lower-severity actions."
+                    )}
                   </li>
                 </ul>
               </div>
@@ -3372,6 +3395,7 @@ export default function VendorAssessment() {
                         className="flex items-center gap-2"
                       >
                         <Checkbox
+                          aria-label={activity.labels[localeKey]}
                           checked={profile.businessActivities.includes(
                             activity.value
                           )}
@@ -3526,6 +3550,7 @@ export default function VendorAssessment() {
                     ].map(provider => (
                       <div key={provider} className="flex items-center gap-2">
                         <Checkbox
+                          aria-label={provider}
                           checked={infrastructure.currentCloudProviders.includes(
                             provider
                           )}
@@ -3702,6 +3727,10 @@ export default function VendorAssessment() {
                         className="flex items-center gap-2"
                       >
                         <Checkbox
+                          aria-label={t(
+                            `vendorAssessment.dataLocation.${locationKey}`,
+                            dataLocationLabels[locationKey]
+                          )}
                           checked={infrastructure.dataHostingLocations.includes(
                             locationKey
                           )}
@@ -4030,6 +4059,7 @@ export default function VendorAssessment() {
                     {FRAMEWORK_OPTIONS.map(framework => (
                       <div key={framework} className="flex items-center gap-2">
                         <Checkbox
+                          aria-label={framework}
                           checked={compliance.cybersecurityFrameworks.includes(
                             framework
                           )}

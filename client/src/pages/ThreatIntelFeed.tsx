@@ -43,36 +43,48 @@ import {
 const SEVERITY_CONFIG = {
   info: {
     label: "Info",
-    color: "bg-blue-500/10 text-blue-400",
+    color: "bg-blue-500/10 text-blue-700 dark:text-blue-400",
     icon: <Info className="size-3" />,
   },
   low: {
     label: "Low",
-    color: "bg-green-500/10 text-green-400",
+    color: "bg-green-500/10 text-green-700 dark:text-green-400",
     icon: <Activity className="size-3" />,
   },
   medium: {
     label: "Medium",
-    color: "bg-yellow-500/10 text-yellow-400",
+    color: "bg-yellow-500/10 text-yellow-700 dark:text-yellow-400",
     icon: <AlertTriangle className="size-3" />,
   },
   high: {
     label: "High",
-    color: "bg-orange-500/10 text-orange-400",
+    color: "bg-orange-500/10 text-orange-700 dark:text-orange-400",
     icon: <AlertOctagon className="size-3" />,
   },
   critical: {
     label: "Critical",
-    color: "bg-red-500/10 text-red-400",
+    color: "bg-red-500/10 text-red-700 dark:text-red-400",
     icon: <Skull className="size-3" />,
   },
 } as const;
 
 const TLP_CONFIG = {
-  white: { label: "TLP:WHITE", color: "bg-zinc-500/10 text-zinc-300" },
-  green: { label: "TLP:GREEN", color: "bg-green-600/20 text-green-400" },
-  amber: { label: "TLP:AMBER", color: "bg-amber-500/20 text-amber-400" },
-  red: { label: "TLP:RED", color: "bg-red-600/20 text-red-400" },
+  white: {
+    label: "TLP:WHITE",
+    color: "bg-muted-foreground/40/10 text-foreground",
+  },
+  green: {
+    label: "TLP:GREEN",
+    color: "bg-green-600/20 text-green-800 dark:text-green-400",
+  },
+  amber: {
+    label: "TLP:AMBER",
+    color: "bg-amber-500/20 text-amber-800 dark:text-amber-400",
+  },
+  red: {
+    label: "TLP:RED",
+    color: "bg-red-600/20 text-red-800 dark:text-red-400",
+  },
 } as const;
 
 const CATEGORY_CONFIG: Record<
@@ -170,10 +182,10 @@ export default function ThreatIntelFeed() {
     <div className="flex flex-col gap-6 p-6">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold text-white">
+        <h1 className="text-2xl font-bold text-foreground">
           Threat Intelligence Feed
         </h1>
-        <p className="text-sm text-zinc-400 mt-1">
+        <p className="text-sm text-muted-foreground mt-1">
           Curated security bulletins from the Yalla-Hack intelligence team
         </p>
       </div>
@@ -183,26 +195,28 @@ export default function ThreatIntelFeed() {
         <StatCard
           label="Total Bulletins"
           value={items.length}
-          icon={<ShieldAlert className="size-5 text-zinc-400" />}
+          icon={<ShieldAlert className="size-5 text-muted-foreground" />}
         />
         <StatCard
           label="Critical"
           value={criticalCount}
-          icon={<Skull className="size-5 text-red-400" />}
-          accent="text-red-400"
+          icon={<Skull className="size-5 text-red-700 dark:text-red-400" />}
+          accent="text-red-700 dark:text-red-400"
         />
         <StatCard
           label="High Severity"
           value={highCount}
-          icon={<AlertOctagon className="size-5 text-orange-400" />}
-          accent="text-orange-400"
+          icon={
+            <AlertOctagon className="size-5 text-orange-700 dark:text-orange-400" />
+          }
+          accent="text-orange-700 dark:text-orange-400"
         />
       </div>
 
       {/* Filters */}
       <div className="flex flex-wrap gap-3 items-center">
         <div className="relative flex-1 min-w-48">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-zinc-500" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
           <Input
             placeholder={t(
               "threatIntel.placeholder.search",
@@ -210,16 +224,16 @@ export default function ThreatIntelFeed() {
             )}
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
-            className="ps-9 bg-zinc-800 border-zinc-700"
+            className="ps-9 bg-muted border-border"
           />
         </div>
         <Select value={severityFilter} onValueChange={setSeverityFilter}>
-          <SelectTrigger className="w-40 bg-zinc-800 border-zinc-700">
+          <SelectTrigger className="w-40 bg-muted border-border">
             <SelectValue
               placeholder={t("threatIntel.allSeverities", "All severities")}
             />
           </SelectTrigger>
-          <SelectContent className="bg-zinc-800 border-zinc-700">
+          <SelectContent className="bg-muted border-border">
             <SelectItem value="all">
               {t("threatIntel.allSeveritiesItem", "All Severities")}
             </SelectItem>
@@ -231,12 +245,12 @@ export default function ThreatIntelFeed() {
           </SelectContent>
         </Select>
         <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-          <SelectTrigger className="w-44 bg-zinc-800 border-zinc-700">
+          <SelectTrigger className="w-44 bg-muted border-border">
             <SelectValue
               placeholder={t("threatIntel.allCategories", "All categories")}
             />
           </SelectTrigger>
-          <SelectContent className="bg-zinc-800 border-zinc-700">
+          <SelectContent className="bg-muted border-border">
             <SelectItem value="all">
               {t("threatIntel.allCategoriesItem", "All Categories")}
             </SelectItem>
@@ -253,7 +267,7 @@ export default function ThreatIntelFeed() {
           <Button
             variant="ghost"
             size="sm"
-            className="text-zinc-400"
+            className="text-muted-foreground"
             onClick={() => {
               setSeverityFilter("all");
               setCategoryFilter("all");
@@ -263,7 +277,7 @@ export default function ThreatIntelFeed() {
             Clear filters
           </Button>
         )}
-        <span className="text-xs text-zinc-500 ms-auto">
+        <span className="text-xs text-muted-foreground ms-auto">
           {filtered.length} of {items.length} bulletins
         </span>
       </div>
@@ -272,7 +286,7 @@ export default function ThreatIntelFeed() {
       {isError ? (
         <Alert
           variant="destructive"
-          className="border-red-900/60 bg-zinc-950/70 text-red-200"
+          className="border-red-500/40 bg-zinc-950/70 text-red-200"
         >
           <ShieldAlert className="size-4" />
           <AlertTitle>
@@ -288,7 +302,7 @@ export default function ThreatIntelFeed() {
             <Button
               variant="outline"
               size="sm"
-              className="mt-2 border-zinc-700 bg-zinc-900 text-zinc-100 hover:bg-zinc-800"
+              className="mt-2 border-border bg-card text-zinc-100 hover:bg-muted"
               onClick={() => refetch()}
             >
               {t("threatIntel.retry", "Retry")}
@@ -296,11 +310,11 @@ export default function ThreatIntelFeed() {
           </AlertDescription>
         </Alert>
       ) : isLoading ? (
-        <div className="text-center py-16 text-zinc-500">
+        <div className="text-center py-16 text-muted-foreground">
           {t("threatIntel.loading", "Loading threat intelligence...")}
         </div>
       ) : filtered.length === 0 ? (
-        <div className="text-center py-16 text-zinc-500">
+        <div className="text-center py-16 text-muted-foreground">
           <ShieldAlert className="size-12 mx-auto mb-3 opacity-30" />
           <p>{t("threatIntel.noMatch", "No bulletins match your filters.")}</p>
         </div>
@@ -316,7 +330,7 @@ export default function ThreatIntelFeed() {
             return (
               <Card
                 key={item.id}
-                className={`bg-zinc-900 border-zinc-800 cursor-pointer transition-colors hover:border-zinc-600 ${isExpanded ? "border-zinc-600" : ""}`}
+                className={`bg-card border-border cursor-pointer transition-colors hover:border-border ${isExpanded ? "border-border" : ""}`}
               >
                 <CardHeader
                   className="pb-3 cursor-pointer"
@@ -330,7 +344,7 @@ export default function ThreatIntelFeed() {
                           {sc.label}
                         </Badge>
                         <Badge
-                          className={`gap-1 text-xs bg-zinc-800 text-zinc-400`}
+                          className={`gap-1 text-xs bg-muted text-muted-foreground`}
                         >
                           {cc?.icon}
                           {cc?.label ?? item.category}
@@ -339,26 +353,26 @@ export default function ThreatIntelFeed() {
                           {tc.label}
                         </Badge>
                         {item.cveId && (
-                          <Badge className="text-xs bg-purple-500/10 text-purple-400 font-mono">
+                          <Badge className="text-xs bg-purple-500/10 text-purple-700 dark:text-purple-400 font-mono">
                             {item.cveId}
                             {item.cvssScore && ` · CVSS ${item.cvssScore}`}
                           </Badge>
                         )}
                       </div>
-                      <CardTitle className="text-white text-base leading-snug">
+                      <CardTitle className="text-foreground text-base leading-snug">
                         {item.title}
                       </CardTitle>
                       {item.threatActor && (
-                        <p className="text-xs text-zinc-500 mt-1">
+                        <p className="text-xs text-muted-foreground mt-1">
                           Threat Actor:{" "}
-                          <span className="text-zinc-300">
+                          <span className="text-foreground">
                             {item.threatActor}
                           </span>
                         </p>
                       )}
                     </div>
                     <div className="flex items-center gap-3 shrink-0">
-                      <span className="text-xs text-zinc-600 hidden sm:block">
+                      <span className="text-xs text-muted-foreground hidden sm:block">
                         {new Date(item.publishedAt).toLocaleDateString(
                           localeTag(locale),
                           {
@@ -369,23 +383,23 @@ export default function ThreatIntelFeed() {
                         )}
                       </span>
                       {isExpanded ? (
-                        <ChevronDown className="size-4 text-zinc-500" />
+                        <ChevronDown className="size-4 text-muted-foreground" />
                       ) : (
-                        <ChevronRight className="size-4 text-zinc-500" />
+                        <ChevronRight className="size-4 text-muted-foreground" />
                       )}
                     </div>
                   </div>
                 </CardHeader>
 
                 {isExpanded && (
-                  <CardContent className="pt-0 border-t border-zinc-800">
+                  <CardContent className="pt-0 border-t border-border">
                     <div className="space-y-4 pt-4">
                       {/* Summary */}
                       <div>
-                        <h4 className="text-xs text-zinc-500 uppercase tracking-wide mb-2">
+                        <h4 className="text-xs text-muted-foreground uppercase tracking-wide mb-2">
                           Summary
                         </h4>
-                        <p className="text-sm text-zinc-300 leading-relaxed whitespace-pre-line">
+                        <p className="text-sm text-foreground leading-relaxed whitespace-pre-line">
                           {item.summary}
                         </p>
                       </div>
@@ -393,14 +407,14 @@ export default function ThreatIntelFeed() {
                       {/* Affected Sectors */}
                       {item.affectedSectors && (
                         <div>
-                          <h4 className="text-xs text-zinc-500 uppercase tracking-wide mb-2">
+                          <h4 className="text-xs text-muted-foreground uppercase tracking-wide mb-2">
                             Affected Sectors
                           </h4>
                           <div className="flex flex-wrap gap-1">
                             {item.affectedSectors.split(",").map(s => (
                               <Badge
                                 key={s}
-                                className="text-xs bg-zinc-800 text-zinc-400 capitalize"
+                                className="text-xs bg-muted text-muted-foreground capitalize"
                               >
                                 {s.trim()}
                               </Badge>
@@ -412,14 +426,14 @@ export default function ThreatIntelFeed() {
                       {/* IoCs */}
                       {item.indicators && (
                         <div>
-                          <h4 className="text-xs text-zinc-500 uppercase tracking-wide mb-2">
+                          <h4 className="text-xs text-muted-foreground uppercase tracking-wide mb-2">
                             Indicators of Compromise (IoCs)
                           </h4>
-                          <div className="bg-zinc-950 rounded-md p-3 border border-zinc-800">
+                          <div className="bg-zinc-950 rounded-md p-3 border border-border">
                             {item.indicators.split(",").map((ioc, i) => (
                               <div
                                 key={i}
-                                className="text-xs font-mono text-emerald-400 leading-relaxed"
+                                className="text-xs font-mono text-emerald-700 dark:text-emerald-400 leading-relaxed"
                               >
                                 {ioc.trim()}
                               </div>
@@ -435,7 +449,7 @@ export default function ThreatIntelFeed() {
                             href={item.referenceUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1.5 text-sm text-blue-400 hover:text-blue-300 transition-colors"
+                            className="inline-flex items-center gap-1.5 text-sm text-blue-700 dark:text-blue-400 hover:text-blue-300 transition-colors"
                             onClick={e => e.stopPropagation()}
                           >
                             <ExternalLink className="size-3.5" />
@@ -459,7 +473,7 @@ function StatCard({
   label,
   value,
   icon,
-  accent = "text-white",
+  accent = "text-foreground",
 }: {
   label: string;
   value: number;
@@ -467,10 +481,10 @@ function StatCard({
   accent?: string;
 }) {
   return (
-    <Card className="bg-zinc-900 border-zinc-800">
+    <Card className="bg-card border-border">
       <CardContent className="pt-5 flex items-center justify-between">
         <div>
-          <p className="text-xs text-zinc-500 uppercase tracking-wide">
+          <p className="text-xs text-muted-foreground uppercase tracking-wide">
             {label}
           </p>
           <p className={`text-3xl font-bold mt-1 ${accent}`}>{value}</p>

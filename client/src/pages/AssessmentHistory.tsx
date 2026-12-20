@@ -317,7 +317,7 @@ function EventTimeline({
               style={{
                 margin: "2px 0 0",
                 fontSize: 12,
-                color: "var(--djac-muted-foreground, #94a3b8)",
+                color: "var(--muted-foreground)",
                 lineHeight: 1.5,
               }}
             >

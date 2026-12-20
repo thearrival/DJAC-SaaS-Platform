@@ -285,10 +285,7 @@ export default function Notifications() {
               {t("notifications.title", "Notifications")}
             </h1>
             {unreadCount > 0 && (
-              <span
-                className="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-bold text-white"
-                style={{ background: "var(--djac-red)" }}
-              >
+              <span className="inline-flex items-center rounded-full bg-red-700 px-2 py-0.5 text-xs font-bold text-white dark:bg-red-600">
                 {unreadCount}
               </span>
             )}
@@ -420,13 +417,18 @@ export default function Notifications() {
                       >
                         {notif.title}
                         {!isRead && (
-                          <span
-                            className="ms-2 inline-block h-2 w-2 rounded-full align-middle"
-                            style={{
-                              background: SEVERITY_COLOR[notif.severity],
-                            }}
-                            aria-label={t("notifications.unread", "Unread")}
-                          />
+                          <>
+                            <span
+                              className="ms-2 inline-block h-2 w-2 rounded-full align-middle"
+                              style={{
+                                background: SEVERITY_COLOR[notif.severity],
+                              }}
+                              aria-hidden="true"
+                            />
+                            <span className="sr-only">
+                              {t("notifications.unread", "Unread")}
+                            </span>
+                          </>
                         )}
                       </p>
                       <span className="text-[10px] text-muted-foreground shrink-0 mt-0.5">

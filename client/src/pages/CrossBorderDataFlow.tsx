@@ -4,7 +4,7 @@ import { usePageTitle } from "@/hooks/usePageTitle";
 import { trpc } from "@/lib/trpc";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   Select,
@@ -143,11 +143,13 @@ export default function CrossBorderDataFlow() {
         <div>
           <h1 className="text-2xl md:text-3xl font-bold tracking-tight flex items-center gap-2">
             <ArrowLeftRight className="h-7 w-7 text-primary" />
-            Cross-Border Data Flow
+            {t("crossBorder.title", "Cross-Border Data Flow")}
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
-            Analyze data transfer requirements, restrictions, and risk levels
-            between jurisdictions worldwide.
+            {t(
+              "crossBorder.subtitle",
+              "Analyze data transfer requirements, restrictions, and risk levels between jurisdictions worldwide."
+            )}
           </p>
         </div>
       </div>
@@ -169,7 +171,7 @@ export default function CrossBorderDataFlow() {
         </TabsList>
 
         <div className="mt-4">
-          {viewMode === "matrix" && (
+          <TabsContent value="matrix">
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               <div className="lg:col-span-1 space-y-4">
                 <Card>
@@ -319,9 +321,9 @@ export default function CrossBorderDataFlow() {
                 </Card>
               </div>
             </div>
-          )}
+          </TabsContent>
 
-          {viewMode === "heatmap" && (
+          <TabsContent value="heatmap">
             <Card>
               <CardHeader>
                 <CardTitle className="text-sm">
@@ -381,9 +383,9 @@ export default function CrossBorderDataFlow() {
                 </div>
               </CardContent>
             </Card>
-          )}
+          </TabsContent>
 
-          {viewMode === "analyzer" && (
+          <TabsContent value="analyzer">
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               <div className="lg:col-span-1 space-y-4">
                 <Card>
@@ -580,7 +582,7 @@ export default function CrossBorderDataFlow() {
                 </Card>
               </div>
             </div>
-          )}
+          </TabsContent>
         </div>
       </Tabs>
     </div>

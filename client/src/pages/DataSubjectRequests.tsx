@@ -659,13 +659,13 @@ export default function DataSubjectRequests() {
         <CardContent className="p-0">
           {listQuery.isError ? (
             <div className="djac-empty-state flex flex-col items-center justify-center py-20 gap-4">
-              <UserCheck className="h-14 w-14 text-muted-foreground/40" />
+              <UserCheck className="h-14 w-14 text-muted-foreground" />
               <div className="text-center">
                 <p className="text-lg font-semibold text-muted-foreground">
                   {listQuery.error?.message ??
                     t("dsr.loadError", "Failed to load DSR requests")}
                 </p>
-                <p className="text-sm text-muted-foreground/70 mt-1">
+                <p className="text-sm text-muted-foreground mt-1">
                   {t("dsr.loadErrorSub", "Retry to fetch requests again.")}
                 </p>
               </div>
@@ -685,12 +685,12 @@ export default function DataSubjectRequests() {
             </div>
           ) : items.length === 0 ? (
             <div className="djac-empty-state flex flex-col items-center justify-center py-20 gap-4">
-              <UserCheck className="h-14 w-14 text-muted-foreground/40" />
+              <UserCheck className="h-14 w-14 text-muted-foreground" />
               <div className="text-center">
                 <p className="text-lg font-semibold text-muted-foreground">
                   {t("dsr.emptyTitle", "No DSR requests found")}
                 </p>
-                <p className="text-sm text-muted-foreground/70 mt-1">
+                <p className="text-sm text-muted-foreground mt-1">
                   {t(
                     "dsr.emptySub",
                     "Log incoming data subject requests to track compliance deadlines."
@@ -742,7 +742,7 @@ export default function DataSubjectRequests() {
                             {item.requesterEmail}
                           </p>
                           {item.description && (
-                            <p className="text-xs text-muted-foreground/70 mt-0.5 line-clamp-1">
+                            <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">
                               {item.description}
                             </p>
                           )}

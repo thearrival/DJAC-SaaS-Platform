@@ -131,7 +131,7 @@ export function FeatureGate({ plan, feature, children }: FeatureGateProps) {
         </button>
 
         {/* Current plan note */}
-        <p className="mt-4 text-xs text-muted-foreground/70">
+        <p className="mt-4 text-xs text-muted-foreground">
           {t("featureGate.currentPlan", "Current plan: {plan}").replace(
             "{plan}",
             currentPlan.replace("_", " ")
