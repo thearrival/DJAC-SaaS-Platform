@@ -75,5 +75,8 @@ Disallow: /security-maturity
 Disallow: /regulatory-changes
 Disallow: /compliance-simulation
 Disallow: /cross-border-data-flow
+Disallow: /regulatory-review
+Disallow: /entities
+Disallow: /component-showcase
 
 Sitemap: https://app.yalla-hack.ae/sitemap.xml

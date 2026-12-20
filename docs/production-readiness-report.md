@@ -439,12 +439,23 @@ docs/ops and build tooling, followed by targeted fixes and full local verificati
   overflow and 0 real console errors. Re-verified `/cross-border-data-flow`,
   `/operations` and `/pro-intelligence` render cleanly on desktop.
 
+**Eleventh batch (live runtime verification)**
+
+- `node scripts/verify-live.mjs` against `https://app.yalla-hack.ae`:
+  **23/23 checks passed** — healthz, database connected, readyz, Redis,
+  Stripe billing ready (12 price IDs validated against the live account),
+  AI orchestrator in Redis mode, Google SSO, Supabase, SMTP, Sentry,
+  DeepSeek LLM, plus all key SPA routes (200).
+- Refreshed PWA manifest copy and tightened `robots.txt` to also de-index the
+  remaining private routes (`/regulatory-review`, `/entities`,
+  `/component-showcase`).
+
 ### Remaining risks / recommended infra actions (need live infrastructure)
 
-- **Runtime configuration validation:** Stripe price IDs, SMTP, Redis/
-  `AI_QUEUE_MODE=redis` and third-party keys are environment-dependent and were
-  not validated live from this repository; run `pnpm prod:preflight` against
-  the deployment.
+- **Runtime configuration validated:** health, readiness and all integrations
+  (DB, Redis, Stripe 12 price IDs, AI orchestrator, Google SSO, Supabase, SMTP,
+  Sentry, DeepSeek) were confirmed live via `verify:live` (23/23). Re-run
+  `pnpm verify:live` after any environment/secret change.
 - **Execute the restore drills:** `--sql` and JSON-snapshot drills are now
   implemented but must be run against a scratch/staging database.
 - **Rate-limit IP trust:** set `TRUST_PROXY_HEADERS=false` only after confirming

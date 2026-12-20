@@ -1,7 +1,7 @@
 {
-  "name": "DJAC Tool",
+  "name": "DJAC — Global Compliance & AI Platform",
   "short_name": "DJAC",
-  "description": "Enterprise compliance dashboard for China–Saudi Arabia cross-border operations",
+  "description": "Enterprise compliance, cybersecurity and cross-border data platform across 31 jurisdictions, 108 framework packs and 9 languages",
   "start_url": "/dashboard",
   "display": "standalone",
   "background_color": "#050508",
