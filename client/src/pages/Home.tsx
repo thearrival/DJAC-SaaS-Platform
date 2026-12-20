@@ -27,6 +27,10 @@ import { toast as sonnerToast } from "sonner";
 import { Link } from "wouter";
 import { GlobalCoverageExplorer } from "@/components/GlobalCoverageExplorer";
 
+// Theme-aware translucent tint helper (replaces hex-suffix alpha on tokens).
+const alpha = (color: string, pct: number) =>
+  `color-mix(in oklab, ${color} ${pct}%, transparent)`;
+
 export default function Home() {
   usePageTitle("Home");
   const { user, isAuthenticated } = useAuth();
@@ -235,12 +239,13 @@ export default function Home() {
     borderHi: "var(--djac-border-hi)",
     text: "var(--djac-text)",
     muted: "var(--djac-muted)",
-    cyan: "#00d2ff",
-    green: "#10b981",
-    red: "#ef4444",
-    orange: "#f59e0b",
-    yellow: "#f59e0b",
-    purple: "#d900ff",
+    cyan: "var(--djac-cyan)",
+    green: "var(--djac-green)",
+    red: "var(--djac-red)",
+    orange: "var(--djac-orange)",
+    yellow: "var(--djac-yellow)",
+    purple: "var(--djac-purple)",
+    purpleText: "var(--djac-purple-text)",
   } as const;
 
   const inp: React.CSSProperties = {
@@ -362,10 +367,10 @@ export default function Home() {
                 <Link href="/dashboard">
                   <button
                     style={{
-                      background: C.purple,
+                      background: "var(--primary)",
                       border: "none",
                       borderRadius: 9,
-                      color: "var(--djac-text)",
+                      color: "var(--primary-foreground)",
                       padding: "9px 18px",
                       fontWeight: 700,
                       fontSize: 13,
@@ -385,10 +390,10 @@ export default function Home() {
                 <Link href="/signup">
                   <button
                     style={{
-                      background: C.purple,
+                      background: "var(--primary)",
                       border: "none",
                       borderRadius: 9,
-                      color: "var(--djac-text)",
+                      color: "var(--primary-foreground)",
                       padding: "9px 18px",
                       fontWeight: 700,
                       fontSize: 13,
@@ -435,8 +440,8 @@ export default function Home() {
             display: "inline-flex",
             alignItems: "center",
             gap: 8,
-            background: `${C.cyan}18`,
-            border: `1px solid ${C.cyan}45`,
+            background: alpha(C.cyan, 10),
+            border: `1px solid ${alpha(C.cyan, 27)}`,
             borderRadius: 99,
             padding: "7px 18px",
             fontSize: 12,
@@ -499,10 +504,10 @@ export default function Home() {
               <Link href="/dashboard">
                 <button
                   style={{
-                    background: `linear-gradient(130deg, ${C.cyan}DD, ${C.purple})`,
+                    background: "var(--primary)",
                     border: "none",
                     borderRadius: 12,
-                    color: "var(--djac-text)",
+                    color: "var(--primary-foreground)",
                     padding: "14px 28px",
                     fontSize: 15,
                     fontWeight: 700,
@@ -538,10 +543,10 @@ export default function Home() {
               <Link href="/signup">
                 <button
                   style={{
-                    background: `linear-gradient(130deg, ${C.cyan}CC, ${C.purple})`,
+                    background: "var(--primary)",
                     border: "none",
                     borderRadius: 12,
-                    color: "var(--djac-text)",
+                    color: "var(--primary-foreground)",
                     padding: "14px 28px",
                     fontSize: 15,
                     fontWeight: 700,
@@ -589,11 +594,17 @@ export default function Home() {
           }}
         >
           {[
-            { v: "5", l: t("home.statsFrameworksLabel", "Frameworks Covered") },
-            { v: "2", l: t("home.statsJurisdictionsLabel", "Jurisdictions") },
-            { v: "50+", l: t("home.statsControlsLabel", "Controls Mapped") },
             {
-              v: "Real-time",
+              v: "56",
+              l: t("home.statsFrameworksLabel", "Frameworks Covered"),
+            },
+            { v: "31", l: t("home.statsJurisdictionsLabel", "Jurisdictions") },
+            {
+              v: "108",
+              l: t("home.statsPacksLabel", "Framework Packs"),
+            },
+            {
+              v: t("home.statsRealtimeValue", "Real-time"),
               l: t("home.statsRealtimeLabel", "Live Monitoring"),
             },
           ].map(s => (
@@ -677,7 +688,7 @@ export default function Home() {
             },
             {
               icon: <GitBranch style={{ width: 24, height: 24 }} />,
-              accent: C.purple,
+              accent: C.purpleText,
               title: t(
                 "home.featureVisualTitle",
                 "Conflict & Dependency Mapping"
@@ -703,8 +714,8 @@ export default function Home() {
             <div
               key={f.title}
               style={{
-                background: `${f.accent}08`,
-                border: `1px solid ${f.accent}30`,
+                background: alpha(f.accent, 3),
+                border: `1px solid ${alpha(f.accent, 19)}`,
                 borderRadius: 18,
                 padding: "28px 24px",
               }}
@@ -714,8 +725,8 @@ export default function Home() {
                   width: 50,
                   height: 50,
                   borderRadius: 13,
-                  background: `${f.accent}18`,
-                  border: `1px solid ${f.accent}45`,
+                  background: alpha(f.accent, 10),
+                  border: `1px solid ${alpha(f.accent, 27)}`,
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
@@ -787,7 +798,7 @@ export default function Home() {
               },
               {
                 num: "02",
-                color: C.purple,
+                color: C.purpleText,
                 icon: <BookOpen style={{ width: 28, height: 28 }} />,
                 title: t("home.step2Title", "Pick Your Frameworks"),
                 desc: t(
@@ -812,8 +823,8 @@ export default function Home() {
                     width: 80,
                     height: 80,
                     borderRadius: 20,
-                    background: `${s.color}18`,
-                    border: `1px solid ${s.color}50`,
+                    background: alpha(s.color, 10),
+                    border: `1px solid ${alpha(s.color, 31)}`,
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
@@ -1050,8 +1061,8 @@ export default function Home() {
             {/* Access Request */}
             <div
               style={{
-                background: `${C.purple}0A`,
-                border: `1px solid ${C.purple}30`,
+                background: alpha(C.purple, 4),
+                border: `1px solid ${alpha(C.purple, 19)}`,
                 borderRadius: 18,
                 padding: "32px 28px",
               }}
@@ -1109,8 +1120,11 @@ export default function Home() {
                   }[]
                 ).map(f => (
                   <div key={f.key}>
-                    <label style={lbl}>{f.label}</label>
+                    <label htmlFor={`access-${f.key}`} style={lbl}>
+                      {f.label}
+                    </label>
                     <input
+                      id={`access-${f.key}`}
                       type={f.type}
                       value={accessForm[f.key] ?? ""}
                       onChange={e =>
@@ -1125,10 +1139,11 @@ export default function Home() {
                 ))}
               </div>
               <div style={{ marginBottom: 20 }}>
-                <label style={lbl}>
+                <label htmlFor="access-use-case" style={lbl}>
                   {t("home.fieldUseCase", "What will you use it for?")}
                 </label>
                 <textarea
+                  id="access-use-case"
                   rows={3}
                   value={accessForm.useCase}
                   onChange={e =>
@@ -1144,10 +1159,10 @@ export default function Home() {
                 onClick={submitAccessRequest}
                 disabled={isAccessSubmitting}
                 style={{
-                  background: isAccessSubmitting ? `${C.purple}55` : C.purple,
+                  background: "var(--primary)",
                   border: "none",
                   borderRadius: 10,
-                  color: "var(--djac-text)",
+                  color: "var(--primary-foreground)",
                   padding: "12px 24px",
                   fontWeight: 700,
                   fontSize: 14,
@@ -1180,8 +1195,8 @@ export default function Home() {
             {/* Consultation */}
             <div
               style={{
-                background: `${C.cyan}06`,
-                border: `1px solid ${C.cyan}22`,
+                background: alpha(C.cyan, 2),
+                border: `1px solid ${alpha(C.cyan, 13)}`,
                 borderRadius: 18,
                 padding: "32px 28px",
               }}
@@ -1249,8 +1264,11 @@ export default function Home() {
                   }[]
                 ).map(f => (
                   <div key={f.key}>
-                    <label style={lbl}>{f.label}</label>
+                    <label htmlFor={`consult-${f.key}`} style={lbl}>
+                      {f.label}
+                    </label>
                     <input
+                      id={`consult-${f.key}`}
                       type={f.type}
                       value={(consultationForm[f.key] ?? "") as string}
                       onChange={e =>
@@ -1285,9 +1303,9 @@ export default function Home() {
                         onClick={() => toggleJurisdiction(j)}
                         style={{
                           background: active
-                            ? `${C.cyan}25`
+                            ? alpha(C.cyan, 15)
                             : "var(--djac-card-hi)",
-                          border: `1px solid ${active ? C.cyan + "70" : "var(--djac-border)"}`,
+                          border: `1px solid ${active ? alpha(C.cyan, 44) : "var(--djac-border)"}`,
                           borderRadius: 7,
                           color: active ? C.cyan : C.muted,
                           fontSize: 12,
@@ -1303,10 +1321,11 @@ export default function Home() {
                 </div>
               </div>
               <div style={{ marginBottom: 20 }}>
-                <label style={lbl}>
+                <label htmlFor="consult-summary" style={lbl}>
                   {t("home.fieldSummary", "Briefly describe your request")}
                 </label>
                 <textarea
+                  id="consult-summary"
                   rows={3}
                   value={consultationForm.summary}
                   onChange={e =>
@@ -1323,7 +1342,7 @@ export default function Home() {
                 disabled={isConsultationSubmitting}
                 style={{
                   background: "transparent",
-                  border: `1px solid ${C.cyan}55`,
+                  border: `1px solid ${alpha(C.cyan, 33)}`,
                   borderRadius: 10,
                   color: C.cyan,
                   padding: "12px 24px",
@@ -1372,8 +1391,8 @@ export default function Home() {
           <div
             className="djac-home-cta-card"
             style={{
-              background: `linear-gradient(135deg, ${C.purple}30, ${C.cyan}18)`,
-              border: `1px solid ${C.cyan}30`,
+              background: `linear-gradient(135deg, ${alpha(C.purple, 19)}, ${alpha(C.cyan, 10)})`,
+              border: `1px solid ${alpha(C.cyan, 19)}`,
               borderRadius: 20,
               padding: "52px 48px",
               textAlign: "center",
@@ -1399,10 +1418,10 @@ export default function Home() {
             <Link href="/dashboard">
               <button
                 style={{
-                  background: C.purple,
+                  background: "var(--primary)",
                   border: "none",
                   borderRadius: 12,
-                  color: "var(--djac-text)",
+                  color: "var(--primary-foreground)",
                   padding: "14px 32px",
                   fontWeight: 700,
                   fontSize: 15,
@@ -1455,8 +1474,8 @@ function RegionCard({
   return (
     <div
       style={{
-        background: `${color}06`,
-        border: `1px solid ${color}22`,
+        background: alpha(color, 2),
+        border: `1px solid ${alpha(color, 13)}`,
         borderRadius: 18,
         padding: "28px 24px",
       }}
@@ -1486,8 +1505,8 @@ function RegionCard({
         >
           <span
             style={{
-              background: `${color}18`,
-              border: `1px solid ${color}35`,
+              background: alpha(color, 10),
+              border: `1px solid ${alpha(color, 21)}`,
               borderRadius: 6,
               color,
               fontSize: 10.5,

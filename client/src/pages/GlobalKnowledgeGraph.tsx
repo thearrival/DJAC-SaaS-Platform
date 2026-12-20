@@ -1,4 +1,5 @@
 import { useMemo, useState, useCallback, useRef } from "react";
+import { useLocale } from "@/contexts/useLocale";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { trpc } from "@/lib/trpc";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -40,7 +41,10 @@ const EDGE_STYLES: Record<string, string> = {
 };
 
 export default function GlobalKnowledgeGraph() {
-  usePageTitle("Global Compliance Knowledge Graph");
+  const { t } = useLocale();
+  usePageTitle(
+    t("knowledgeGraph.pageTitle", "Global Compliance Knowledge Graph")
+  );
 
   const graphQ = trpc.compliance.globalKnowledgeGraph.useQuery();
   const summary = trpc.compliance.globalRegistrySummary.useQuery().data;
@@ -143,22 +147,39 @@ export default function GlobalKnowledgeGraph() {
         <div>
           <h1 className="text-2xl md:text-3xl font-bold tracking-tight flex items-center gap-2">
             <Network className="h-7 w-7 text-primary" />
-            Compliance Knowledge Graph
+            {t("knowledgeGraph.title", "Compliance Knowledge Graph")}
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
-            Visualize the connections between regions, frameworks, industry
-            editions, and AI agents.
+            {t(
+              "knowledgeGraph.subtitle",
+              "Visualize the connections between regions, frameworks, industry editions, and AI agents."
+            )}
           </p>
         </div>
       </div>
 
       {summary && (
         <div className="grid grid-cols-3 md:grid-cols-5 gap-3">
-          <GraphStat label="Nodes" value={summary.graphNodes} />
-          <GraphStat label="Edges" value={summary.graphEdges} />
-          <GraphStat label="Frameworks" value={summary.frameworks} />
-          <GraphStat label="Editions" value={summary.editions} />
-          <GraphStat label="Agents" value={summary.agents} />
+          <GraphStat
+            label={t("knowledgeGraph.nodes", "Nodes")}
+            value={summary.graphNodes}
+          />
+          <GraphStat
+            label={t("knowledgeGraph.edges", "Edges")}
+            value={summary.graphEdges}
+          />
+          <GraphStat
+            label={t("knowledgeGraph.frameworks", "Frameworks")}
+            value={summary.frameworks}
+          />
+          <GraphStat
+            label={t("knowledgeGraph.editions", "Editions")}
+            value={summary.editions}
+          />
+          <GraphStat
+            label={t("knowledgeGraph.agents", "Agents")}
+            value={summary.agents}
+          />
         </div>
       )}
 
@@ -166,11 +187,11 @@ export default function GlobalKnowledgeGraph() {
         <TabsList>
           <TabsTrigger value="graph">
             <Network className="h-4 w-4 me-2" />
-            Graph View
+            {t("knowledgeGraph.tabGraph", "Graph View")}
           </TabsTrigger>
           <TabsTrigger value="entities">
             <Shield className="h-4 w-4 me-2" />
-            Entity List
+            {t("knowledgeGraph.tabEntities", "Entity List")}
           </TabsTrigger>
         </TabsList>
 
@@ -180,21 +201,22 @@ export default function GlobalKnowledgeGraph() {
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <span className="inline-block w-3 h-3 rounded-full bg-blue-500" />{" "}
-                  Region
+                  {t("knowledgeGraph.legendRegion", "Region")}
                   <span className="inline-block w-3 h-3 rounded-full bg-emerald-500 ms-2" />{" "}
-                  Framework
+                  {t("knowledgeGraph.legendFramework", "Framework")}
                   <span className="inline-block w-3 h-3 rounded-full bg-purple-500 ms-2" />{" "}
-                  Standard
+                  {t("knowledgeGraph.legendStandard", "Standard")}
                   <span className="inline-block w-3 h-3 rounded-full bg-amber-500 ms-2" />{" "}
-                  Edition
+                  {t("knowledgeGraph.legendEdition", "Edition")}
                   <span className="inline-block w-3 h-3 rounded-full bg-rose-500 ms-2" />{" "}
-                  Agent
+                  {t("knowledgeGraph.legendAgent", "Agent")}
                 </div>
                 <div className="flex items-center gap-1">
                   <Button
                     variant="outline"
                     size="icon"
                     className="h-7 w-7"
+                    aria-label={t("knowledgeGraph.zoomOut", "Zoom out")}
                     onClick={() => setScale(s => Math.max(0.2, s * 0.8))}
                   >
                     <ZoomOut className="h-3.5 w-3.5" />
@@ -203,6 +225,7 @@ export default function GlobalKnowledgeGraph() {
                     variant="outline"
                     size="icon"
                     className="h-7 w-7"
+                    aria-label={t("knowledgeGraph.zoomIn", "Zoom in")}
                     onClick={() => setScale(s => Math.min(3, s * 1.25))}
                   >
                     <ZoomIn className="h-3.5 w-3.5" />
@@ -211,6 +234,7 @@ export default function GlobalKnowledgeGraph() {
                     variant="outline"
                     size="icon"
                     className="h-7 w-7"
+                    aria-label={t("knowledgeGraph.resetView", "Reset view")}
                     onClick={resetView}
                   >
                     <RotateCcw className="h-3.5 w-3.5" />
@@ -304,8 +328,15 @@ export default function GlobalKnowledgeGraph() {
               <CardHeader>
                 <CardTitle className="text-sm flex items-center gap-2">
                   <Globe className="h-4 w-4" />
-                  Regions (
-                  {graph?.nodes.filter(n => n.kind === "region").length ?? 0})
+                  {t(
+                    "knowledgeGraph.regionsCount",
+                    "Regions ({count})"
+                  ).replace(
+                    "{count}",
+                    String(
+                      graph?.nodes.filter(n => n.kind === "region").length ?? 0
+                    )
+                  )}
                 </CardTitle>
               </CardHeader>
               <CardContent>
@@ -328,11 +359,17 @@ export default function GlobalKnowledgeGraph() {
               <CardHeader>
                 <CardTitle className="text-sm flex items-center gap-2">
                   <Shield className="h-4 w-4" />
-                  Frameworks & Standards (
-                  {graph?.nodes.filter(
-                    n => n.kind === "framework" || n.kind === "standard"
-                  ).length ?? 0}
-                  )
+                  {t(
+                    "knowledgeGraph.frameworksCount",
+                    "Frameworks & Standards ({count})"
+                  ).replace(
+                    "{count}",
+                    String(
+                      graph?.nodes.filter(
+                        n => n.kind === "framework" || n.kind === "standard"
+                      ).length ?? 0
+                    )
+                  )}
                 </CardTitle>
               </CardHeader>
               <CardContent>
@@ -359,8 +396,15 @@ export default function GlobalKnowledgeGraph() {
               <CardHeader>
                 <CardTitle className="text-sm flex items-center gap-2">
                   <Building2 className="h-4 w-4" />
-                  Industry Editions (
-                  {graph?.nodes.filter(n => n.kind === "edition").length ?? 0})
+                  {t(
+                    "knowledgeGraph.editionsCount",
+                    "Industry Editions ({count})"
+                  ).replace(
+                    "{count}",
+                    String(
+                      graph?.nodes.filter(n => n.kind === "edition").length ?? 0
+                    )
+                  )}
                 </CardTitle>
               </CardHeader>
               <CardContent>

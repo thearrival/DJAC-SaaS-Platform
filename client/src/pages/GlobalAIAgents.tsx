@@ -73,7 +73,7 @@ const AGENT_COLORS: Record<string, string> = {
   "third-party-risk":
     "bg-orange-100 text-orange-700 border-orange-200 dark:bg-orange-900/30 dark:text-orange-300",
   "dpo-agent":
-    "bg-green-100 text-green-700 border-green-200 dark:bg-green-900/30 dark:text-green-300",
+    "bg-green-100 text-green-800 border-green-200 dark:bg-green-900/30 dark:text-green-300",
   "cloud-security":
     "bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-900/30 dark:text-blue-300",
   "incident-response":
@@ -86,7 +86,7 @@ const AGENT_COLORS: Record<string, string> = {
 
 export default function GlobalAIAgents() {
   const { t } = useLocale();
-  usePageTitle("AI Agent Network");
+  usePageTitle(t("globalAIAgents.title", "AI Agent Network"));
 
   const agentsQ = trpc.compliance.globalAiAgents.useQuery();
   const [searchQuery, setSearchQuery] = useState("");
@@ -125,11 +125,13 @@ export default function GlobalAIAgents() {
         <div>
           <h1 className="text-2xl md:text-3xl font-bold tracking-tight flex items-center gap-2">
             <Bot className="h-7 w-7 text-primary" />
-            AI Agent Network
+            {t("globalAIAgents.title", "AI Agent Network")}
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
-            A coordinated multi-agent ecosystem powering intelligence across
-            every compliance domain.
+            {t(
+              "globalAIAgents.subtitle",
+              "A coordinated multi-agent ecosystem powering intelligence across every compliance domain."
+            )}
           </p>
         </div>
       </div>
@@ -148,6 +150,7 @@ export default function GlobalAIAgents() {
           />
         </div>
         <select
+          aria-label={t("globalAIAgents.regionFilter", "Filter by region")}
           className="h-10 rounded-md border border-input bg-background px-3 py-2 text-sm"
           value={regionFilter}
           onChange={e => setRegionFilter(e.target.value)}
@@ -217,11 +220,10 @@ export default function GlobalAIAgents() {
                 {t("globalAIAgents.agentOrchestration", "Agent Orchestration")}
               </h3>
               <p className="text-sm text-muted-foreground mt-1">
-                All agents communicate through the existing orchestration layer
-                using modular, event-driven workflows. Agent outputs are
-                grounded in retrieved source evidence, and recommendations cite
-                regulations, controls, and mappings. Human review remains
-                available for high-risk actions.
+                {t(
+                  "globalAIAgents.orchestrationDesc",
+                  "All agents communicate through the existing orchestration layer using modular, event-driven workflows. Agent outputs are grounded in retrieved source evidence, and recommendations cite regulations, controls, and mappings. Human review remains available for high-risk actions."
+                )}
               </p>
             </div>
           </div>

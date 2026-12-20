@@ -46,9 +46,9 @@ export function CyberGrid() {
         className="absolute left-0 right-0 h-px"
         style={{
           background:
-            "linear-gradient(90deg, transparent 0%, hsl(var(--primary)) 30%, hsl(var(--primary)) 70%, transparent 100%)",
+            "linear-gradient(90deg, transparent 0%, var(--primary) 30%, var(--primary) 70%, transparent 100%)",
           boxShadow:
-            "0 0 30px hsl(var(--primary)), 0 0 60px hsl(var(--primary)), 0 0 100px hsl(var(--primary))",
+            "0 0 30px var(--primary), 0 0 60px var(--primary), 0 0 100px var(--primary)",
         }}
         initial={{ top: "-2%" }}
         animate={{ top: "102%" }}
@@ -60,9 +60,8 @@ export function CyberGrid() {
         className="absolute top-0 bottom-0 w-px"
         style={{
           background:
-            "linear-gradient(180deg, transparent 0%, hsl(var(--secondary)) 30%, hsl(var(--secondary)) 70%, transparent 100%)",
-          boxShadow:
-            "0 0 20px hsl(var(--secondary)), 0 0 40px hsl(var(--secondary))",
+            "linear-gradient(180deg, transparent 0%, var(--chart-1) 30%, var(--chart-1) 70%, transparent 100%)",
+          boxShadow: "0 0 20px var(--chart-1), 0 0 40px var(--chart-1)",
         }}
         initial={{ left: "-2%" }}
         animate={{ left: "102%" }}

@@ -39,8 +39,8 @@ export function ComplianceHealthScore({ score }: Props) {
     score >= 80
       ? "hsl(var(--success))"
       : score >= 50
-        ? "hsl(var(--primary))"
-        : "hsl(var(--destructive))";
+        ? "var(--primary)"
+        : "var(--destructive)";
 
   const glowColor =
     score >= 80
@@ -97,14 +97,14 @@ export function ComplianceHealthScore({ score }: Props) {
             </filter>
             <linearGradient id="arcGradient" x1="0%" y1="0%" x2="100%" y2="0%">
               <stop offset="0%" stopColor={color} />
-              <stop offset="100%" stopColor="hsl(var(--secondary))" />
+              <stop offset="100%" stopColor="var(--secondary)" />
             </linearGradient>
           </defs>
           {/* Background arc */}
           <path
             d="M 10 130 A 120 120 0 0 1 250 130"
             fill="none"
-            stroke="hsl(var(--muted))"
+            stroke="var(--muted)"
             strokeWidth="14"
             strokeLinecap="round"
           />
@@ -133,7 +133,7 @@ export function ComplianceHealthScore({ score }: Props) {
                 y1={130 + r1 * Math.sin(angle)}
                 x2={130 + r2 * Math.cos(angle)}
                 y2={130 + r2 * Math.sin(angle)}
-                stroke="hsl(var(--muted-foreground))"
+                stroke="var(--muted-foreground)"
                 strokeWidth="1"
                 strokeOpacity="0.3"
                 initial={{ opacity: 0 }}

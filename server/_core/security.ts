@@ -99,7 +99,7 @@ function buildCsp(isProduction: boolean): string[] {
     "object-src 'none'",
     "img-src 'self' data: blob: https:",
     "font-src 'self' data: https://fonts.gstatic.com",
-    `connect-src 'self' wss: https://api.stripe.com https://js.stripe.com https://sentry.io https://*.sentry.io https://*.supabase.co wss://*.supabase.co ${FORGE_HOST}`,
+    `connect-src 'self' wss: https://api.stripe.com https://js.stripe.com https://sentry.io https://*.sentry.io https://*.supabase.co wss://*.supabase.co https://fonts.googleapis.com ${FORGE_HOST}`,
     "frame-src https://js.stripe.com https://hooks.stripe.com",
     "form-action 'self'",
     "frame-ancestors 'none'",

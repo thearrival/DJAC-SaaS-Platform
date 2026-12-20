@@ -117,29 +117,29 @@ const KANBAN_COLUMNS: {
   },
   {
     status: "in_progress",
-    color: "#00d2ff",
+    color: "var(--djac-cyan)",
     bg: "rgba(59,130,246,0.08)",
     border: "rgba(59,130,246,0.25)",
   },
   {
     status: "resolved",
-    color: "#10b981",
+    color: "var(--djac-green)",
     bg: "rgba(34,197,94,0.08)",
     border: "rgba(34,197,94,0.25)",
   },
   {
     status: "accepted_risk",
-    color: "#f59e0b",
+    color: "var(--djac-orange)",
     bg: "rgba(245,158,11,0.08)",
     border: "rgba(245,158,11,0.25)",
   },
 ];
 
 const SEVERITY_COLOR: Record<TaskSeverity, string> = {
-  critical: "#ef4444",
-  high: "#f59e0b",
-  medium: "#f59e0b",
-  low: "#10b981",
+  critical: "var(--djac-red)",
+  high: "var(--djac-orange)",
+  medium: "var(--djac-orange)",
+  low: "var(--djac-green)",
 };
 
 const SEVERITY_BG: Record<TaskSeverity, string> = {
@@ -256,7 +256,7 @@ function TaskCard({
                 padding: "1px 6px",
                 borderRadius: 4,
                 background: "rgba(129,140,248,0.15)",
-                color: "#d900ff",
+                color: "var(--djac-purple-text)",
                 border: "1px solid rgba(129,140,248,0.25)",
                 marginBottom: 4,
               }}
@@ -269,7 +269,7 @@ function TaskCard({
               margin: 0,
               fontSize: 13,
               fontWeight: 600,
-              color: "var(--djac-foreground, rgba(255,255,255,0.05))",
+              color: "var(--djac-text)",
               lineHeight: 1.4,
             }}
           >
@@ -302,7 +302,7 @@ function TaskCard({
               background: "transparent",
               border: "1px solid rgba(239,68,68,0.20)",
               cursor: "pointer",
-              color: "#ef4444",
+              color: "var(--djac-red)",
             }}
           >
             <Trash2 size={11} />
@@ -347,7 +347,7 @@ function TaskCard({
             style={{
               fontSize: 10,
               fontWeight: 500,
-              color: isOverdue ? "#ef4444" : "#94a3b8",
+              color: isOverdue ? "var(--djac-red)" : "var(--djac-muted)",
             }}
           >
             {isOverdue ? `⚠ ${t("remediation.overdue", "Overdue")} ` : ""}
@@ -956,13 +956,13 @@ export default function RemediationPlanner() {
       >
         <div>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <Wrench size={22} style={{ color: "#d900ff" }} />
+            <Wrench size={22} style={{ color: "var(--djac-purple-text)" }} />
             <h1
               style={{
                 margin: 0,
                 fontSize: 22,
                 fontWeight: 700,
-                color: "var(--djac-foreground, rgba(255,255,255,0.05))",
+                color: "var(--djac-text)",
               }}
             >
               {t("remediation.title", "Remediation Planner")}
@@ -1014,7 +1014,7 @@ export default function RemediationPlanner() {
                 margin: 0,
                 fontSize: 13,
                 fontWeight: 600,
-                color: "var(--djac-foreground, rgba(255,255,255,0.05))",
+                color: "var(--djac-text)",
               }}
             >
               {t(
@@ -1055,25 +1055,25 @@ export default function RemediationPlanner() {
           <StatCard
             label={t("remediation.totalTasks", "Total")}
             count={stats.total}
-            color="#d900ff"
+            color="var(--djac-purple-text)"
             icon={({ size, style }) => <Wrench size={size} style={style} />}
           />
           <StatCard
             label={t("remediation.colOpen", "Open")}
             count={stats.open}
-            color="#94a3b8"
+            color="var(--djac-muted)"
             icon={({ size, style }) => <XCircle size={size} style={style} />}
           />
           <StatCard
             label={t("remediation.colInProgress", "In Progress")}
             count={stats.in_progress}
-            color="#00d2ff"
+            color="var(--djac-cyan)"
             icon={({ size, style }) => <Loader2 size={size} style={style} />}
           />
           <StatCard
             label={t("remediation.colResolved", "Resolved")}
             count={stats.resolved}
-            color="#10b981"
+            color="var(--djac-green)"
             icon={({ size, style }) => (
               <CheckCircle2 size={size} style={style} />
             )}
@@ -1081,7 +1081,7 @@ export default function RemediationPlanner() {
           <StatCard
             label={t("remediation.colAcceptedRisk", "Accepted Risk")}
             count={stats.accepted_risk}
-            color="#f59e0b"
+            color="var(--djac-orange)"
             icon={({ size, style }) => (
               <ShieldAlert size={size} style={style} />
             )}
@@ -1157,7 +1157,7 @@ export default function RemediationPlanner() {
                 margin: 0,
                 fontSize: 15,
                 fontWeight: 600,
-                color: "var(--djac-foreground, rgba(255,255,255,0.05))",
+                color: "var(--djac-text)",
               }}
             >
               {t("remediation.emptyTitle", "No remediation tasks yet")}

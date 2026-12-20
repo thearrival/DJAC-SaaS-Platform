@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useLocale } from "@/contexts/useLocale";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { trpc } from "@/lib/trpc";
 import { Badge } from "@/components/ui/badge";
@@ -55,13 +56,30 @@ const SECTOR_COLORS: Record<string, string> = {
   "Critical Infrastructure":
     "bg-red-100 text-red-700 border-red-200 dark:bg-red-900/30 dark:text-red-300",
   Defense:
-    "bg-green-100 text-green-700 border-green-200 dark:bg-green-900/30 dark:text-green-300",
+    "bg-green-100 text-green-800 border-green-200 dark:bg-green-900/30 dark:text-green-300",
   "Smart Cities":
     "bg-cyan-100 text-cyan-700 border-cyan-200 dark:bg-cyan-900/30 dark:text-cyan-300",
 };
 
+const SECTOR_KEYS: Record<string, string> = {
+  Finance: "finance",
+  Healthcare: "healthcare",
+  Government: "government",
+  "Artificial Intelligence": "artificialIntelligence",
+  Cloud: "cloud",
+  Telecommunications: "telecommunications",
+  Energy: "energy",
+  Manufacturing: "manufacturing",
+  Retail: "retail",
+  Education: "education",
+  "Critical Infrastructure": "criticalInfrastructure",
+  Defense: "defense",
+  "Smart Cities": "smartCities",
+};
+
 export default function GlobalIndustryEditions() {
-  usePageTitle("Industry Editions");
+  const { t } = useLocale();
+  usePageTitle(t("industryEditions.title", "Industry Editions"));
 
   const editionsQ = trpc.compliance.globalIndustryEditions.useQuery();
   const frameworksQ = trpc.compliance.globalFrameworks.useQuery();
@@ -78,17 +96,22 @@ export default function GlobalIndustryEditions() {
   const isLoading =
     editionsQ.isLoading || frameworksQ.isLoading || agentsQ.isLoading;
 
+  const sectorLabel = (sector: string) =>
+    t(`industryEditions.sector.${SECTOR_KEYS[sector] ?? sector}`, sector);
+
   return (
     <div className="p-4 md:p-6 space-y-6 max-w-7xl mx-auto">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl md:text-3xl font-bold tracking-tight flex items-center gap-2">
             <Building2 className="h-7 w-7 text-primary" />
-            Industry Editions
+            {t("industryEditions.title", "Industry Editions")}
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
-            Configuration-driven compliance editions that activate the right
-            frameworks, AI agents, and controls for each sector.
+            {t(
+              "industryEditions.subtitle",
+              "Configuration-driven compliance editions that activate the right frameworks, AI agents, and controls for each sector."
+            )}
           </p>
         </div>
       </div>
@@ -102,11 +125,13 @@ export default function GlobalIndustryEditions() {
           <TabsList>
             <TabsTrigger value="overview">
               <Rocket className="h-4 w-4 me-2" />
-              All Editions
+              {t("industryEditions.allEditions", "All Editions")}
             </TabsTrigger>
             <TabsTrigger value="detail" disabled={!selected}>
               <Building2 className="h-4 w-4 me-2" />
-              {selected ? selected.name : "Edition Detail"}
+              {selected
+                ? selected.name
+                : t("industryEditions.editionDetail", "Edition Detail")}
             </TabsTrigger>
           </TabsList>
 
@@ -135,7 +160,7 @@ export default function GlobalIndustryEditions() {
                         <div>
                           <h3 className="font-semibold">{ed.name}</h3>
                           <Badge className={sectorColor + " text-xs mt-1"}>
-                            {ed.sector}
+                            {sectorLabel(ed.sector)}
                           </Badge>
                         </div>
                       </div>
@@ -145,11 +170,23 @@ export default function GlobalIndustryEditions() {
                       <div className="flex items-center gap-3 mt-3 text-xs text-muted-foreground">
                         <span className="flex items-center gap-1">
                           <Shield className="h-3 w-3" />
-                          {ed.defaultFrameworkCodes.length} frameworks
+                          {t(
+                            "industryEditions.frameworksCount",
+                            "{count} frameworks"
+                          ).replace(
+                            "{count}",
+                            String(ed.defaultFrameworkCodes.length)
+                          )}
                         </span>
                         <span className="flex items-center gap-1">
                           <Bot className="h-3 w-3" />
-                          {ed.defaultAgentCodes.length} agents
+                          {t(
+                            "industryEditions.agentsCount",
+                            "{count} agents"
+                          ).replace(
+                            "{count}",
+                            String(ed.defaultAgentCodes.length)
+                          )}
                         </span>
                       </div>
                     </CardContent>
@@ -167,7 +204,7 @@ export default function GlobalIndustryEditions() {
                     <CardTitle className="text-lg flex items-center gap-2">
                       {selected.name}
                       <Badge className={SECTOR_COLORS[selected.sector] ?? ""}>
-                        {selected.sector}
+                        {sectorLabel(selected.sector)}
                       </Badge>
                     </CardTitle>
                   </CardHeader>
@@ -179,8 +216,13 @@ export default function GlobalIndustryEditions() {
                       <div>
                         <h4 className="text-sm font-semibold flex items-center gap-2 mb-3">
                           <Shield className="h-4 w-4 text-emerald-500" />
-                          Active Frameworks (
-                          {selected.defaultFrameworkCodes.length})
+                          {t(
+                            "industryEditions.activeFrameworks",
+                            "Active Frameworks ({count})"
+                          ).replace(
+                            "{count}",
+                            String(selected.defaultFrameworkCodes.length)
+                          )}
                         </h4>
                         <ScrollArea className="h-[300px] pe-2">
                           <div className="space-y-2">
@@ -209,7 +251,13 @@ export default function GlobalIndustryEditions() {
                       <div>
                         <h4 className="text-sm font-semibold flex items-center gap-2 mb-3">
                           <Bot className="h-4 w-4 text-rose-500" />
-                          Active AI Agents ({selected.defaultAgentCodes.length})
+                          {t(
+                            "industryEditions.activeAgents",
+                            "Active AI Agents ({count})"
+                          ).replace(
+                            "{count}",
+                            String(selected.defaultAgentCodes.length)
+                          )}
                         </h4>
                         <ScrollArea className="h-[300px] pe-2">
                           <div className="space-y-2">

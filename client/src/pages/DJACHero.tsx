@@ -24,7 +24,10 @@
  */
 
 import React, { useEffect, useRef, useState, type ReactNode } from "react";
+import { useLocation } from "wouter";
 import { useLocale } from "@/contexts/useLocale";
+import { usePageTitle } from "@/hooks/usePageTitle";
+import { trpc } from "@/lib/trpc";
 import { COVERAGE } from "../../../shared/coverage-claims";
 import {
   Shield,
@@ -35,10 +38,13 @@ import {
   CheckCircle2,
   Scale,
   Building2,
-  Network,
   Eye,
-  Cpu,
+  Bot,
 } from "lucide-react";
+
+// Theme-aware translucent tint helper (works with hex colors and CSS vars).
+const alpha = (color: string, pct: number) =>
+  `color-mix(in oklab, ${color} ${pct}%, transparent)`;
 
 // ─── Keyframe injection ────────────────────────────────────────────────────────
 
@@ -305,7 +311,7 @@ function HexagonOrbit() {
       <div
         className="absolute inset-0 rounded-full"
         style={{
-          border: "1px solid rgba(99,157,255,.18)",
+          border: `1px solid ${alpha("var(--djac-cyan)", 18)}`,
           animation: "spin-slow 14s linear infinite",
         }}
       >
@@ -317,8 +323,8 @@ function HexagonOrbit() {
               top: "50%",
               left: "50%",
               transform: `rotate(${deg}deg) translate(128px) translate(-50%,-50%)`,
-              background: "#00d2ff",
-              boxShadow: "0 0 10px 3px rgba(99,157,255,.7)",
+              background: "var(--djac-cyan)",
+              boxShadow: `0 0 10px 3px ${alpha("var(--djac-cyan)", 70)}`,
               animation: "glow-pulse 2.5s ease-in-out infinite",
               animationDelay: `${deg * 7}ms`,
             }}
@@ -330,7 +336,7 @@ function HexagonOrbit() {
       <div
         className="absolute w-44 h-44 rounded-full"
         style={{
-          border: "1px solid rgba(74,222,128,.18)",
+          border: `1px solid ${alpha("var(--djac-green)", 18)}`,
           animation: "spin-rev 9s linear infinite",
         }}
       >
@@ -342,8 +348,8 @@ function HexagonOrbit() {
               top: "50%",
               left: "50%",
               transform: `rotate(${deg}deg) translate(88px) translate(-50%,-50%)`,
-              background: "#10b981",
-              boxShadow: "0 0 8px 2px rgba(74,222,128,.8)",
+              background: "var(--djac-green)",
+              boxShadow: `0 0 8px 2px ${alpha("var(--djac-green)", 80)}`,
               animation: "glow-green 2s ease-in-out infinite",
               animationDelay: `${deg * 5}ms`,
             }}
@@ -355,7 +361,7 @@ function HexagonOrbit() {
       <div
         className="absolute w-28 h-28 rounded-full"
         style={{
-          border: "1px solid rgba(99,157,255,.25)",
+          border: `1px solid ${alpha("var(--djac-cyan)", 25)}`,
           animation: "spin-slow 6s linear infinite",
         }}
       />
@@ -364,15 +370,13 @@ function HexagonOrbit() {
       <div
         className="relative z-10 w-[4.5rem] h-[4.5rem] rounded-2xl flex items-center justify-center"
         style={{
-          background:
-            "linear-gradient(135deg,rgba(59,130,246,.18),rgba(16,185,129,.14))",
-          border: "1px solid rgba(99,157,255,.45)",
-          boxShadow:
-            "0 0 36px rgba(59,130,246,.35), inset 0 0 18px rgba(59,130,246,.1)",
+          background: `linear-gradient(135deg, ${alpha("var(--djac-cyan)", 18)}, ${alpha("var(--djac-green)", 14)})`,
+          border: `1px solid ${alpha("var(--djac-cyan)", 45)}`,
+          boxShadow: `0 0 36px ${alpha("var(--djac-cyan)", 35)}, inset 0 0 18px ${alpha("var(--djac-cyan)", 10)}`,
           animation: "glow-pulse 3s ease-in-out infinite",
         }}
       >
-        <Shield size={32} color="#00d2ff" />
+        <Shield size={32} color="var(--djac-cyan)" />
       </div>
     </div>
   );
@@ -416,13 +420,13 @@ function StatCard({
       className="relative overflow-hidden rounded-xl p-5 cursor-default"
       style={{
         background: hov
-          ? `linear-gradient(135deg,hsl(var(--card)/.75),${color}0a)`
-          : "hsl(var(--card)/.6)",
-        border: `1px solid ${hov ? color + "45" : "hsl(var(--border)/.45)"}`,
+          ? `linear-gradient(135deg, ${alpha("var(--card)", 75)}, ${alpha(color, 4)})`
+          : alpha("var(--card)", 60),
+        border: `1px solid ${hov ? alpha(color, 27) : alpha("var(--border)", 45)}`,
         backdropFilter: "blur(14px)",
         transition: "all .35s ease",
         transform: hov ? "translateY(-5px)" : "translateY(0)",
-        boxShadow: hov ? `0 18px 44px ${color}22` : "none",
+        boxShadow: hov ? `0 18px 44px ${alpha(color, 13)}` : "none",
         animation: active ? `slide-up .65s ease ${delay}ms both` : "none",
       }}
       onMouseEnter={() => setHov(true)}
@@ -441,9 +445,9 @@ function StatCard({
         <div
           className="w-10 h-10 rounded-xl flex items-center justify-center"
           style={{
-            background: `${color}14`,
-            border: `1px solid ${color}28`,
-            boxShadow: hov ? `0 0 18px ${color}35` : "none",
+            background: alpha(color, 8),
+            border: `1px solid ${alpha(color, 16)}`,
+            boxShadow: hov ? `0 0 18px ${alpha(color, 21)}` : "none",
             transition: "box-shadow .35s",
           }}
         >
@@ -451,7 +455,7 @@ function StatCard({
         </div>
         <Activity
           size={11}
-          style={{ color: "hsl(var(--muted-foreground))", opacity: 0.35 }}
+          style={{ color: "var(--muted-foreground)", opacity: 0.5 }}
         />
       </div>
 
@@ -463,10 +467,7 @@ function StatCard({
         {decimals > 0 ? count.toFixed(decimals) : Math.round(count)}
         {suffix}
       </div>
-      <div
-        className="text-sm"
-        style={{ color: "hsl(var(--muted-foreground))" }}
-      >
+      <div className="text-sm" style={{ color: "var(--muted-foreground)" }}>
         {label}
       </div>
 
@@ -475,7 +476,7 @@ function StatCard({
         className="absolute bottom-0 start-0 h-[2px] transition-[width] duration-[1800ms] ease-out"
         style={{
           width: active ? "100%" : "0%",
-          background: `linear-gradient(90deg,transparent,${color}80,transparent)`,
+          background: `linear-gradient(90deg,transparent,${alpha(color, 50)},transparent)`,
           transitionDelay: `${delay + 500}ms`,
         }}
       />
@@ -509,13 +510,13 @@ function FeatureCard({
       className="relative rounded-2xl p-6 overflow-hidden cursor-default"
       style={{
         background: hov
-          ? `linear-gradient(150deg,hsl(var(--card)/.85),${accent}0a)`
-          : "hsl(var(--card)/.6)",
-        border: `1px solid ${hov ? accent + "42" : "hsl(var(--border)/.45)"}`,
+          ? `linear-gradient(150deg, ${alpha("var(--card)", 85)}, ${alpha(accent, 4)})`
+          : alpha("var(--card)", 60),
+        border: `1px solid ${hov ? alpha(accent, 26) : alpha("var(--border)", 45)}`,
         backdropFilter: "blur(14px)",
         transition: "all .4s ease",
         boxShadow: hov
-          ? `0 12px 40px ${accent}1e, inset 0 0 28px ${accent}06`
+          ? `0 12px 40px ${alpha(accent, 12)}, inset 0 0 28px ${alpha(accent, 2)}`
           : "none",
         animation: `slide-up .7s ease ${delay}ms both`,
       }}
@@ -526,7 +527,7 @@ function FeatureCard({
       <div
         className="absolute top-0 right-0 w-28 h-28 rounded-es-full pointer-events-none"
         style={{
-          background: `radial-gradient(circle at top right,${accent}18,transparent)`,
+          background: `radial-gradient(circle at top right, ${alpha(accent, 9)}, transparent)`,
           opacity: hov ? 1 : 0.4,
           transition: "opacity .4s",
         }}
@@ -536,9 +537,9 @@ function FeatureCard({
       <div
         className="w-12 h-12 rounded-xl flex items-center justify-center mb-5"
         style={{
-          background: `${accent}14`,
-          border: `1px solid ${accent}28`,
-          boxShadow: hov ? `0 0 22px ${accent}35` : "none",
+          background: alpha(accent, 8),
+          border: `1px solid ${alpha(accent, 16)}`,
+          boxShadow: hov ? `0 0 22px ${alpha(accent, 21)}` : "none",
           transition: "box-shadow .4s",
         }}
       >
@@ -548,7 +549,7 @@ function FeatureCard({
       <h3 className="font-bold text-base mb-2">{title}</h3>
       <p
         className="text-sm leading-relaxed mb-5"
-        style={{ color: "hsl(var(--muted-foreground))" }}
+        style={{ color: "var(--muted-foreground)" }}
       >
         {description}
       </p>
@@ -558,7 +559,7 @@ function FeatureCard({
           <li
             className="flex items-start gap-2 text-xs"
             key={i}
-            style={{ color: "hsl(var(--muted-foreground))" }}
+            style={{ color: "var(--muted-foreground)" }}
           >
             <CheckCircle2
               size={12}
@@ -584,55 +585,70 @@ function FeatureCard({
 
 // ─── DataFeed terminal ────────────────────────────────────────────────────────
 
-const FEED: { t: string; msg: string; s: "ok" | "warn" | "err" }[] = [
+const FEED: {
+  time: string;
+  key: string;
+  fallback: string;
+  s: "ok" | "warn" | "err";
+}[] = [
   {
-    t: "00:00:01",
-    msg: "GDPR Art. 32 compliance scan — 0 critical gaps",
+    time: "00:00:01",
+    key: "hero.feed.msg1",
+    fallback: "GDPR Art. 32 compliance scan — 0 critical gaps",
     s: "ok",
   },
   {
-    t: "00:00:03",
-    msg: "GDPR Art. 27: representative appointment verified ✓",
+    time: "00:00:03",
+    key: "hero.feed.msg2",
+    fallback: "GDPR Art. 27: representative appointment verified ✓",
     s: "ok",
   },
   {
-    t: "00:00:06",
-    msg: "Vendor risk update: Acme Corp → score 87 / 100",
+    time: "00:00:06",
+    key: "hero.feed.msg3",
+    fallback: "Vendor risk update: Acme Corp → score 87 / 100",
     s: "warn",
   },
   {
-    t: "00:00:09",
-    msg: "AI pipeline: 12 frameworks processed in 4.1 s",
+    time: "00:00:09",
+    key: "hero.feed.msg4",
+    fallback: "AI pipeline: 12 frameworks processed in 4.1 s",
     s: "ok",
   },
   {
-    t: "00:00:12",
-    msg: "Transfer check: EU→US data flow — SCCs required ⚠",
+    time: "00:00:12",
+    key: "hero.feed.msg5",
+    fallback: "Transfer check: EU→US data flow — SCCs required ⚠",
     s: "warn",
   },
   {
-    t: "00:00:15",
-    msg: "PDPA (TH) conformity: 94 % — above threshold",
+    time: "00:00:15",
+    key: "hero.feed.msg6",
+    fallback: "PDPA (TH) conformity: 94 % — above threshold",
     s: "ok",
   },
   {
-    t: "00:00:18",
-    msg: "Audit log sealed: 247 policy events recorded",
+    time: "00:00:18",
+    key: "hero.feed.msg7",
+    fallback: "Audit log sealed: 247 policy events recorded",
     s: "ok",
   },
   {
-    t: "00:00:21",
-    msg: "Incident register: 1 low-severity event opened",
+    time: "00:00:21",
+    key: "hero.feed.msg8",
+    fallback: "Incident register: 1 low-severity event opened",
     s: "err",
   },
   {
-    t: "00:00:24",
-    msg: "ISO 27001 gap scan: 2 controls remain open",
+    time: "00:00:24",
+    key: "hero.feed.msg9",
+    fallback: "ISO 27001 gap scan: 2 controls remain open",
     s: "warn",
   },
   {
-    t: "00:00:27",
-    msg: "Smart-contract processor flagged for DPA review",
+    time: "00:00:27",
+    key: "hero.feed.msg10",
+    fallback: "Smart-contract processor flagged for DPA review",
     s: "err",
   },
 ];
@@ -647,22 +663,26 @@ function DataFeed() {
     });
   }, []);
 
-  const sColor = { ok: "#10b981", warn: "#f59e0b", err: "#ef4444" };
+  const sColor = {
+    ok: "var(--djac-green)",
+    warn: "var(--djac-orange)",
+    err: "var(--djac-red)",
+  };
   const sGlyph = { ok: "✓", warn: "⚠", err: "✗" };
 
   return (
     <div
       className="rounded-xl overflow-hidden"
       style={{
-        background: "hsl(var(--card)/.55)",
-        border: "1px solid hsl(var(--border)/.5)",
+        background: alpha("var(--card)", 55),
+        border: `1px solid ${alpha("var(--border)", 50)}`,
         backdropFilter: "blur(12px)",
       }}
     >
       {/* Titlebar */}
       <div
         className="flex items-center gap-3 px-4 py-2.5 border-b"
-        style={{ borderColor: "hsl(var(--border)/.4)" }}
+        style={{ borderColor: alpha("var(--border)", 40) }}
       >
         <div className="flex gap-1.5">
           {["#ef4444", "#f59e0b", "#10b981"].map(c => (
@@ -675,16 +695,19 @@ function DataFeed() {
         </div>
         <span
           className="text-xs font-mono ms-1"
-          style={{ color: "hsl(var(--muted-foreground))" }}
+          style={{ color: "var(--muted-foreground)" }}
         >
-          djac-compliance-engine — live feed
+          {t("hero.feed.titlebar", "djac-compliance-engine — live feed")}
         </span>
         <div className="ms-auto flex items-center gap-1.5">
           <div
             className="w-1.5 h-1.5 rounded-full bg-green-400"
             style={{ animation: "glow-green 1.6s ease-in-out infinite" }}
           />
-          <span className="text-xs font-mono text-green-400">
+          <span
+            className="text-xs font-mono"
+            style={{ color: "var(--djac-green)" }}
+          >
             {t("hero.statusActive", "ACTIVE")}
           </span>
         </div>
@@ -706,20 +729,17 @@ function DataFeed() {
           >
             <span
               style={{
-                color: "hsl(var(--muted-foreground))",
-                opacity: 0.45,
+                color: "var(--muted-foreground)",
                 flexShrink: 0,
               }}
             >
-              +{item.t}
+              +{item.time}
             </span>
             <span style={{ color: sColor[item.s], flexShrink: 0 }}>
               {sGlyph[item.s]}
             </span>
-            <span
-              style={{ color: "hsl(var(--muted-foreground))", lineHeight: 1.5 }}
-            >
-              {item.msg}
+            <span style={{ color: "var(--muted-foreground)", lineHeight: 1.5 }}>
+              {t(item.key, item.fallback)}
             </span>
           </div>
         ))}
@@ -727,7 +747,7 @@ function DataFeed() {
         {/* Blinking cursor */}
         <div
           className="flex items-center gap-1.5 mt-1"
-          style={{ color: "hsl(var(--muted-foreground))", opacity: 0.35 }}
+          style={{ color: "var(--muted-foreground)" }}
         >
           <span>›</span>
           <span style={{ animation: "cursor-blink 1.1s step-end infinite" }}>
@@ -741,10 +761,12 @@ function DataFeed() {
 
 // ─── ScoreGauge ────────────────────────────────────────────────────────────────
 
-function ScoreGauge({ score = 98.4 }: { score?: number }) {
+function ScoreGauge({ value, max }: { value: number; max: number }) {
+  const { t } = useLocale();
   const R = 90;
   const C = 2 * Math.PI * R;
-  const offset = C * (1 - score / 100);
+  const pct = max > 0 ? Math.min(100, (value / max) * 100) : 0;
+  const offset = C * (1 - pct / 100);
 
   return (
     <div
@@ -758,7 +780,7 @@ function ScoreGauge({ score = 98.4 }: { score?: number }) {
           cy={120}
           r={R}
           fill="none"
-          stroke="rgba(99,157,255,.1)"
+          stroke={alpha("var(--djac-cyan)", 12)}
           strokeWidth={15}
         />
 
@@ -781,8 +803,8 @@ function ScoreGauge({ score = 98.4 }: { score?: number }) {
 
         <defs>
           <linearGradient id="djac-arc" x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor="#00d2ff" />
-            <stop offset="100%" stopColor="#10b981" />
+            <stop offset="0%" stopColor="var(--djac-cyan)" />
+            <stop offset="100%" stopColor="var(--djac-green)" />
           </linearGradient>
         </defs>
 
@@ -798,7 +820,7 @@ function ScoreGauge({ score = 98.4 }: { score?: number }) {
               y1={120 + r1 * Math.sin(a)}
               x2={120 + 84 * Math.cos(a)}
               y2={120 + 84 * Math.sin(a)}
-              stroke="rgba(99,157,255,.28)"
+              stroke={alpha("var(--djac-cyan)", 30)}
               strokeWidth={major ? 2 : 1}
             />
           );
@@ -809,39 +831,39 @@ function ScoreGauge({ score = 98.4 }: { score?: number }) {
           x={120}
           y={108}
           textAnchor="middle"
-          fill="white"
+          fill="var(--foreground)"
           fontSize={34}
           fontWeight={800}
           fontFamily="Inter"
         >
-          {score}
+          {value}
         </text>
         <text
           x={120}
           y={128}
           textAnchor="middle"
-          fill="rgba(255,255,255,.4)"
+          fill="var(--muted-foreground)"
           fontSize={11}
           fontFamily="Inter"
         >
-          COMPLIANCE
+          {t("hero.gauge.line1", "CONTROL-LEVEL")}
         </text>
         <text
           x={120}
           y={144}
           textAnchor="middle"
-          fill="rgba(255,255,255,.4)"
+          fill="var(--muted-foreground)"
           fontSize={11}
           fontFamily="Inter"
         >
-          SCORE
+          {t("hero.gauge.line2", "FRAMEWORKS")}
         </text>
       </svg>
 
       {/* Glow bloom */}
       <div
         className="absolute inset-0 rounded-full -z-10"
-        style={{ boxShadow: "0 0 70px rgba(59,130,246,.2)" }}
+        style={{ boxShadow: `0 0 70px ${alpha("var(--djac-cyan)", 20)}` }}
       />
     </div>
   );
@@ -851,8 +873,18 @@ function ScoreGauge({ score = 98.4 }: { score?: number }) {
 
 export default function DJACHero() {
   const { t } = useLocale();
+  const [, setLocation] = useLocation();
+  usePageTitle(
+    t("hero.pageTitle", "DJAC Platform — AI-Native Compliance Engine")
+  );
+  const summary = trpc.compliance.globalRegistrySummary.useQuery().data;
+  const frameworks = summary?.frameworks ?? COVERAGE.frameworkPacks;
+  const jurisdictions = summary?.jurisdictions ?? COVERAGE.jurisdictions;
+  // Fallbacks match GLOBAL_INDUSTRY_EDITIONS / GLOBAL_AI_AGENTS in the registry.
+  const editions = summary?.editions ?? 13;
+  const agents = summary?.agents ?? 18;
   const headline = useTyping(
-    "Enterprise Compliance,\nRedefined by AI.",
+    t("hero.headline", "Enterprise Compliance,\nRedefined by AI."),
     48,
     500
   );
@@ -876,8 +908,8 @@ export default function DJACHero() {
             className="absolute inset-0 pointer-events-none"
             style={{
               background:
-                "radial-gradient(ellipse 80% 55% at 50% -5%, rgba(59,130,246,.09) 0%, transparent 70%)," +
-                "radial-gradient(ellipse 55% 40% at 85% 85%, rgba(16,185,129,.07) 0%, transparent 65%)",
+                `radial-gradient(ellipse 80% 55% at 50% -5%, ${alpha("var(--djac-cyan)", 9)} 0%, transparent 70%),` +
+                `radial-gradient(ellipse 55% 40% at 85% 85%, ${alpha("var(--djac-green)", 7)} 0%, transparent 65%)`,
             }}
           />
 
@@ -886,8 +918,8 @@ export default function DJACHero() {
             className="absolute inset-0 opacity-[.022] pointer-events-none"
             style={{
               backgroundImage:
-                "linear-gradient(hsl(var(--foreground)) 1px,transparent 1px)," +
-                "linear-gradient(90deg,hsl(var(--foreground)) 1px,transparent 1px)",
+                "linear-gradient(var(--foreground) 1px,transparent 1px)," +
+                "linear-gradient(90deg,var(--foreground) 1px,transparent 1px)",
               backgroundSize: "64px 64px",
             }}
           />
@@ -899,9 +931,9 @@ export default function DJACHero() {
           <div
             className="inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-medium mb-8 border"
             style={{
-              background: "rgba(59,130,246,.08)",
-              borderColor: "rgba(59,130,246,.28)",
-              color: "#00d2ff",
+              background: alpha("var(--djac-cyan)", 8),
+              borderColor: alpha("var(--djac-cyan)", 28),
+              color: "var(--djac-cyan)",
               animation: "slide-up .5s ease .1s both",
             }}
           >
@@ -909,7 +941,10 @@ export default function DJACHero() {
               className="w-1.5 h-1.5 rounded-full bg-green-400"
               style={{ animation: "glow-green 1.5s ease-in-out infinite" }}
             />
-            DJAC Platform v2 · AI-Native Compliance Engine — live
+            {t(
+              "hero.badge",
+              "DJAC Platform v2 · AI-Native Compliance Engine — live"
+            )}
           </div>
 
           {/* Orbit */}
@@ -922,7 +957,7 @@ export default function DJACHero() {
             className="mt-8 text-5xl md:text-[4.25rem] font-extrabold tracking-tight leading-[1.1] whitespace-pre-line"
             style={{
               background:
-                "linear-gradient(135deg,rgba(255,255,255,0.05) 0%,#00d2ff 48%,#10b981 100%)",
+                "linear-gradient(135deg, var(--foreground) 0%, var(--djac-cyan) 48%, var(--djac-green) 100%)",
               backgroundSize: "200% 200%",
               WebkitBackgroundClip: "text",
               WebkitTextFillColor: "transparent",
@@ -933,9 +968,10 @@ export default function DJACHero() {
           >
             {headline}
             <span
-              className="inline-block w-[3px] bg-blue-400 ms-1 align-middle"
+              className="inline-block w-[3px] ms-1 align-middle"
               style={{
                 height: "0.85em",
+                background: "var(--djac-cyan)",
                 animation: "cursor-blink 1s step-end infinite",
               }}
             />
@@ -945,13 +981,14 @@ export default function DJACHero() {
           <p
             className="mt-6 max-w-2xl text-lg leading-relaxed"
             style={{
-              color: "hsl(var(--muted-foreground))",
+              color: "var(--muted-foreground)",
               animation: "slide-up .7s ease 1.3s both",
             }}
           >
-            Unify GDPR, CCPA, LGPD, PIPL, PDPL, and 40+ global frameworks into
-            one intelligent workspace — powered by a multi-model AI
-            orchestration engine.
+            {t(
+              "hero.subtitle",
+              "Unify GDPR, CCPA, LGPD, PIPL, PDPL, and {{frameworkPacks}} global framework packs across {{jurisdictions}} jurisdictions into one intelligent workspace — powered by a multi-model AI orchestration engine."
+            )}
           </p>
 
           {/* CTA buttons */}
@@ -960,10 +997,13 @@ export default function DJACHero() {
             style={{ animation: "slide-up .7s ease 1.5s both" }}
           >
             <button
+              type="button"
+              onClick={() => setLocation("/dashboard")}
               className="group inline-flex items-center gap-2 px-7 py-3 rounded-xl text-sm font-semibold text-white"
               style={{
-                background: "linear-gradient(135deg,#00d2ff,#10b981)",
-                boxShadow: "0 0 28px rgba(59,130,246,.45)",
+                background:
+                  "linear-gradient(135deg, var(--djac-cyan), var(--djac-green))",
+                boxShadow: `0 0 28px ${alpha("var(--djac-cyan)", 45)}`,
                 border: "none",
                 cursor: "pointer",
                 transition: "box-shadow .3s,transform .2s",
@@ -971,43 +1011,46 @@ export default function DJACHero() {
               onMouseEnter={e => {
                 const el = e.currentTarget as HTMLElement;
                 el.style.transform = "scale(1.05)";
-                el.style.boxShadow = "0 0 48px rgba(59,130,246,.75)";
+                el.style.boxShadow = `0 0 48px ${alpha("var(--djac-cyan)", 75)}`;
               }}
               onMouseLeave={e => {
                 const el = e.currentTarget as HTMLElement;
                 el.style.transform = "scale(1)";
-                el.style.boxShadow = "0 0 28px rgba(59,130,246,.45)";
+                el.style.boxShadow = `0 0 28px ${alpha("var(--djac-cyan)", 45)}`;
               }}
             >
-              Launch Dashboard
+              {t("hero.cta.launch", "Launch Dashboard")}
               <ArrowRight
                 size={16}
-                className="transition-transform group-hover:translate-x-1"
+                className="rtl:rotate-180 transition-transform group-hover:translate-x-1 rtl:group-hover:-translate-x-1"
               />
             </button>
 
             <button
-              className="inline-flex items-center gap-2 px-7 py-3 rounded-xl text-sm font-semibold text-white"
+              type="button"
+              onClick={() => setLocation("/docs")}
+              className="inline-flex items-center gap-2 px-7 py-3 rounded-xl text-sm font-semibold"
               style={{
-                background: "rgba(255,255,255,.04)",
-                border: "1px solid rgba(255,255,255,.14)",
+                color: "var(--foreground)",
+                background: alpha("var(--foreground)", 4),
+                border: `1px solid ${alpha("var(--foreground)", 14)}`,
                 cursor: "pointer",
                 backdropFilter: "blur(10px)",
                 transition: "background .3s,border-color .3s",
               }}
               onMouseEnter={e => {
                 const el = e.currentTarget as HTMLElement;
-                el.style.background = "rgba(255,255,255,.09)";
-                el.style.borderColor = "rgba(255,255,255,.28)";
+                el.style.background = alpha("var(--foreground)", 9);
+                el.style.borderColor = alpha("var(--foreground)", 28);
               }}
               onMouseLeave={e => {
                 const el = e.currentTarget as HTMLElement;
-                el.style.background = "rgba(255,255,255,.04)";
-                el.style.borderColor = "rgba(255,255,255,.14)";
+                el.style.background = alpha("var(--foreground)", 4);
+                el.style.borderColor = alpha("var(--foreground)", 14);
               }}
             >
               <Eye size={16} />
-              View Docs
+              {t("hero.cta.docs", "View Docs")}
             </button>
           </div>
 
@@ -1018,15 +1061,14 @@ export default function DJACHero() {
           >
             <span
               className="text-[10px] font-mono tracking-[.25em] uppercase"
-              style={{ color: "hsl(var(--muted-foreground))", opacity: 0.4 }}
+              style={{ color: "var(--muted-foreground)" }}
             >
-              scroll
+              {t("hero.scroll", "scroll")}
             </span>
             <div
               className="w-px h-8"
               style={{
-                background:
-                  "linear-gradient(to bottom,rgba(99,157,255,.55),transparent)",
+                background: `linear-gradient(to bottom, ${alpha("var(--djac-cyan)", 55)}, transparent)`,
               }}
             />
           </div>
@@ -1041,58 +1083,58 @@ export default function DJACHero() {
             >
               <div
                 className="inline-flex items-center gap-2 text-xs font-mono mb-3"
-                style={{ color: "hsl(var(--muted-foreground))", opacity: 0.6 }}
+                style={{ color: "var(--muted-foreground)" }}
               >
                 <div className="h-px w-8 bg-current" />
-                LIVE PLATFORM METRICS
+                {t("hero.metrics.eyebrow", "LIVE PLATFORM METRICS")}
                 <div className="h-px w-8 bg-current" />
               </div>
               <h2 className="text-3xl md:text-4xl font-bold tracking-tight">
-                Built for Scale.{" "}
+                {t("hero.metrics.title", "Built for Scale.")}{" "}
                 <span
                   style={{
-                    background: "linear-gradient(90deg,#00d2ff,#10b981)",
+                    background:
+                      "linear-gradient(90deg, var(--djac-cyan), var(--djac-green))",
                     WebkitBackgroundClip: "text",
                     WebkitTextFillColor: "transparent",
                     backgroundClip: "text",
                   }}
                 >
-                  Engineered for Compliance.
+                  {t(
+                    "hero.metrics.titleHighlight",
+                    "Engineered for Compliance."
+                  )}
                 </span>
               </h2>
             </div>
 
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               <StatCard
-                label="Global Frameworks"
-                value={47}
-                suffix="+"
-                icon={<Globe2 size={20} color="#00d2ff" />}
-                color="#00d2ff"
+                label={t("hero.stats.frameworks", "Framework Packs")}
+                value={frameworks}
+                icon={<Globe2 size={20} color="var(--djac-cyan)" />}
+                color="var(--djac-cyan)"
                 delay={100}
               />
               <StatCard
-                label="AI Compliance Score"
-                value={98.4}
-                suffix="%"
-                decimals={1}
-                icon={<Cpu size={20} color="#10b981" />}
-                color="#10b981"
+                label={t("hero.stats.jurisdictions", "Jurisdictions")}
+                value={jurisdictions}
+                icon={<Scale size={20} color="var(--djac-green)" />}
+                color="var(--djac-green)"
                 delay={260}
               />
               <StatCard
-                label="Vendors Assessed"
-                value={3200}
-                suffix="+"
-                icon={<Building2 size={20} color="#d900ff" />}
-                color="#d900ff"
+                label={t("hero.stats.editions", "Industry Editions")}
+                value={editions}
+                icon={<Building2 size={20} color="var(--djac-purple)" />}
+                color="var(--djac-purple)"
                 delay={420}
               />
               <StatCard
-                label="Data Jurisdictions"
-                value={62}
-                icon={<Network size={20} color="#f59e0b" />}
-                color="#f59e0b"
+                label={t("hero.stats.agents", "AI Agents")}
+                value={agents}
+                icon={<Bot size={20} color="var(--djac-orange)" />}
+                color="var(--djac-orange)"
                 delay={580}
               />
             </div>
@@ -1105,7 +1147,7 @@ export default function DJACHero() {
             <div className="text-center mb-14">
               <div
                 className="inline-flex items-center gap-2 text-xs font-mono mb-3"
-                style={{ color: "hsl(var(--muted-foreground))", opacity: 0.6 }}
+                style={{ color: "var(--muted-foreground)" }}
               >
                 <div className="h-px w-8 bg-current" />
                 {t("hero.coreCapabilities", "CORE CAPABILITIES")}
@@ -1121,13 +1163,13 @@ export default function DJACHero() {
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
               <FeatureCard
-                icon={<Shield size={24} color="#00d2ff" />}
+                icon={<Shield size={24} color="var(--djac-cyan)" />}
                 title={t("hero.card.ai.title", "AI Assessment Engine")}
                 description={t(
                   "hero.card.ai.desc",
                   "Multi-model orchestration across DeepSeek, Gemini, and Claude. Parallel framework analysis with automatic gap detection and remediation scoring."
                 )}
-                accent="#00d2ff"
+                accent="var(--djac-cyan)"
                 items={[
                   t(
                     "hero.card.ai.item1",
@@ -1146,13 +1188,13 @@ export default function DJACHero() {
                 delay={100}
               />
               <FeatureCard
-                icon={<Scale size={24} color="#10b981" />}
+                icon={<Scale size={24} color="var(--djac-green)" />}
                 title={t("hero.card.jur.title", "Jurisdiction Intelligence")}
                 description={t(
                   "hero.card.jur.desc",
                   "Real-time legal knowledge graph covering {{count}} jurisdictions. Cross-border transfer risk scoring and proactive regulatory change alerts."
                 ).replace("{{count}}", String(COVERAGE.jurisdictions))}
-                accent="#10b981"
+                accent="var(--djac-green)"
                 items={[
                   t(
                     "hero.card.jur.item1",
@@ -1171,13 +1213,13 @@ export default function DJACHero() {
                 delay={250}
               />
               <FeatureCard
-                icon={<Lock size={24} color="#d900ff" />}
+                icon={<Lock size={24} color="var(--djac-purple)" />}
                 title={t("hero.card.rbac.title", "Enterprise RBAC")}
                 description={t(
                   "hero.card.rbac.desc",
                   "Multi-layer role architecture with fine-grained per-module permissions, onboarding gates, vendor sharing tokens, and regulator oversight."
                 )}
-                accent="#d900ff"
+                accent="var(--djac-purple)"
                 items={[
                   t("hero.card.rbac.item1", "7 platform roles · 4 org roles"),
                   t("hero.card.rbac.item2", "Per-module permission overrides"),
@@ -1200,48 +1242,63 @@ export default function DJACHero() {
             <div style={{ animation: "slide-up .7s ease both" }}>
               <div
                 className="inline-flex items-center gap-2 text-xs font-mono mb-4"
-                style={{ color: "hsl(var(--muted-foreground))", opacity: 0.6 }}
+                style={{ color: "var(--muted-foreground)" }}
               >
                 <div className="h-px w-8 bg-current" />
-                REAL-TIME COMPLIANCE EVENTS
+                {t("hero.feed.eyebrow", "REAL-TIME COMPLIANCE EVENTS")}
               </div>
               <h2 className="text-3xl md:text-4xl font-bold tracking-tight mb-4">
-                Always-on compliance
+                {t("hero.feed.heading1", "Always-on compliance")}
                 <br />
-                <span style={{ color: "#10b981" }}>monitoring engine</span>
+                <span style={{ color: "var(--djac-green)" }}>
+                  {t("hero.feed.heading2", "monitoring engine")}
+                </span>
               </h2>
               <p
                 className="text-sm leading-relaxed mb-7"
-                style={{ color: "hsl(var(--muted-foreground))" }}
+                style={{ color: "var(--muted-foreground)" }}
               >
-                Stream live audit events, AI decisions, risk scoring updates,
-                and cross-border transfer flags — all in one immutable,
-                timestamped compliance feed.
+                {t(
+                  "hero.feed.desc",
+                  "Stream live audit events, AI decisions, risk scoring updates, and cross-border transfer flags — all in one immutable, timestamped compliance feed."
+                )}
               </p>
               <DataFeed />
             </div>
 
             {/* Right — gauge + mini stats */}
             <div className="flex flex-col items-center gap-8">
-              <ScoreGauge score={98.4} />
+              <ScoreGauge value={COVERAGE.controlFrameworks} max={frameworks} />
 
               <div className="grid grid-cols-2 gap-3 w-full max-w-xs">
                 {[
-                  { label: "Frameworks Active", value: "47", color: "#00d2ff" },
-                  { label: "Risk Posture", value: "Low", color: "#10b981" },
-                  { label: "Open Gaps", value: "3", color: "#f59e0b" },
                   {
-                    label: "Vendors Reviewed",
-                    value: "12/12",
-                    color: "#d900ff",
+                    label: t("hero.mini.frameworks", "Framework Packs"),
+                    value: String(frameworks),
+                    color: "var(--djac-cyan)",
+                  },
+                  {
+                    label: t("hero.mini.jurisdictions", "Jurisdictions"),
+                    value: String(jurisdictions),
+                    color: "var(--djac-green)",
+                  },
+                  {
+                    label: t("hero.mini.editions", "Industry Editions"),
+                    value: String(editions),
+                    color: "var(--djac-orange)",
+                  },
+                  {
+                    label: t("hero.mini.agents", "AI Agents"),
+                    value: String(agents),
+                    color: "var(--djac-purple)",
                   },
                 ].map(({ label, value, color }) => (
                   <div
                     key={label}
                     className="rounded-xl px-3 py-3 text-center"
                     style={{
-                      background: `${color}08`,
-                      border: `1px solid ${color}22`,
+                      background: alpha(color, 4),
+                      border: `1px solid ${alpha(color, 14)}`,
                     }}
                   >
                     <div className="font-bold text-base" style={{ color }}>
@@ -1249,7 +1306,7 @@ export default function DJACHero() {
                     </div>
                     <div
                       className="text-xs mt-0.5"
-                      style={{ color: "hsl(var(--muted-foreground))" }}
+                      style={{ color: "var(--muted-foreground)" }}
                     >
                       {label}
                     </div>
@@ -1266,37 +1323,35 @@ export default function DJACHero() {
             <div
               className="relative rounded-2xl p-10 md:p-14 overflow-hidden text-center"
               style={{
-                background:
-                  "linear-gradient(135deg,rgba(59,130,246,.07) 0%,rgba(16,185,129,.05) 100%)",
-                border: "1px solid rgba(99,157,255,.2)",
-                boxShadow: "0 0 90px rgba(59,130,246,.07)",
+                background: `linear-gradient(135deg, ${alpha("var(--djac-cyan)", 7)} 0%, ${alpha("var(--djac-green)", 5)} 100%)`,
+                border: `1px solid ${alpha("var(--djac-cyan)", 20)}`,
+                boxShadow: `0 0 90px ${alpha("var(--djac-cyan)", 7)}`,
               }}
             >
               {/* Scan line sweep */}
               <div
                 className="absolute left-0 right-0 h-[2px] pointer-events-none"
                 style={{
-                  background:
-                    "linear-gradient(90deg,transparent 0%,rgba(99,157,255,.65) 50%,transparent 100%)",
+                  background: `linear-gradient(90deg, transparent 0%, ${alpha("var(--djac-cyan)", 65)} 50%, transparent 100%)`,
                   animation: "scan 5s linear infinite",
                 }}
               />
 
               <div
                 className="inline-flex items-center gap-2 text-xs font-mono mb-6"
-                style={{ color: "hsl(var(--muted-foreground))", opacity: 0.6 }}
+                style={{ color: "var(--muted-foreground)" }}
               >
                 <div className="h-px w-8 bg-current" />
-                ENTERPRISE TECH STACK
+                {t("hero.stack.eyebrow", "ENTERPRISE TECH STACK")}
                 <div className="h-px w-8 bg-current" />
               </div>
 
               <h2 className="text-3xl md:text-4xl font-bold tracking-tight mb-4">
-                Engineered on a{" "}
+                {t("hero.stack.title1", "Engineered on a")}{" "}
                 <span
                   style={{
                     background:
-                      "linear-gradient(90deg,#00d2ff,#10b981,#d900ff)",
+                      "linear-gradient(90deg, var(--djac-cyan), var(--djac-green), var(--djac-purple))",
                     backgroundSize: "200%",
                     WebkitBackgroundClip: "text",
                     WebkitTextFillColor: "transparent",
@@ -1304,40 +1359,42 @@ export default function DJACHero() {
                     animation: "gradient-x 4.5s ease infinite",
                   }}
                 >
-                  production-grade
+                  {t("hero.stack.highlight", "production-grade")}
                 </span>{" "}
-                foundation
+                {t("hero.stack.title2", "foundation")}
               </h2>
 
               <p
                 className="max-w-xl mx-auto mb-10 text-sm leading-relaxed"
-                style={{ color: "hsl(var(--muted-foreground))" }}
+                style={{ color: "var(--muted-foreground)" }}
               >
-                React 19 · TypeScript strict · tRPC 11 · Drizzle ORM · MariaDB ·
-                Express 4 · Tailwind CSS 4 · shadcn/ui · Wouter · Sonner
+                {t(
+                  "hero.stack.desc",
+                  "React 19 · TypeScript strict · tRPC 11 · Drizzle ORM · MariaDB · Express 4 · Tailwind CSS 4 · shadcn/ui · Wouter · Sonner"
+                )}
               </p>
 
               <div className="flex flex-wrap justify-center gap-3">
                 {[
-                  { label: "React 19", color: "#00d2ff" },
-                  { label: "TypeScript", color: "#00d2ff" },
-                  { label: "tRPC 11", color: "#00d2ff" },
-                  { label: "Drizzle ORM", color: "#10b981" },
-                  { label: "Tailwind v4", color: "#00d2ff" },
-                  { label: "Express 4", color: "#10b981" },
-                  { label: "shadcn/ui", color: "#d900ff" },
-                  { label: "Wouter", color: "#f59e0b" },
-                  { label: "Sonner", color: "#f59e0b" },
-                  { label: "MariaDB", color: "#00d2ff" },
-                  { label: "Lucide React", color: "#d900ff" },
-                  { label: "Recharts", color: "#d900ff" },
+                  { label: "React 19", color: "var(--djac-cyan)" },
+                  { label: "TypeScript", color: "var(--djac-cyan)" },
+                  { label: "tRPC 11", color: "var(--djac-cyan)" },
+                  { label: "Drizzle ORM", color: "var(--djac-green)" },
+                  { label: "Tailwind v4", color: "var(--djac-cyan)" },
+                  { label: "Express 4", color: "var(--djac-green)" },
+                  { label: "shadcn/ui", color: "var(--djac-purple)" },
+                  { label: "Wouter", color: "var(--djac-orange)" },
+                  { label: "Sonner", color: "var(--djac-orange)" },
+                  { label: "MariaDB", color: "var(--djac-cyan)" },
+                  { label: "Lucide React", color: "var(--djac-purple)" },
+                  { label: "Recharts", color: "var(--djac-purple)" },
                 ].map(({ label, color }) => (
                   <span
                     key={label}
                     className="px-3 py-1.5 rounded-full text-xs font-mono font-medium"
                     style={{
-                      background: `${color}0f`,
-                      border: `1px solid ${color}28`,
+                      background: alpha(color, 6),
+                      border: `1px solid ${alpha(color, 16)}`,
                       color,
                     }}
                   >
@@ -1352,7 +1409,7 @@ export default function DJACHero() {
         {/* ═══ FOOTER ══════════════════════════════════════════════════════ */}
         <footer
           className="relative px-6 py-10 border-t"
-          style={{ borderColor: "hsl(var(--border)/.35)" }}
+          style={{ borderColor: alpha("var(--border)", 35) }}
         >
           <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-5">
             {/* Brand */}
@@ -1360,8 +1417,9 @@ export default function DJACHero() {
               <div
                 className="w-8 h-8 rounded-xl flex items-center justify-center"
                 style={{
-                  background: "linear-gradient(135deg,#00d2ff,#10b981)",
-                  boxShadow: "0 0 18px rgba(59,130,246,.45)",
+                  background:
+                    "linear-gradient(135deg, var(--djac-cyan), var(--djac-green))",
+                  boxShadow: `0 0 18px ${alpha("var(--djac-cyan)", 45)}`,
                 }}
               >
                 <Shield size={16} color="white" />
@@ -1371,7 +1429,7 @@ export default function DJACHero() {
               </span>
               <span
                 className="text-xs font-mono"
-                style={{ color: "hsl(var(--muted-foreground))" }}
+                style={{ color: "var(--muted-foreground)" }}
               >
                 v2.0
               </span>
@@ -1379,22 +1437,24 @@ export default function DJACHero() {
 
             <p
               className="text-xs text-center"
-              style={{ color: "hsl(var(--muted-foreground))" }}
+              style={{ color: "var(--muted-foreground)" }}
             >
-              © 2026 Yalla-Hack · Compliance data is jurisdiction-specific and
-              subject to local law.
+              {t(
+                "hero.footer.copyright",
+                "© 2026 Yalla-Hack · Compliance data is jurisdiction-specific and subject to local law."
+              )}
             </p>
 
             {/* Status */}
             <div
               className="flex items-center gap-1.5 text-xs font-mono"
-              style={{ color: "hsl(var(--muted-foreground))" }}
+              style={{ color: "var(--muted-foreground)" }}
             >
               <div
                 className="w-1.5 h-1.5 rounded-full bg-green-400"
                 style={{ animation: "glow-green 1.6s ease-in-out infinite" }}
               />
-              All systems operational
+              {t("hero.footer.status", "All systems operational")}
             </div>
           </div>
         </footer>

@@ -35,6 +35,7 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { trpc } from "@/lib/trpc";
 import { useLocale } from "@/contexts/useLocale";
+import { localeTag } from "@/lib/intl";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import {
   AlertCircle,
@@ -112,6 +113,7 @@ const STATUS_CONFIG: Record<
   JobStatus,
   {
     label: string;
+    labelKey: string;
     color: string;
     bg: string;
     border: string;
@@ -120,36 +122,43 @@ const STATUS_CONFIG: Record<
 > = {
   completed: {
     label: "Completed",
-    color: "#10b981",
+    labelKey: "assessmentHistory.tabCompleted",
+    color: "var(--djac-green)",
     bg: "rgba(34,197,94,0.10)",
     border: "rgba(34,197,94,0.30)",
     icon: ({ size = 13 }) => (
-      <CheckCircle2 size={size} style={{ color: "#10b981" }} />
+      <CheckCircle2 size={size} style={{ color: "var(--djac-green)" }} />
     ),
   },
   failed: {
     label: "Failed",
-    color: "#ef4444",
+    labelKey: "assessmentHistory.tabFailed",
+    color: "var(--djac-red)",
     bg: "rgba(239,68,68,0.10)",
     border: "rgba(239,68,68,0.30)",
     icon: ({ size = 13 }) => (
-      <AlertCircle size={size} style={{ color: "#ef4444" }} />
+      <AlertCircle size={size} style={{ color: "var(--djac-red)" }} />
     ),
   },
   running: {
     label: "Running",
-    color: "#00d2ff",
+    labelKey: "assessmentHistory.tabRunning",
+    color: "var(--djac-cyan)",
     bg: "rgba(59,130,246,0.10)",
     border: "rgba(59,130,246,0.30)",
     icon: ({ size = 13 }) => (
       <Loader2
         size={size}
-        style={{ color: "#00d2ff", animation: "spin 1s linear infinite" }}
+        style={{
+          color: "var(--djac-cyan)",
+          animation: "spin 1s linear infinite",
+        }}
       />
     ),
   },
   queued: {
     label: "Queued",
+    labelKey: "assessmentHistory.tabQueued",
     color: "var(--djac-muted)",
     bg: "rgba(148,163,184,0.10)",
     border: "rgba(148,163,184,0.25)",
@@ -160,24 +169,24 @@ const STATUS_CONFIG: Record<
 };
 
 const RISK_COLOR: Record<string, string> = {
-  low: "#10b981",
-  medium: "#f59e0b",
-  high: "#f59e0b",
-  critical: "#ef4444",
+  low: "var(--djac-green)",
+  medium: "var(--djac-orange)",
+  high: "var(--djac-orange)",
+  critical: "var(--djac-red)",
 };
 
 const SEV_ICON: Record<string, React.FC<{ size?: number }>> = {
   critical: ({ size = 11 }) => (
-    <ShieldX size={size} style={{ color: "#ef4444" }} />
+    <ShieldX size={size} style={{ color: "var(--djac-red)" }} />
   ),
   high: ({ size = 11 }) => (
-    <ShieldAlert size={size} style={{ color: "#f59e0b" }} />
+    <ShieldAlert size={size} style={{ color: "var(--djac-orange)" }} />
   ),
   medium: ({ size = 11 }) => (
-    <AlertTriangle size={size} style={{ color: "#f59e0b" }} />
+    <AlertTriangle size={size} style={{ color: "var(--djac-orange)" }} />
   ),
   low: ({ size = 11 }) => (
-    <ShieldCheck size={size} style={{ color: "#10b981" }} />
+    <ShieldCheck size={size} style={{ color: "var(--djac-green)" }} />
   ),
 };
 
@@ -193,9 +202,9 @@ function formatDuration(startIso: string, endIso: string): string {
   return `${mins}m ${secs % 60}s`;
 }
 
-function formatTs(iso: string): string {
+function formatTs(iso: string, locale: string): string {
   try {
-    return new Intl.DateTimeFormat("en-GB", {
+    return new Intl.DateTimeFormat(localeTag(locale), {
       month: "short",
       day: "numeric",
       year: "numeric",
@@ -211,32 +220,35 @@ function shortId(id: string): string {
   return id.slice(0, 8).toUpperCase();
 }
 
-function sourceBadge(source: string) {
+function sourceBadge(
+  source: string,
+  t: (key: string, fallback: string) => string
+) {
   return source === "document_upload" ? (
     <span
       style={{
         fontSize: 10,
-        color: "#d900ff",
+        color: "var(--djac-purple-text)",
         background: "rgba(167,139,250,0.12)",
         border: "1px solid rgba(167,139,250,0.25)",
         padding: "1px 6px",
         borderRadius: 4,
       }}
     >
-      Document
+      {t("assessmentHistory.sourceDocument", "Document")}
     </span>
   ) : (
     <span
       style={{
         fontSize: 10,
-        color: "#00d2ff",
+        color: "var(--djac-cyan)",
         background: "rgba(96,165,250,0.12)",
         border: "1px solid rgba(96,165,250,0.25)",
         padding: "1px 6px",
         borderRadius: 4,
       }}
     >
-      Vendor Profile
+      {t("assessmentHistory.sourceVendorProfile", "Vendor Profile")}
     </span>
   );
 }
@@ -250,6 +262,7 @@ function EventTimeline({
   events: JobEvent[];
   error?: string;
 }) {
+  const { locale } = useLocale();
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 0 }}>
       {events.map((ev, i) => (
@@ -267,7 +280,7 @@ function EventTimeline({
             <div
               style={{
                 position: "absolute",
-                left: 6,
+                insetInlineStart: 6,
                 top: 14,
                 bottom: 0,
                 width: 1,
@@ -302,7 +315,7 @@ function EventTimeline({
                   padding: "0 5px",
                   borderRadius: 3,
                   background: "rgba(99,102,241,0.15)",
-                  color: "#d900ff",
+                  color: "var(--djac-purple-text)",
                   textTransform: "uppercase",
                   letterSpacing: "0.05em",
                 }}
@@ -310,7 +323,7 @@ function EventTimeline({
                 {ev.stage}
               </span>
               <span style={{ fontSize: 10, color: "var(--djac-muted)" }}>
-                {formatTs(ev.timestamp)}
+                {formatTs(ev.timestamp, locale)}
               </span>
             </div>
             <p
@@ -335,7 +348,7 @@ function EventTimeline({
             background: "rgba(239,68,68,0.08)",
             border: "1px solid rgba(239,68,68,0.25)",
             fontSize: 12,
-            color: "#ef4444",
+            color: "var(--djac-red)",
           }}
         >
           {error}
@@ -374,7 +387,12 @@ const ADDITIONAL_SCORE_LABELS: Record<string, string> = {
 };
 
 function ScoreMini({ label, score }: { label: string; score: number }) {
-  const color = score >= 85 ? "#10b981" : score >= 65 ? "#f59e0b" : "#ef4444";
+  const color =
+    score >= 85
+      ? "var(--djac-green)"
+      : score >= 65
+        ? "var(--djac-orange)"
+        : "var(--djac-red)";
   return (
     <div style={{ textAlign: "center" }}>
       <div style={{ fontSize: 16, fontWeight: 700, color, lineHeight: 1 }}>
@@ -411,6 +429,7 @@ function JobCard({
     region2: string;
   };
 }) {
+  const { t, locale } = useLocale();
   const [expanded, setExpanded] = useState(false);
   const cfg = STATUS_CONFIG[job.status];
   const StatusIcon = cfg.icon;
@@ -466,7 +485,7 @@ function JobCard({
                   style={{
                     fontSize: 13,
                     fontWeight: 600,
-                    color: "var(--djac-foreground, rgba(255,255,255,0.05))",
+                    color: "var(--djac-text)",
                     textDecoration: "none",
                     display: "inline-flex",
                     alignItems: "center",
@@ -482,7 +501,7 @@ function JobCard({
                   style={{
                     fontSize: 13,
                     fontWeight: 600,
-                    color: "var(--djac-foreground, rgba(255,255,255,0.05))",
+                    color: "var(--djac-text)",
                   }}
                 >
                   {vendorName}
@@ -503,9 +522,9 @@ function JobCard({
                 }}
               >
                 <StatusIcon size={10} />
-                {cfg.label}
+                {t(cfg.labelKey, cfg.label)}
               </span>
-              {inputSummary && sourceBadge(inputSummary.source)}
+              {inputSummary && sourceBadge(inputSummary.source, t)}
             </div>
             <div
               style={{
@@ -517,7 +536,10 @@ function JobCard({
               }}
             >
               <span style={{ fontSize: 11, color: "var(--djac-muted)" }}>
-                Job #{shortId(job.id)}
+                {t("assessmentHistory.jobId", "Job #{id}").replace(
+                  "{id}",
+                  shortId(job.id)
+                )}
               </span>
               <span
                 style={{
@@ -529,11 +551,17 @@ function JobCard({
                 }}
               >
                 <Clock size={10} />
-                {formatTs(job.createdAt)}
+                {formatTs(job.createdAt, locale)}
               </span>
               {job.status !== "queued" && job.status !== "running" && (
                 <span style={{ fontSize: 11, color: "var(--djac-muted)" }}>
-                  Duration: {formatDuration(job.createdAt, job.updatedAt)}
+                  {t(
+                    "assessmentHistory.durationValue",
+                    "Duration: {duration}"
+                  ).replace(
+                    "{duration}",
+                    formatDuration(job.createdAt, job.updatedAt)
+                  )}
                 </span>
               )}
               {assessment && (
@@ -541,12 +569,19 @@ function JobCard({
                   style={{
                     fontSize: 11,
                     fontWeight: 600,
-                    color: RISK_COLOR[assessment.riskLevel] ?? "#94a3b8",
+                    color:
+                      RISK_COLOR[assessment.riskLevel] ?? "var(--djac-muted)",
                     textTransform: "uppercase",
                     letterSpacing: "0.06em",
                   }}
                 >
-                  {assessment.riskLevel} risk
+                  {t("assessmentHistory.riskSuffix", "{level} risk").replace(
+                    "{level}",
+                    t(
+                      `common.risk.${assessment.riskLevel}`,
+                      assessment.riskLevel
+                    )
+                  )}
                 </span>
               )}
             </div>
@@ -609,8 +644,12 @@ function JobCard({
             }}
           >
             <span style={{ fontSize: 12, color: "var(--djac-muted)" }}>
-              {assessment.gaps.length} gap
-              {assessment.gaps.length !== 1 ? "s" : ""}:
+              {t(
+                assessment.gaps.length === 1
+                  ? "assessmentHistory.gapOne"
+                  : "assessmentHistory.gapMany",
+                assessment.gaps.length === 1 ? "{count} gap:" : "{count} gaps:"
+              ).replace("{count}", String(assessment.gaps.length))}
             </span>
             {(["critical", "high", "medium", "low"] as const).map(sev => {
               const count = assessment.gaps.filter(
@@ -638,17 +677,31 @@ function JobCard({
                       textTransform: "capitalize",
                     }}
                   >
-                    {sev}
+                    {t(
+                      `assessmentHistory.gaps${sev[0].toUpperCase()}${sev.slice(1)}`,
+                      sev
+                    )}
                   </span>
                 </span>
               );
             })}
             {job.persistence && !job.persistence.skipped && (
               <span
-                style={{ fontSize: 11, color: "#10b981", marginLeft: "auto" }}
+                style={{
+                  fontSize: 11,
+                  color: "var(--djac-green)",
+                  marginInlineStart: "auto",
+                }}
               >
-                âœ“ Persisted ({job.persistence.savedAssessments} assessments,{" "}
-                {job.persistence.savedGaps} gaps)
+                {t(
+                  "assessmentHistory.persistedSummary",
+                  "✓ Persisted ({assessments} assessments, {gaps} gaps)"
+                )
+                  .replace(
+                    "{assessments}",
+                    String(job.persistence.savedAssessments)
+                  )
+                  .replace("{gaps}", String(job.persistence.savedGaps))}
               </span>
             )}
             {job.persistence?.skipped && (
@@ -656,10 +709,10 @@ function JobCard({
                 style={{
                   fontSize: 11,
                   color: "var(--djac-muted)",
-                  marginLeft: "auto",
+                  marginInlineStart: "auto",
                 }}
               >
-                Not persisted
+                {t("assessmentHistory.notPersisted", "Not persisted")}
               </span>
             )}
           </div>
@@ -685,8 +738,14 @@ function JobCard({
                 }}
               >
                 {expanded ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
-                {expanded ? "Hide" : "Show"} pipeline events (
-                {job.events.length})
+                {t(
+                  expanded
+                    ? "assessmentHistory.hideEvents"
+                    : "assessmentHistory.showEvents",
+                  expanded
+                    ? "Hide pipeline events ({count})"
+                    : "Show pipeline events ({count})"
+                ).replace("{count}", String(job.events.length))}
               </button>
             </CollapsibleTrigger>
             <CollapsibleContent>
@@ -760,12 +819,20 @@ function StatTile({
 
 type FilterTab = "all" | JobStatus;
 
-const FILTER_TABS: { key: FilterTab; label: string }[] = [
-  { key: "all", label: "All" },
-  { key: "completed", label: "Completed" },
-  { key: "failed", label: "Failed" },
-  { key: "running", label: "Running" },
-  { key: "queued", label: "Queued" },
+const FILTER_TABS: { key: FilterTab; labelKey: string; label: string }[] = [
+  { key: "all", labelKey: "assessmentHistory.tabAll", label: "All" },
+  {
+    key: "completed",
+    labelKey: "assessmentHistory.tabCompleted",
+    label: "Completed",
+  },
+  { key: "failed", labelKey: "assessmentHistory.tabFailed", label: "Failed" },
+  {
+    key: "running",
+    labelKey: "assessmentHistory.tabRunning",
+    label: "Running",
+  },
+  { key: "queued", labelKey: "assessmentHistory.tabQueued", label: "Queued" },
 ];
 
 // ─── Main Page ────────────────────────────────────────────────────────────────
@@ -872,7 +939,7 @@ export default function AssessmentHistory() {
             flexShrink: 0,
           }}
         >
-          <Bot size={20} style={{ color: "#d900ff" }} />
+          <Bot size={20} style={{ color: "var(--djac-purple-text)" }} />
         </div>
         <div style={{ flex: 1 }}>
           <h1
@@ -880,7 +947,7 @@ export default function AssessmentHistory() {
               margin: 0,
               fontSize: 21,
               fontWeight: 700,
-              color: "var(--djac-foreground, rgba(255,255,255,0.05))",
+              color: "var(--djac-text)",
             }}
           >
             {t("assessmentHistory.title", "AI Assessment History")}
@@ -922,7 +989,7 @@ export default function AssessmentHistory() {
               variant="ghost"
               size="sm"
               onClick={() => setConfirmClear(true)}
-              style={{ fontSize: 12, height: 32, color: "#ef4444" }}
+              style={{ fontSize: 12, height: 32, color: "var(--djac-red)" }}
             >
               <Trash2 size={12} />
               &nbsp;{t("assessmentHistory.clearBtn", "Clear History")}
@@ -937,7 +1004,7 @@ export default function AssessmentHistory() {
           <StatTile
             label={t("assessmentHistory.statTotal", "Total Jobs")}
             count={stats.total}
-            color="#d900ff"
+            color="var(--djac-purple-text)"
             icon={({ size, style }) => (
               <ClipboardList size={size} style={style} />
             )}
@@ -945,7 +1012,7 @@ export default function AssessmentHistory() {
           <StatTile
             label={t("assessmentHistory.statCompleted", "Completed")}
             count={stats.completed}
-            color="#10b981"
+            color="var(--djac-green)"
             icon={({ size, style }) => (
               <CheckCircle2 size={size} style={style} />
             )}
@@ -953,7 +1020,7 @@ export default function AssessmentHistory() {
           <StatTile
             label={t("assessmentHistory.statFailed", "Failed")}
             count={stats.failed}
-            color="#ef4444"
+            color="var(--djac-red)"
             icon={({ size, style }) => (
               <AlertCircle size={size} style={style} />
             )}
@@ -961,7 +1028,7 @@ export default function AssessmentHistory() {
           <StatTile
             label={t("assessmentHistory.statActive", "In Progress")}
             count={stats.active}
-            color="#00d2ff"
+            color="var(--djac-cyan)"
             icon={({ size, style }) => <Loader2 size={size} style={style} />}
           />
         </div>
@@ -981,18 +1048,21 @@ export default function AssessmentHistory() {
               fontWeight: 500,
               border:
                 filter === tab.key
-                  ? "1px solid #d900ff"
+                  ? "1px solid var(--djac-purple)"
                   : "1px solid var(--djac-border, rgba(148,163,184,0.15))",
               background:
                 filter === tab.key ? "rgba(129,140,248,0.15)" : "transparent",
-              color: filter === tab.key ? "#d900ff" : "#94a3b8",
+              color:
+                filter === tab.key
+                  ? "var(--djac-purple-text)"
+                  : "var(--djac-muted)",
               cursor: "pointer",
               transition: "all 0.15s",
             }}
           >
-            {tab.label}
+            {t(tab.labelKey, tab.label)}
             {tab.key !== "all" && (
-              <span style={{ marginLeft: 5, opacity: 0.7 }}>
+              <span style={{ marginInlineStart: 5 }}>
                 (
                 {tab.key === "completed"
                   ? stats.completed
@@ -1031,7 +1101,7 @@ export default function AssessmentHistory() {
             borderRadius: 10,
             background: "rgba(239,68,68,0.08)",
             border: "1px solid rgba(239,68,68,0.25)",
-            color: "#ef4444",
+            color: "var(--djac-red)",
             fontSize: 13,
           }}
         >
@@ -1067,7 +1137,7 @@ export default function AssessmentHistory() {
                 margin: "0 0 5px",
                 fontSize: 15,
                 fontWeight: 600,
-                color: "var(--djac-foreground, rgba(255,255,255,0.05))",
+                color: "var(--djac-text)",
               }}
             >
               {filter === "all"
@@ -1101,7 +1171,11 @@ export default function AssessmentHistory() {
           {filtered.map(job => {
             const vendorId = job.result?.inputSummary?.vendorId;
             const vendorName = vendorId
-              ? (vendorNameById.get(vendorId) ?? `Vendor #${vendorId}`)
+              ? (vendorNameById.get(vendorId) ??
+                t("assessmentHistory.vendorNumber", "Vendor #{id}").replace(
+                  "{id}",
+                  String(vendorId)
+                ))
               : t("assessmentHistory.unknownVendor", "Unknown Vendor");
             return (
               <JobCard

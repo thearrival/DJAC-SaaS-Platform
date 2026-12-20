@@ -69,11 +69,11 @@
 ─────────────────────────────────────────────────────────────────────────── */
 :root {
   --radius: 0.65rem;
-  --primary: #c100e6;
+  --primary: #a300c7;
   --primary-foreground: #ffffff;
   /* Charts (brand + status — tuned for light backgrounds) */
   --chart-1: #0091b3;
-  --chart-2: #c100e6;
+  --chart-2: #a300c7;
   --chart-3: #059669;
   --chart-4: #dc2626;
   --chart-5: #d97706;
@@ -98,7 +98,7 @@
   /* Sidebar */
   --sidebar: #f7f8fb;
   --sidebar-foreground: #0b0b12;
-  --sidebar-primary: #c100e6;
+  --sidebar-primary: #a300c7;
   --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: #eceef4;
   --sidebar-accent-foreground: #0b0b12;
@@ -125,6 +125,16 @@
   --djac-yellow: #854d0e;
   --djac-purple: #7e22ce;
   --djac-purple-text: #7e22ce;
+  --djac-sev-critical: #b91c1c;
+  --djac-sev-high: #9a3412;
+  --djac-sev-medium: #854d0e;
+  --djac-sev-low: #047857;
+  --djac-rel-overlap: #7a5d00;
+  --djac-rel-conflict: #b91c1c;
+  --djac-rel-harmonization: #047857;
+  --djac-rel-coordination: #0b5f75;
+  --djac-rel-gap: #a83a0a;
+  --djac-rel-dependency: #5b21b6;
   /* ── Semantic HSL channel vars — used as hsl(var(--success)) in animation components ── */
   --success: 160 84% 30%;
   --success-foreground: 0 0% 100%;
@@ -192,6 +202,16 @@
   --djac-yellow: #f59e0b;
   --djac-purple: #d900ff;
   --djac-purple-text: #f0abfc;
+  --djac-sev-critical: #fca5a5;
+  --djac-sev-high: #fdba74;
+  --djac-sev-medium: #fde047;
+  --djac-sev-low: #6ee7b7;
+  --djac-rel-overlap: #facc15;
+  --djac-rel-conflict: #f87171;
+  --djac-rel-harmonization: #34d399;
+  --djac-rel-coordination: #22d3ee;
+  --djac-rel-gap: #fb923c;
+  --djac-rel-dependency: #a78bfa;
   /* ── Semantic HSL channel vars ── */
   --success: 160 84% 39%;
   --success-foreground: 0 0% 100%;
@@ -354,31 +374,23 @@
   .djac-option-btn {
     background: linear-gradient(
       180deg,
-      hsl(var(--card)) 0%,
-      color-mix(in oklab, hsl(var(--card)) 88%, hsl(var(--accent)) 12%) 100%
+      var(--card) 0%,
+      color-mix(in oklab, var(--card) 88%, var(--accent) 12%) 100%
     );
-    border-color: color-mix(
-      in oklab,
-      hsl(var(--border)) 78%,
-      hsl(var(--primary)) 22%
-    );
+    border-color: color-mix(in oklab, var(--border) 78%, var(--primary) 22%);
     box-shadow: 0 6px 20px -16px
-      color-mix(in oklab, hsl(var(--primary)) 55%, transparent 45%);
+      color-mix(in oklab, var(--primary) 55%, transparent 45%);
   }
 
   .djac-option-btn:hover {
-    border-color: color-mix(
-      in oklab,
-      hsl(var(--border)) 62%,
-      hsl(var(--primary)) 38%
-    );
+    border-color: color-mix(in oklab, var(--border) 62%, var(--primary) 38%);
     box-shadow: 0 12px 28px -20px
-      color-mix(in oklab, hsl(var(--primary)) 65%, transparent 35%);
+      color-mix(in oklab, var(--primary) 65%, transparent 35%);
     transform: translateY(-1px);
   }
 
   .djac-option-btn:focus-visible {
-    outline: 2px solid hsl(var(--ring));
+    outline: 2px solid var(--ring);
     outline-offset: 2px;
   }
 }
@@ -394,7 +406,7 @@ html[dir="rtl"] [data-sidebar="sidebar"] {
   right: 0;
   left: auto !important;
   border-right: none;
-  border-left: 1px solid hsl(var(--sidebar-border));
+  border-left: 1px solid var(--sidebar-border);
 }
 
 /* Padding/margin mirrors for sidebar inset */
@@ -507,18 +519,18 @@ html[dir="rtl"] .djac-topbar {
   background:
     radial-gradient(
       1200px 520px at 4% -8%,
-      color-mix(in oklab, hsl(var(--primary)) 14%, transparent 86%),
+      color-mix(in oklab, var(--primary) 14%, transparent 86%),
       transparent 62%
     ),
     radial-gradient(
       820px 420px at 100% 0%,
-      color-mix(in oklab, hsl(var(--chart-1)) 10%, transparent 90%),
+      color-mix(in oklab, var(--chart-1) 10%, transparent 90%),
       transparent 64%
     ),
     linear-gradient(
       180deg,
-      color-mix(in oklab, hsl(var(--background)) 94%, hsl(var(--card)) 6%) 0%,
-      hsl(var(--background)) 100%
+      color-mix(in oklab, var(--background) 94%, var(--card) 6%) 0%,
+      var(--background) 100%
     );
 }
 
@@ -550,7 +562,7 @@ html[dir="rtl"] .djac-topbar {
 }
 
 .djac-row-hover:hover {
-  background: var(--djac-card-hi, hsl(var(--muted)));
+  background: var(--djac-card-hi, var(--muted));
 }
 
 /* ── Skip-to-main accessibility link ────────────────────────────────────── */
@@ -560,8 +572,8 @@ html[dir="rtl"] .djac-topbar {
   left: 1rem;
   z-index: 9999;
   padding: 0.5rem 1.25rem;
-  background: hsl(var(--primary));
-  color: hsl(var(--primary-foreground));
+  background: var(--primary);
+  color: var(--primary-foreground);
   border-radius: var(--radius);
   font-size: 0.875rem;
   font-weight: 600;
@@ -572,7 +584,7 @@ html[dir="rtl"] .djac-topbar {
 
 .djac-skip-link:focus-visible {
   top: 1rem;
-  outline: 2px solid hsl(var(--ring));
+  outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
 
@@ -810,10 +822,10 @@ html[dir="rtl"] .djac-topbar {
   position: relative;
   background: color-mix(
     in oklab,
-    hsl(var(--primary)) 12%,
-    hsl(var(--sidebar-accent)) 88%
+    var(--primary) 12%,
+    var(--sidebar-accent) 88%
   ) !important;
-  color: hsl(var(--primary)) !important;
+  color: var(--primary) !important;
   font-weight: 600 !important;
 }
 
@@ -825,7 +837,7 @@ html[dir="rtl"] .djac-topbar {
   bottom: 18%;
   width: 3px;
   border-radius: 0 3px 3px 0;
-  background: hsl(var(--primary));
+  background: var(--primary);
 }
 
 html[dir="rtl"] [data-sidebar="menu-button"][data-active="true"]::before {
@@ -1274,7 +1286,7 @@ html[dir="rtl"] [data-sidebar="menu-button"][data-active="true"]::before {
   }
 
   .djac-muted-text {
-    color: hsl(var(--muted-foreground));
+    color: var(--muted-foreground);
   }
 }
 
@@ -1317,12 +1329,12 @@ html[dir="rtl"] [data-sidebar="menu-button"][data-active="true"]::before {
     font-weight: 700;
     line-height: var(--djac-lh-tight);
     letter-spacing: var(--djac-ls-tight);
-    color: hsl(var(--foreground));
+    color: var(--foreground);
   }
 
   .djac-page-header__subtitle {
     font-size: var(--djac-text-body-sm);
-    color: hsl(var(--muted-foreground));
+    color: var(--muted-foreground);
     margin-top: var(--djac-sp-1);
     max-width: 52ch;
     line-height: var(--djac-lh-relaxed);
@@ -1392,9 +1404,9 @@ html[dir="rtl"] [data-sidebar="menu-button"][data-active="true"]::before {
     width: 100%;
     overflow-x: auto;
     border-radius: var(--djac-radius-lg);
-    border: 1px solid hsl(var(--border));
+    border: 1px solid var(--border);
     scrollbar-width: thin;
-    scrollbar-color: hsl(var(--border)) transparent;
+    scrollbar-color: var(--border) transparent;
   }
 
   .djac-table-container::-webkit-scrollbar {
@@ -1406,7 +1418,7 @@ html[dir="rtl"] [data-sidebar="menu-button"][data-active="true"]::before {
   }
 
   .djac-table-container::-webkit-scrollbar-thumb {
-    background: hsl(var(--border));
+    background: var(--border);
     border-radius: 99px;
   }
 
@@ -1417,8 +1429,8 @@ html[dir="rtl"] [data-sidebar="menu-button"][data-active="true"]::before {
   }
 
   .djac-table-container thead tr {
-    background: hsl(var(--muted) / 60%);
-    border-bottom: 1px solid hsl(var(--border));
+    background: color-mix(in oklab, var(--muted) 60%, transparent);
+    border-bottom: 1px solid var(--border);
   }
 
   .djac-table-container thead th {
@@ -1426,7 +1438,7 @@ html[dir="rtl"] [data-sidebar="menu-button"][data-active="true"]::before {
     font-weight: 600;
     letter-spacing: var(--djac-ls-wide);
     text-transform: uppercase;
-    color: hsl(var(--muted-foreground));
+    color: var(--muted-foreground);
     padding: 0.625rem 0.875rem;
     white-space: nowrap;
     text-align: start;
@@ -1435,7 +1447,7 @@ html[dir="rtl"] [data-sidebar="menu-button"][data-active="true"]::before {
   .djac-table-container tbody td {
     font-size: var(--djac-text-table-bd);
     padding: 0.5rem 0.875rem;
-    border-bottom: 1px solid hsl(var(--border) / 50%);
+    border-bottom: 1px solid color-mix(in oklab, var(--border) 50%, transparent);
     vertical-align: middle;
   }
 
@@ -1448,7 +1460,7 @@ html[dir="rtl"] [data-sidebar="menu-button"][data-active="true"]::before {
   }
 
   .djac-table-container tbody tr:hover {
-    background: hsl(var(--muted) / 40%);
+    background: color-mix(in oklab, var(--muted) 40%, transparent);
   }
 
   /* ── Empty state ─────────────────────────────────────────────────────── */
@@ -1466,18 +1478,18 @@ html[dir="rtl"] [data-sidebar="menu-button"][data-active="true"]::before {
   .djac-empty-state__icon {
     width: 3rem;
     height: 3rem;
-    color: hsl(var(--muted-foreground) / 35%);
+    color: color-mix(in oklab, var(--muted-foreground) 35%, transparent);
   }
 
   .djac-empty-state__title {
     font-size: var(--djac-text-h4);
     font-weight: 600;
-    color: hsl(var(--foreground));
+    color: var(--foreground);
   }
 
   .djac-empty-state__sub {
     font-size: var(--djac-text-body-sm);
-    color: hsl(var(--muted-foreground));
+    color: var(--muted-foreground);
     max-width: 36ch;
     line-height: var(--djac-lh-relaxed);
   }
@@ -1504,17 +1516,17 @@ html[dir="rtl"] [data-sidebar="menu-button"][data-active="true"]::before {
   .djac-form-field__label {
     font-size: var(--djac-text-label);
     font-weight: 500;
-    color: hsl(var(--foreground));
+    color: var(--foreground);
   }
 
   .djac-form-field__hint {
     font-size: var(--djac-text-body-xs);
-    color: hsl(var(--muted-foreground));
+    color: var(--muted-foreground);
   }
 
   .djac-form-field__error {
     font-size: var(--djac-text-body-xs);
-    color: hsl(var(--destructive));
+    color: var(--destructive);
     font-weight: 500;
   }
 
@@ -1543,9 +1555,9 @@ html[dir="rtl"] [data-sidebar="menu-button"][data-active="true"]::before {
   .djac-skeleton {
     background: linear-gradient(
       90deg,
-      hsl(var(--muted)) 25%,
-      hsl(var(--muted) / 60%) 50%,
-      hsl(var(--muted)) 75%
+      var(--muted) 25%,
+      color-mix(in oklab, var(--muted) 60%, transparent) 50%,
+      var(--muted) 75%
     );
     background-size: 200% 100%;
     animation: djac-shimmer 1.8s linear infinite;
@@ -1599,9 +1611,9 @@ html[dir="rtl"] [data-sidebar="menu-button"][data-active="true"]::before {
   }
 
   .djac-callout--info {
-    background: hsl(var(--chart-1) / 8%);
-    border-color: hsl(var(--chart-1) / 30%);
-    color: hsl(var(--chart-1));
+    background: color-mix(in oklab, var(--chart-1) 8%, transparent);
+    border-color: color-mix(in oklab, var(--chart-1) 30%, transparent);
+    color: var(--chart-1);
   }
 
   .djac-callout--success {
@@ -1694,7 +1706,7 @@ html[dir="rtl"] [data-sidebar="menu-button"][data-active="true"]::before {
 ────────────────────────────────────────────────────────────────────────── */
 @layer base {
   :focus-visible {
-    outline: 2px solid hsl(var(--ring));
+    outline: 2px solid var(--ring);
     outline-offset: 2px;
     /* Inherit the element's own border-radius so the ring follows its shape */
     border-radius: inherit;
@@ -1851,7 +1863,7 @@ html[dir="rtl"] [data-sidebar="menu-button"][data-active="true"]::before {
 @-moz-document url-prefix() {
   * {
     scrollbar-width: thin;
-    scrollbar-color: hsl(var(--border)) transparent;
+    scrollbar-color: var(--border) transparent;
   }
 }
 
@@ -2030,11 +2042,11 @@ html[dir="rtl"] [data-sidebar="menu-button"][data-active="true"]::before {
 
 /* ── Destructive alias ──────────────────────────────────────────────────── */
 .text-destructive {
-  color: hsl(var(--destructive));
+  color: var(--destructive);
 }
 
 .bg-destructive {
-  background-color: hsl(var(--destructive));
+  background-color: var(--destructive);
 }
 
 /* ── Neon glow box-shadow utilities  ─────────────────────────────────────── */
@@ -2210,7 +2222,7 @@ html[dir="rtl"] [data-sidebar="menu-button"][data-active="true"]::before {
 
 .djac-docs-section-active {
   color: var(--primary);
-  background: hsl(var(--primary) / 0.08);
+  background: color-mix(in oklab, var(--primary) 8%, transparent);
 }
 
 .djac-docs-page-btn {
@@ -2237,7 +2249,7 @@ html[dir="rtl"] [data-sidebar="menu-button"][data-active="true"]::before {
 .djac-docs-page-active {
   color: var(--primary);
   font-weight: 600;
-  background: hsl(var(--primary) / 0.06);
+  background: color-mix(in oklab, var(--primary) 6%, transparent);
   border-left: 2px solid var(--primary);
 }
 
@@ -2393,7 +2405,7 @@ html[dir="rtl"] [data-sidebar="menu-button"][data-active="true"]::before {
 }
 
 .dark .djac-docs-article .grid:nth-of-type(even):not(:first-of-type) {
-  background: hsl(var(--foreground) / 0.03);
+  background: color-mix(in oklab, var(--foreground) 3%, transparent);
 }
 
 /* ── Admonition Block Enhancements ──────────────────────────────────── */
@@ -2419,7 +2431,7 @@ html[dir="rtl"] [data-sidebar="menu-button"][data-active="true"]::before {
 
 /* ── Selection Color ────────────────────────────────────────────────── */
 .djac-docs-content ::selection {
-  background: hsl(var(--primary) / 0.2);
+  background: color-mix(in oklab, var(--primary) 20%, transparent);
   color: var(--foreground);
 }
 
@@ -2558,7 +2570,7 @@ html[dir="rtl"] [data-sidebar="menu-button"][data-active="true"]::before {
 
 .djac-docs-page-nav-active {
   border-color: var(--primary);
-  background: hsl(var(--primary) / 0.08);
+  background: color-mix(in oklab, var(--primary) 8%, transparent);
   color: var(--primary);
   font-weight: 600;
 }
@@ -2569,10 +2581,10 @@ html[dir="rtl"] [data-sidebar="menu-button"][data-active="true"]::before {
   padding: 2rem;
   background: linear-gradient(
     135deg,
-    hsl(var(--primary) / 0.05),
-    hsl(var(--primary) / 0.02)
+    color-mix(in oklab, var(--primary) 5%, transparent),
+    color-mix(in oklab, var(--primary) 2%, transparent)
   );
-  border: 1px solid hsl(var(--primary) / 0.15);
+  border: 1px solid color-mix(in oklab, var(--primary) 15%, transparent);
   border-radius: 12px;
 }
 
@@ -3068,7 +3080,7 @@ html[dir="rtl"] [data-sidebar="menu-button"][data-active="true"]::before {
   background:
     radial-gradient(
       ellipse at 20% 50%,
-      hsl(var(--primary) / 0.06) 0%,
+      color-mix(in oklab, var(--primary) 6%, transparent) 0%,
       transparent 50%
     ),
     radial-gradient(
@@ -3121,12 +3133,12 @@ html[dir="rtl"] [data-sidebar="menu-button"][data-active="true"]::before {
 
 .djac-demo-option:hover:not(:disabled) {
   border-color: var(--primary);
-  background: hsl(var(--primary) / 0.04);
+  background: color-mix(in oklab, var(--primary) 4%, transparent);
 }
 
 .djac-demo-option-selected {
   border-color: var(--primary);
-  background: hsl(var(--primary) / 0.06);
+  background: color-mix(in oklab, var(--primary) 6%, transparent);
 }
 
 .djac-demo-option-correct {
@@ -3135,8 +3147,8 @@ html[dir="rtl"] [data-sidebar="menu-button"][data-active="true"]::before {
 }
 
 .djac-demo-option-wrong {
-  border-color: hsl(var(--destructive) / 0.5);
-  background: hsl(var(--destructive) / 0.06);
+  border-color: color-mix(in oklab, var(--destructive) 50%, transparent);
+  background: color-mix(in oklab, var(--destructive) 6%, transparent);
 }
 
 .djac-demo-explanation {
@@ -3150,8 +3162,8 @@ html[dir="rtl"] [data-sidebar="menu-button"][data-active="true"]::before {
 }
 
 .djac-demo-explanation-wrong {
-  border-color: hsl(var(--destructive) / 0.3);
-  background: hsl(var(--destructive) / 0.04);
+  border-color: color-mix(in oklab, var(--destructive) 30%, transparent);
+  background: color-mix(in oklab, var(--destructive) 4%, transparent);
 }
 
 .djac-demo-sidebar {

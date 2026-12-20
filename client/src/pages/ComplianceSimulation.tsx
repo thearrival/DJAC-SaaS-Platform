@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   FlaskConical,
   Globe,
@@ -161,7 +161,7 @@ export default function ComplianceSimulation() {
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-4">
           <div className="lg:col-span-1 space-y-4">
-            {activeTab === "preset" && (
+            <TabsContent value="preset">
               <Card>
                 <CardHeader>
                   <CardTitle className="text-lg">
@@ -203,9 +203,9 @@ export default function ComplianceSimulation() {
                   </ScrollArea>
                 </CardContent>
               </Card>
-            )}
+            </TabsContent>
 
-            {activeTab === "custom" && (
+            <TabsContent value="custom">
               <Card>
                 <CardHeader>
                   <CardTitle className="text-lg">
@@ -214,6 +214,7 @@ export default function ComplianceSimulation() {
                 </CardHeader>
                 <CardContent className="space-y-3">
                   <Input
+                    aria-label={t("simulation.nameLabel", "Simulation name")}
                     placeholder={t(
                       "simulation.namePlaceholder",
                       "Simulation name..."
@@ -275,9 +276,9 @@ export default function ComplianceSimulation() {
                   </Button>
                 </CardContent>
               </Card>
-            )}
+            </TabsContent>
 
-            {activeTab === "digitaltwin" && (
+            <TabsContent value="digitaltwin">
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2 text-lg">
@@ -298,6 +299,10 @@ export default function ComplianceSimulation() {
                     </div>
                     <input
                       type="range"
+                      aria-label={t(
+                        "simulation.baselineReadiness",
+                        "Baseline Readiness"
+                      )}
                       min={10}
                       max={90}
                       value={dtBaseline}
@@ -316,6 +321,10 @@ export default function ComplianceSimulation() {
                     </div>
                     <input
                       type="range"
+                      aria-label={t(
+                        "simulation.riskTolerance",
+                        "Risk Tolerance"
+                      )}
                       min={10}
                       max={90}
                       value={dtRiskTolerance}
@@ -334,6 +343,10 @@ export default function ComplianceSimulation() {
                     </div>
                     <input
                       type="range"
+                      aria-label={t(
+                        "simulation.jurisdictions",
+                        "Jurisdictions"
+                      )}
                       min={1}
                       max={8}
                       value={dtJurisdictions}
@@ -350,6 +363,7 @@ export default function ComplianceSimulation() {
                     </div>
                     <input
                       type="range"
+                      aria-label={t("simulation.frameworks", "Frameworks")}
                       min={1}
                       max={10}
                       value={dtFrameworks}
@@ -365,7 +379,7 @@ export default function ComplianceSimulation() {
                   </Button>
                 </CardContent>
               </Card>
-            )}
+            </TabsContent>
           </div>
 
           <div className="lg:col-span-2">

@@ -138,7 +138,7 @@ function ScoreGauge({ score, level }: { score: number; level: RiskLevel }) {
           {/* track */}
           <path
             d="M 6 32 A 26 26 0 0 1 58 32"
-            stroke="hsl(var(--border))"
+            stroke="var(--border)"
             strokeWidth="6"
             strokeLinecap="round"
             fill="none"

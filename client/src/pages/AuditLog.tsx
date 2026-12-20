@@ -489,10 +489,11 @@ export default function AuditLog() {
 
             {/* User ID filter */}
             <div className="space-y-1.5">
-              <Label className="text-xs">
+              <Label htmlFor="audit-filter-user" className="text-xs">
                 {t("auditLog.filterUserId", "User ID")}
               </Label>
               <Input
+                id="audit-filter-user"
                 type="number"
                 className="h-8 text-xs"
                 placeholder={t("auditLog.filterUserIdPlaceholder", "e.g. 42")}
@@ -503,10 +504,11 @@ export default function AuditLog() {
 
             {/* Limit */}
             <div className="space-y-1.5">
-              <Label className="text-xs">
+              <Label htmlFor="audit-filter-limit" className="text-xs">
                 {t("auditLog.filterLimit", "Max rows")}
               </Label>
               <Input
+                id="audit-filter-limit"
                 type="number"
                 className="h-8 text-xs"
                 min={1}

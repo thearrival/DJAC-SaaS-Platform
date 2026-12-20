@@ -77,7 +77,7 @@ const JURISDICTION_OPTIONS = [
 
 const PLAN_COLORS: Record<string, string> = {
   free_trial:
-    "bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-300/30",
+    "bg-amber-500/15 text-amber-800 dark:text-amber-400 border-amber-300/30",
   starter: "bg-sky-500/15 text-sky-700 dark:text-sky-400 border-sky-300/30",
   professional:
     "bg-violet-500/15 text-violet-700 dark:text-violet-400 border-violet-300/30",

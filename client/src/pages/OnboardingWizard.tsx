@@ -363,14 +363,6 @@ export default function OnboardingWizard() {
                   type="button"
                   onClick={() => setActiveStep(index)}
                   aria-current={active ? "step" : undefined}
-                  aria-label={t(
-                    "wizard.stepButtonLabel",
-                    "Step {current} of {total}: {title}. {status}"
-                  )
-                    .replace("{current}", String(index + 1))
-                    .replace("{total}", String(stepTitles.length))
-                    .replace("{title}", title)
-                    .replace("{status}", statusText)}
                   className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-start text-sm transition ${
                     active
                       ? "border-primary bg-primary/10 shadow-sm"
@@ -392,6 +384,7 @@ export default function OnboardingWizard() {
                     {done ? "✓" : index + 1}
                   </span>
                   <span className="line-clamp-1">{title}</span>
+                  <span className="sr-only">{statusText}</span>
                 </button>
               );
             })}

@@ -5,37 +5,33 @@
  * NOTE: This document is a structured placeholder.
  * It MUST be reviewed and approved by qualified legal counsel
  * before the platform is made publicly available.
+ *
+ * The body is published in English as the authoritative version; the page
+ * chrome and the language notice are localized in all 9 supported locales.
  */
 import { useLocation } from "wouter";
 import type React from "react";
 import { ChevronLeft, FileText } from "lucide-react";
-import { useTheme } from "@/contexts/useTheme";
 import { useLocale } from "@/contexts/useLocale";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { APP_TITLE } from "@/const";
 
-function useC() {
-  const { theme } = useTheme();
-  const d = theme === "dark";
-  return {
-    bg: d ? "#050508" : "rgba(255,255,255,0.05)",
-    card: d ? "rgba(255,255,255,0.035)" : "rgba(255,255,255,0.82)",
-    border: d ? "rgba(255,255,255,0.09)" : "rgba(4,15,97,0.11)",
-    text: d ? "#FFFFFF" : "#050508",
-    muted: d ? "#94a3b8" : "rgba(2,11,69,0.55)",
-    cyan: d ? "#00d2ff" : "#00d2ff",
-    heading: d ? "rgba(255,255,255,0.08)" : "#050508",
-    gridColor: d ? "rgba(255,255,255,0.04)" : "rgba(4,15,97,0.04)",
-  } as const;
-}
-
 const LAST_UPDATED = "2026-03-31";
 
 export default function TermsOfService() {
-  usePageTitle("Terms of Service");
-  const C = useC();
+  const { t, direction, locale } = useLocale();
+  usePageTitle(t("legal.terms.title", "Terms of Service"));
   const [, setLocation] = useLocation();
-  const { direction } = useLocale();
+
+  const C = {
+    bg: "var(--background)",
+    card: "var(--card)",
+    border: "var(--border)",
+    text: "var(--foreground)",
+    muted: "var(--muted-foreground)",
+    accent: "var(--primary)",
+    gridColor: "color-mix(in oklab, var(--foreground) 4%, transparent)",
+  } as const;
 
   return (
     <div
@@ -67,6 +63,7 @@ export default function TermsOfService() {
           display: "flex",
           alignItems: "center",
           gap: 12,
+          flexWrap: "wrap",
           padding: "14px 32px",
           borderBottom: `1px solid ${C.border}`,
           backdropFilter: "blur(10px)",
@@ -88,12 +85,13 @@ export default function TermsOfService() {
             padding: "6px 12px",
           }}
         >
-          <ChevronLeft size={14} /> Back
+          <ChevronLeft size={14} className="rtl:rotate-180" />{" "}
+          {t("common.back", "Back")}
         </button>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <FileText size={18} style={{ color: C.cyan }} />
+          <FileText size={18} style={{ color: C.accent }} />
           <span style={{ fontWeight: 700, fontSize: 15 }}>
-            {APP_TITLE} — Terms of Service
+            {APP_TITLE} — {t("legal.terms.title", "Terms of Service")}
           </span>
         </div>
       </nav>
@@ -123,14 +121,44 @@ export default function TermsOfService() {
               fontWeight: 900,
               letterSpacing: "-0.02em",
               margin: "0 0 8px",
-              color: C.heading,
+              color: C.text,
             }}
           >
-            Terms of Service
+            {t("legal.terms.title", "Terms of Service")}
           </h1>
-          <p style={{ color: C.muted, fontSize: 13, margin: "0 0 36px" }}>
-            Last updated: {LAST_UPDATED} &nbsp;·&nbsp; Effective: {LAST_UPDATED}
+          <p style={{ color: C.muted, fontSize: 13, margin: "0 0 24px" }}>
+            {t("legal.lastUpdated", "Last updated: {date}").replace(
+              "{date}",
+              LAST_UPDATED
+            )}{" "}
+            &nbsp;·&nbsp;{" "}
+            {t("legal.effective", "Effective: {date}").replace(
+              "{date}",
+              LAST_UPDATED
+            )}
           </p>
+
+          {locale !== "en" && (
+            <p
+              role="note"
+              style={{
+                color: C.muted,
+                fontSize: 12.5,
+                lineHeight: 1.6,
+                margin: "0 0 28px",
+                padding: "10px 14px",
+                borderRadius: 10,
+                border: `1px solid ${C.border}`,
+                background:
+                  "color-mix(in oklab, var(--foreground) 3%, transparent)",
+              }}
+            >
+              {t(
+                "legal.englishNotice",
+                "This legal document is provided in English as the authoritative version."
+              )}
+            </p>
+          )}
 
           <Section title="1. Acceptance of Terms" C={C}>
             <p>
@@ -202,7 +230,7 @@ export default function TermsOfService() {
 
           <Section title="5. Acceptable Use" C={C}>
             <p>You agree not to:</p>
-            <ul style={{ paddingLeft: 20, lineHeight: 1.9 }}>
+            <ul style={{ paddingInlineStart: 20, lineHeight: 1.9 }}>
               <li>
                 Use the Service for any unlawful purpose or in violation of any
                 applicable regulation.
@@ -356,13 +384,20 @@ export default function TermsOfService() {
                 background: "transparent",
                 border: `1px solid ${C.border}`,
                 borderRadius: 8,
-                color: C.cyan,
+                color: C.accent,
                 fontSize: 13,
                 cursor: "pointer",
                 padding: "8px 16px",
               }}
             >
-              View Privacy Policy →
+              {t("legal.viewPrivacy", "View Privacy Policy")}{" "}
+              <span
+                aria-hidden="true"
+                style={{ display: "inline-block" }}
+                className="rtl:rotate-180"
+              >
+                →
+              </span>
             </button>
             <button
               type="button"
@@ -377,7 +412,7 @@ export default function TermsOfService() {
                 padding: "8px 16px",
               }}
             >
-              Back to Sign In
+              {t("legal.backToSignIn", "Back to Sign In")}
             </button>
           </div>
         </div>
@@ -393,7 +428,11 @@ function Section({
 }: {
   title: string;
   children: React.ReactNode;
-  C: ReturnType<typeof useC>;
+  C: {
+    border: string;
+    text: string;
+    muted: string;
+  };
 }) {
   return (
     <section style={{ marginBottom: 32 }}>
@@ -401,7 +440,7 @@ function Section({
         style={{
           fontSize: 16,
           fontWeight: 700,
-          color: C.heading,
+          color: C.text,
           margin: "0 0 12px",
           paddingBottom: 8,
           borderBottom: `1px solid ${C.border}`,

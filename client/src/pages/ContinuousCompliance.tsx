@@ -119,10 +119,11 @@ const TIER_COLOURS: Record<Tier, string> = {
 };
 
 const TIER_BG: Record<Tier, string> = {
-  critical: "bg-red-500/10 text-red-500 border-red-500/30",
-  high: "bg-orange-500/10 text-orange-500 border-orange-500/30",
-  medium: "bg-yellow-500/10 text-yellow-500 border-yellow-500/30",
-  low: "bg-green-500/10 text-green-500 border-green-500/30",
+  critical: "bg-red-500/10 text-red-700 dark:text-red-400 border-red-500/30",
+  high: "bg-orange-500/10 text-orange-800 dark:text-orange-300 border-orange-500/30",
+  medium:
+    "bg-yellow-500/10 text-yellow-800 dark:text-yellow-300 border-yellow-500/30",
+  low: "bg-green-500/10 text-green-800 dark:text-green-300 border-green-500/30",
 };
 
 const ASSET_TYPES = [
@@ -179,8 +180,8 @@ function KpiCard({
           <div
             className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg"
             style={{
-              backgroundColor: colour ? `${colour}20` : "hsl(var(--muted))",
-              color: colour ?? "hsl(var(--muted-foreground))",
+              backgroundColor: colour ? `${colour}20` : "var(--muted)",
+              color: colour ?? "var(--muted-foreground)",
             }}
           >
             <Icon size={20} className="shrink-0" />
@@ -463,6 +464,14 @@ export default function ContinuousCompliance() {
                 };
                 const count = counts[tier];
                 const col = TIER_COLOURS[tier];
+                const textCol =
+                  tier === "critical"
+                    ? "var(--djac-red)"
+                    : tier === "high"
+                      ? "var(--djac-orange)"
+                      : tier === "medium"
+                        ? "var(--djac-yellow)"
+                        : "var(--djac-green)";
                 return (
                   <button
                     key={tier}
@@ -475,9 +484,9 @@ export default function ContinuousCompliance() {
                         : ""
                     }`}
                     style={{
-                      borderColor: col,
-                      color: col,
-                      backgroundColor: `${col}18`,
+                      borderColor: textCol,
+                      color: textCol,
+                      backgroundColor: `color-mix(in oklab, ${col} 9%, transparent)`,
                     }}
                   >
                     {count} {tier}
@@ -617,8 +626,8 @@ export default function ContinuousCompliance() {
                   <YAxis domain={[0, 100]} tick={{ fontSize: 11 }} />
                   <RCTooltip
                     contentStyle={{
-                      background: "hsl(var(--card))",
-                      border: "1px solid hsl(var(--border))",
+                      background: "var(--card)",
+                      border: "1px solid var(--border)",
                       borderRadius: 8,
                       fontSize: 12,
                     }}
@@ -667,8 +676,8 @@ export default function ContinuousCompliance() {
                   <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
                   <RCTooltip
                     contentStyle={{
-                      background: "hsl(var(--card))",
-                      border: "1px solid hsl(var(--border))",
+                      background: "var(--card)",
+                      border: "1px solid var(--border)",
                       borderRadius: 8,
                       fontSize: 12,
                     }}
@@ -907,7 +916,12 @@ export default function ContinuousCompliance() {
                         <TableCell className="py-2 text-center">
                           {asset.isInternetFacing ? (
                             <Tooltip>
-                              <TooltipTrigger>
+                              <TooltipTrigger
+                                aria-label={t(
+                                  "ctem.internetFacing",
+                                  "Internet-facing"
+                                )}
+                              >
                                 <Wifi size={14} className="text-orange-500" />
                               </TooltipTrigger>
                               <TooltipContent>
@@ -923,14 +937,22 @@ export default function ContinuousCompliance() {
                         <TableCell className="py-2 text-center">
                           {asset.handlesPersonalData ? (
                             <Tooltip>
-                              <TooltipTrigger>
+                              <TooltipTrigger
+                                aria-label={t(
+                                  "ctem.handlesPersonalData",
+                                  "Handles Personal Data"
+                                )}
+                              >
                                 <AlertTriangle
                                   size={14}
                                   className="text-yellow-500"
                                 />
                               </TooltipTrigger>
                               <TooltipContent>
-                                Handles Personal Data
+                                {t(
+                                  "ctem.handlesPersonalData",
+                                  "Handles Personal Data"
+                                )}
                               </TooltipContent>
                             </Tooltip>
                           ) : (
@@ -1063,7 +1085,7 @@ export default function ContinuousCompliance() {
                       <TableCell className="py-2">
                         <Badge
                           variant="outline"
-                          className="bg-red-500/10 text-red-500 border-red-500/30 text-[10px]"
+                          className="bg-red-500/10 text-red-700 dark:text-red-400 border-red-500/30 text-[10px]"
                         >
                           {t("ctem.exploitAvailable", "Exploit Available")}
                         </Badge>
@@ -1121,7 +1143,7 @@ export default function ContinuousCompliance() {
             <div className="flex flex-col gap-3">
               <div className="flex items-baseline gap-2">
                 <span
-                  className={`text-4xl font-bold tabular-nums ${drift > 0 ? "text-red-500" : drift < 0 ? "text-green-500" : "text-muted-foreground"}`}
+                  className={`text-4xl font-bold tabular-nums ${drift > 0 ? "text-red-700 dark:text-red-400" : drift < 0 ? "text-green-800 dark:text-green-300" : "text-muted-foreground"}`}
                 >
                   {drift > 0 ? `+${drift}` : drift}
                 </span>
@@ -1171,7 +1193,7 @@ export default function ContinuousCompliance() {
                       </span>
                       <Badge
                         variant="outline"
-                        className="bg-red-500/10 text-red-500 border-red-500/30 text-[10px]"
+                        className="bg-red-500/10 text-red-700 dark:text-red-400 border-red-500/30 text-[10px]"
                       >
                         Raised
                       </Badge>
@@ -1259,7 +1281,7 @@ export default function ContinuousCompliance() {
                         <TableCell className="py-2">
                           <Badge
                             variant="outline"
-                            className={`text-[10px] ${run.runStatus === "completed" ? "bg-green-500/10 text-green-500 border-green-500/30" : run.runStatus === "failed" ? "bg-red-500/10 text-red-500 border-red-500/30" : ""}`}
+                            className={`text-[10px] ${run.runStatus === "completed" ? "bg-green-500/10 text-green-800 dark:text-green-300 border-green-500/30" : run.runStatus === "failed" ? "bg-red-500/10 text-red-700 dark:text-red-400 border-red-500/30" : ""}`}
                           >
                             {run.runStatus}
                           </Badge>
@@ -1283,9 +1305,9 @@ export default function ContinuousCompliance() {
                             <span
                               className={
                                 run.scoreDelta > 0
-                                  ? "text-red-500"
+                                  ? "text-red-700 dark:text-red-400"
                                   : run.scoreDelta < 0
-                                    ? "text-green-500"
+                                    ? "text-green-800 dark:text-green-300"
                                     : "text-muted-foreground"
                               }
                             >

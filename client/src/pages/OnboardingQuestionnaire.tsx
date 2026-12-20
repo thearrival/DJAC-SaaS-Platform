@@ -206,7 +206,11 @@ export default function OnboardingQuestionnaire() {
         <p className="text-xs font-medium uppercase tracking-widest text-muted-foreground">
           {t("onboarding.step", "Step")} {index + 1} / {questions.length}
         </p>
-        <Progress value={progress} className="h-1.5" />
+        <Progress
+          value={progress}
+          className="h-1.5"
+          aria-label={t("onboarding.progressLabel", "Onboarding progress")}
+        />
         <div className="flex items-center gap-1.5 pt-1" aria-hidden="true">
           {questions.map((q, i) => (
             <span

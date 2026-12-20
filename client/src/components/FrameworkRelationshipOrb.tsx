@@ -14,11 +14,11 @@ interface FrameworkRelationshipOrbProps {
 }
 
 const DEFAULT_NODES: OrbNode[] = [
-  { code: "CSL", color: "hsl(var(--primary))" },
-  { code: "DSL", color: "hsl(var(--secondary))" },
-  { code: "PIPL", color: "hsl(var(--success))" },
-  { code: "PDPL", color: "hsl(var(--warning))" },
-  { code: "NCA", color: "hsl(var(--destructive))" },
+  { code: "CSL", color: "var(--primary)" },
+  { code: "DSL", color: "var(--djac-cyan)" },
+  { code: "PIPL", color: "var(--djac-green)" },
+  { code: "PDPL", color: "var(--djac-orange)" },
+  { code: "NCA", color: "var(--destructive)" },
 ];
 
 const RADIUS = 80;
@@ -133,7 +133,7 @@ export function FrameworkRelationshipOrb({
               cy={CY}
               r={RADIUS - 10 + ring * 15}
               fill="none"
-              stroke="hsl(var(--primary))"
+              stroke="var(--primary)"
               strokeOpacity={0.06 + ring * 0.02}
               strokeWidth="0.5"
               strokeDasharray={ring === 1 ? "4 8" : ring === 2 ? "2 12" : "8 4"}
@@ -160,7 +160,7 @@ export function FrameworkRelationshipOrb({
             <motion.circle
               key={`op-${p}`}
               r="1.5"
-              fill="hsl(var(--primary))"
+              fill="var(--primary)"
               filter="url(#orbGlow)"
               animate={
                 reduceMotion
@@ -208,7 +208,7 @@ export function FrameworkRelationshipOrb({
                   y1={y1}
                   x2={x2}
                   y2={y2}
-                  stroke="hsl(var(--primary))"
+                  stroke="var(--primary)"
                   strokeOpacity={isHi ? 0.5 : 0.12}
                   strokeWidth={isHi ? 1.5 : 0.5}
                   strokeDasharray="4 4"
@@ -263,7 +263,7 @@ export function FrameworkRelationshipOrb({
                   cx={x}
                   cy={y}
                   r="18"
-                  fill="hsl(var(--card))"
+                  fill="var(--card)"
                   stroke={fw.color}
                   strokeWidth={isHovered ? 2.5 : 1.5}
                   filter={isHovered ? "url(#strongGlow)" : "url(#orbGlow)"}
@@ -294,7 +294,7 @@ export function FrameworkRelationshipOrb({
               cy={CY}
               r="30"
               fill="none"
-              stroke="hsl(var(--primary))"
+              stroke="var(--primary)"
               strokeWidth="0.5"
               strokeOpacity="0.2"
               animate={
@@ -310,8 +310,8 @@ export function FrameworkRelationshipOrb({
               cx={CX}
               cy={CY}
               r="22"
-              fill="hsl(var(--card))"
-              stroke="hsl(var(--primary))"
+              fill="var(--card)"
+              stroke="var(--primary)"
               strokeWidth="2"
               filter="url(#strongGlow)"
             />
@@ -319,7 +319,7 @@ export function FrameworkRelationshipOrb({
               x={CX}
               y={CY + 3}
               textAnchor="middle"
-              fill="hsl(var(--primary))"
+              fill="var(--primary)"
               fontSize="7"
               fontFamily="JetBrains Mono, monospace"
               fontWeight="700"
@@ -336,7 +336,7 @@ export function FrameworkRelationshipOrb({
               cy={CY}
               r={RADIUS + 15}
               fill="none"
-              stroke="hsl(var(--primary))"
+              stroke="var(--primary)"
               strokeWidth="0.5"
               initial={{ opacity: 0.2, scale: 0.95 }}
               animate={reduceMotion ? undefined : { opacity: 0, scale: 1.1 }}

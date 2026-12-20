@@ -220,6 +220,7 @@ function MiniGauge({
 
 // ── Risk badge ────────────────────────────────────────────────────────────────
 function RiskBadge({ level, isDark }: { level: string; isDark: boolean }) {
+  const { t } = useLocale();
   const colorMap: Record<string, [string, string]> = {
     low: [
       isDark ? "#10b981" : "#047857",
@@ -253,7 +254,7 @@ function RiskBadge({ level, isDark }: { level: string; isDark: boolean }) {
         letterSpacing: "0.05em",
       }}
     >
-      {level}
+      {t(`common.risk.${level}`, level)}
     </span>
   );
 }
@@ -454,7 +455,10 @@ export const AIOrchestrationFeed = memo(function AIOrchestrationFeed() {
                             : "none",
                         transition: "all 0.4s ease",
                       }}
-                      title={meta.description}
+                      title={t(
+                        `orchFeed.stage.${stage}.desc`,
+                        meta.description
+                      )}
                     >
                       {nodeStatus === "active" && (
                         <div
@@ -497,7 +501,7 @@ export const AIOrchestrationFeed = memo(function AIOrchestrationFeed() {
                         maxWidth: 52,
                       }}
                     >
-                      {meta.label}
+                      {t(`orchFeed.stage.${stage}.label`, meta.label)}
                     </span>
                   </div>
                   {/* Connector */}
@@ -594,7 +598,7 @@ export const AIOrchestrationFeed = memo(function AIOrchestrationFeed() {
                   fontWeight: 600,
                 }}
               >
-                Risk Level:
+                {t("orchFeed.riskLevel", "Risk Level:")}
               </span>
               <RiskBadge level={assessment.riskLevel} isDark={isDark} />
             </div>
@@ -602,8 +606,10 @@ export const AIOrchestrationFeed = memo(function AIOrchestrationFeed() {
               <p
                 style={{ color: "var(--djac-muted)", fontSize: 10, margin: 0 }}
               >
-                {assessment.gaps.length} compliance gap
-                {assessment.gaps.length !== 1 ? "s" : ""} detected
+                {t(
+                  "orchFeed.gapsDetected",
+                  "{count} compliance gaps detected"
+                ).replace("{count}", String(assessment.gaps.length))}
               </p>
             )}
           </div>
@@ -695,7 +701,10 @@ export const AIOrchestrationFeed = memo(function AIOrchestrationFeed() {
                       flexShrink: 0,
                     }}
                   >
-                    {STAGE_META[job.stage as StageKey]?.label ?? job.stage}
+                    {t(
+                      `orchFeed.stage.${job.stage}.label`,
+                      STAGE_META[job.stage as StageKey]?.label ?? job.stage
+                    )}
                   </span>
                   <div
                     style={{
@@ -767,7 +776,10 @@ export const AIOrchestrationFeed = memo(function AIOrchestrationFeed() {
             {t("orchFeed.schemaLog", "Schema Enforcement Log")}
           </p>
           <span style={{ color: "var(--djac-muted)", fontSize: 9 }}>
-            {events.length} events
+            {t("orchFeed.eventsCount", "{count} events").replace(
+              "{count}",
+              String(events.length)
+            )}
           </span>
         </div>
         <div
@@ -840,7 +852,10 @@ export const AIOrchestrationFeed = memo(function AIOrchestrationFeed() {
                       paddingTop: 1,
                     }}
                   >
-                    {meta?.label ?? ev.stage}
+                    {t(
+                      `orchFeed.stage.${ev.stage}.label`,
+                      meta?.label ?? ev.stage
+                    )}
                   </span>
                   <span style={{ color: "var(--djac-text)" }}>
                     {ev.message}

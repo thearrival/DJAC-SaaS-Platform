@@ -116,13 +116,17 @@ const RELATIONSHIP_TYPES: RelationshipType[] = [
 ];
 
 const RELATIONSHIP_COLORS: Record<RelationshipType, string> = {
-  overlap: "rgba(255, 214, 0, 0.9)",
-  conflict: "rgba(255, 23, 68, 0.9)",
-  harmonization: "rgba(1, 255, 127, 0.9)",
-  coordination: "rgba(0, 224, 255, 0.9)",
-  gap: "rgba(255, 107, 43, 0.9)",
-  dependency: "rgba(139, 92, 246, 0.9)",
+  overlap: "var(--djac-rel-overlap)",
+  conflict: "var(--djac-rel-conflict)",
+  harmonization: "var(--djac-rel-harmonization)",
+  coordination: "var(--djac-rel-coordination)",
+  gap: "var(--djac-rel-gap)",
+  dependency: "var(--djac-rel-dependency)",
 };
+
+function tint(color: string, pct: number): string {
+  return `color-mix(in oklab, ${color} ${pct}%, transparent)`;
+}
 
 const SEVERITY_BG: Record<Severity, string> = {
   critical: "rgba(255, 23, 68, 0.20)",
@@ -141,10 +145,10 @@ const SEVERITY_BORDER: Record<Severity, string> = {
 };
 
 const SEVERITY_TEXT: Record<Severity, string> = {
-  critical: "var(--djac-red)",
-  high: "var(--djac-orange)",
-  medium: "var(--djac-yellow)",
-  low: "var(--djac-green)",
+  critical: "var(--djac-sev-critical)",
+  high: "var(--djac-sev-high)",
+  medium: "var(--djac-sev-medium)",
+  low: "var(--djac-sev-low)",
   none: "var(--muted-foreground)",
 };
 
@@ -188,9 +192,9 @@ function RelationshipBadge({ type }: { type: string }) {
     <span
       className="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium"
       style={{
-        background: color.replace("0.9", "0.12"),
+        background: tint(color, 12),
         color,
-        border: `1px solid ${color.replace("0.9", "0.35")}`,
+        border: `1px solid ${tint(color, 35)}`,
       }}
     >
       {type}
@@ -246,7 +250,7 @@ function DetailPanel({ cell, source, target, onClose }: DetailPanelProps) {
             className="flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground transition-colors text-xs"
             aria-label={t("heatmap.closeDetail", "Close detail panel")}
           >
-            âœ•
+            ✕
           </button>
         </div>
       </div>
@@ -421,8 +425,8 @@ export default function ComplianceHeatmap() {
               style={
                 isActive
                   ? {
-                      background: color.replace("0.9", "0.18"),
-                      borderColor: color.replace("0.9", "0.50"),
+                      background: tint(color, 18),
+                      borderColor: tint(color, 50),
                       color,
                     }
                   : {
@@ -487,7 +491,7 @@ export default function ComplianceHeatmap() {
                     className="text-center text-xs font-bold text-muted-foreground py-2 px-1 tracking-wider uppercase"
                   >
                     {col}
-                    <div className="text-[10px] font-normal normal-case opacity-60 mt-0.5 hidden lg:block">
+                    <div className="text-[10px] font-normal normal-case mt-0.5 hidden lg:block">
                       {FRAMEWORK_LABELS[col].country}
                     </div>
                   </div>
@@ -534,7 +538,6 @@ export default function ComplianceHeatmap() {
                             background: "var(--djac-card-hi)",
                             border: "1px solid var(--djac-border)",
                             color: "var(--djac-muted)",
-                            opacity: 0.5,
                           }}
                           aria-label={`${src} self`}
                         >
@@ -574,8 +577,16 @@ export default function ComplianceHeatmap() {
                         }}
                         aria-label={
                           cell
-                            ? `${src} to ${tgt}: ${severity} severity, ${cell.relationships.join(", ")}`
-                            : `${src} to ${tgt}: no data`
+                            ? `${src} to ${tgt}: ${severityLabel(severity)}${
+                                cell.relationships.length > 0
+                                  ? ` ${cell.relationships[0]}${
+                                      cell.relationships.length > 1
+                                        ? ` +${cell.relationships.length - 1}`
+                                        : ""
+                                    }`
+                                  : ""
+                              }`
+                            : `${src} to ${tgt}: —`
                         }
                       >
                         {cell && severity !== "none" && (
@@ -590,9 +601,12 @@ export default function ComplianceHeatmap() {
                           }}
                         >
                           {cell ? severityLabel(severity) : "—"}
-                        </span>
+                        </span>{" "}
                         {cell && cell.relationships.length > 0 && (
-                          <span className="text-[9px] text-muted-foreground truncate max-w-[62px] text-center">
+                          <span
+                            className="text-[9px] truncate max-w-[62px] text-center"
+                            style={{ color: "var(--djac-text)" }}
+                          >
                             {cell.relationships[0]}
                             {cell.relationships.length > 1
                               ? ` +${cell.relationships.length - 1}`

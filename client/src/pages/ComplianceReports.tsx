@@ -136,6 +136,7 @@ function SummaryCard({
           {href && (
             <Link
               href={href}
+              aria-label={label}
               className="text-muted-foreground hover:text-primary transition-colors ms-0.5"
               onClick={(e: React.MouseEvent) => e.stopPropagation()}
             >
@@ -330,7 +331,7 @@ export default function ComplianceReports() {
               "Org-wide compliance snapshot and module-level data export"
             )}
             {summary?.generatedAt && (
-              <span className="ms-2 opacity-60">
+              <span className="ms-2">
                 · {t("reports.asOf", "as of")}{" "}
                 {new Date(summary.generatedAt).toLocaleString(
                   storedLocaleTag()
